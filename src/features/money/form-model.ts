@@ -1,21 +1,19 @@
 /** Pure state of the money forms (PRD §8.7): defaults, linked cross-currency fields, checks, and the action input. */
 import Decimal from "decimal.js";
 import type { Currency, VaultKind } from "@/db/schema";
+import { formatMoney } from "@/lib/format";
 import { normalizeDigits, parseAmount } from "@/lib/money";
 import { type SentenceInput, convertAtRate, moneySentence, rateOf } from "./describe";
+import { type PaymentPlan, type TraderDebts, defaultPasses, planPayment } from "./payment-plan";
 import { type MoneyInput, type MoneyKind, type PayReason, otherCurrency } from "./schemas";
 
 export type Balances = Record<Currency, string>;
 
 export interface MoneyFormOptions {
-    /** balance = everything the trader owes (customer's view); branchBalance = the part owed to the branch. */
-    traders: { id: string; name: string; phone: string | null; balance: Balances; branchBalance: Balances }[];
-    /** Active parties other than our own company and the branch. Negative balance = we owe them. */
+    traders: { id: string; name: string; phone: string | null; balance: Balances }[];
+    /** Active parties other than our own company. Negative balance = we owe them. */
     parties: { id: string; name: string; balance: Balances }[];
-    /** partyId is set on the branch's own vault. */
-    vaults: { id: string; name: string; kind: VaultKind; allowedCurrencies: Currency[]; partyId: string | null; balance: Balances }[];
-    /** The owner's branch (the partnership). balance: negative = the owner holds money for it, positive = it owes the owner. */
-    branch: { id: string; name: string; vaultId: string | null; balance: Balances } | null;
+    vaults: { id: string; name: string; kind: VaultKind; allowedCurrencies: Currency[]; balance: Balances }[];
     categories: { id: string; name: string }[];
     defaultVaults: Partial<Record<Currency, string>>;
     /** Dinars per dollar to pre-fill. */
@@ -47,7 +45,13 @@ export interface MoneyFormState {
     categoryId: string | null;
     payReason: PayReason;
     payee: string;
+    /** The reason (البيان). Required; for a customer's payment it is written for the owner until he edits it. */
     note: string;
+    noteTouched: boolean;
+    /** Customer payment: hand the companies' share to them now ("أسلّمها الآن"). */
+    passOn: boolean;
+    /** Amounts the owner typed per company (empty = the suggested amount). */
+    passAmounts: Record<string, string>;
     /** "الدفع بعملة أخرى" (receive from a trader / pay a party). */
     fxOn: boolean;
     rate: string;
@@ -56,18 +60,12 @@ export interface MoneyFormState {
     toVaultId: string | null;
     /** Exchange: what arrives in the second vault. */
     toAmount: string;
-    /** Receive from a trader: the part that pays what they owe the branch ("" = the automatic split). */
-    branchAmount: string;
-    /** Transfer between the owner's vault and the branch's: a handover that settles their account (default) or just moving cash. */
-    settleBranch: boolean;
 }
 
 export interface Prefill {
     trader?: string;
     party?: string;
     vault?: string;
-    /** Transfer: the vault the money goes to. */
-    to?: string;
     currency?: string;
 }
 
@@ -100,47 +98,16 @@ export function emptyForm(kind: MoneyKind, o: MoneyFormOptions, today: string, p
         payReason: "other",
         payee: "",
         note: "",
+        noteTouched: false,
+        passOn: true,
+        passAmounts: {},
         fxOn: false,
         rate: o.defaultRate,
         debtAmount: "",
         fromVaultId: vault,
-        toVaultId: kind === "exchange" ? vaultFor(o, otherCurrency(currency)) : accepts(o, prefill.to, currency) && prefill.to !== vault ? prefill.to! : null,
+        toVaultId: kind === "exchange" ? vaultFor(o, otherCurrency(currency)) : null,
         toAmount: "",
-        branchAmount: "",
-        settleBranch: true,
     };
-}
-
-/** Kinds that only use the owner's vaults (the branch's vault is its own money). */
-export const OWNER_VAULT_KINDS: MoneyKind[] = ["receive_party", "pay_party", "pay_trader", "exchange"];
-
-export const isBranchVault = (o: MoneyFormOptions, id: string | null | undefined) => !!id && !!o.vaults.find((v) => v.id === id)?.partyId;
-
-/** A transfer between one of the owner's vaults and the branch's. */
-export const transferWithBranch = (o: MoneyFormOptions, f: MoneyFormState) =>
-    !!f.fromVaultId && !!f.toVaultId && isBranchVault(o, f.fromVaultId) !== isBranchVault(o, f.toVaultId);
-
-/**
- * Receive from a trader who owes the branch, or into the branch's vault: how much of the payment pays the branch's
- * debt. The owner can type it; otherwise money into the branch's vault pays the branch first, and money into the
- * owner's vault pays the owner first and only the rest goes to the branch.
- */
-export function branchShare(f: MoneyFormState, o: MoneyFormOptions): { branch: string; owner: string } | null {
-    if (f.kind !== "receive_trader" || f.fxOn || f.currency !== "IQD" || !o.branch) return null;
-    const t = o.traders.find((x) => x.id === f.traderId);
-    const owesBranch = new Decimal(t?.branchBalance.IQD ?? 0);
-    const intoBranch = isBranchVault(o, f.vaultId);
-    if (!intoBranch && owesBranch.lte(0)) return null;
-    const amount = new Decimal(parseAmount(f.amount, "IQD") ?? 0);
-    const typed = f.branchAmount.trim() ? parseAmount(f.branchAmount, "IQD") : null;
-    let branch: Decimal;
-    if (typed !== null) branch = Decimal.min(new Decimal(typed), amount);
-    else if (intoBranch) branch = Decimal.min(Decimal.max(owesBranch, 0), amount);
-    else {
-        const owesOwner = Decimal.max(new Decimal(t?.balance.IQD ?? 0).minus(owesBranch), 0);
-        branch = Decimal.min(Decimal.max(amount.minus(owesOwner), 0), Decimal.max(owesBranch, 0));
-    }
-    return { branch: branch.toFixed(0), owner: amount.minus(branch).toFixed(0) };
 }
 
 /** A typed rate ("1,310", "١٣١٠", "1310.5") as a plain positive number, or null. */
@@ -208,13 +175,25 @@ export type FormErrors = Record<string, string>;
 const needsVault: MoneyKind[] = ["receive_trader", "receive_party", "deposit", "pay_party", "pay_trader", "withdraw", "expense"];
 
 /** What the form can tell the owner before asking the server. Keys match the server's field names. */
-export function validateForm(kind: MoneyKind, f: MoneyFormState): FormErrors {
+export function validateForm(kind: MoneyKind, f: MoneyFormState, extra?: PaymentExtra): FormErrors {
     const e: FormErrors = {};
     const pos = (raw: string, c: Currency) => {
         const a = parseAmount(raw, c);
         return a !== null && Number(a) > 0;
     };
     if (!f.date) e.date = "اختر التاريخ";
+    if (!noteText(kind, f, extra).trim()) e.note = "اكتب البيان (سبب هذه الحركة)";
+    if (kind === "receive_trader" && extra?.plan && f.passOn) {
+        const debtCur = f.fxOn ? otherCurrency(f.currency) : f.currency;
+        const debt = parseAmount(f.fxOn ? f.debtAmount : f.amount, debtCur);
+        const passes = passesFor(f, extra);
+        for (const p of passes) {
+            if (parseAmount(p.amount, debtCur) === null) e[`passes.${p.partyId}`] = "اكتب المبلغ";
+            else if (new Decimal(parseAmount(p.amount, debtCur)!).gt(extra.debts?.owed[p.partyId] ?? 0)) e[`passes.${p.partyId}`] = "أكبر مما لها علينا";
+        }
+        const total = passes.reduce((s, p) => s.plus(parseAmount(p.amount, debtCur) ?? 0), new Decimal(0));
+        if (debt !== null && total.gt(debt)) e.passes = "ما يُسلَّم للجهات أكبر من الدفعة";
+    }
     if ((kind === "receive_trader" || kind === "pay_trader") && !f.traderId) e.traderId = "اختر التاجر";
     if ((kind === "receive_party" || kind === "pay_party") && !f.partyId) e.partyId = "اختر الجهة";
     if (kind === "expense" && !f.categoryId) e.categoryId = "اختر التصنيف";
@@ -231,15 +210,20 @@ export function validateForm(kind: MoneyKind, f: MoneyFormState): FormErrors {
     return e;
 }
 
-export function toMoneyInput(kind: MoneyKind, f: MoneyFormState, allowNegative: boolean, o?: MoneyFormOptions): MoneyInput {
-    const common = { date: f.date ?? "", note: f.note.trim() || null, allowNegative };
+export function toMoneyInput(kind: MoneyKind, f: MoneyFormState, allowNegative: boolean, extra?: PaymentExtra): MoneyInput {
+    const common = { date: f.date ?? "", note: noteText(kind, f, extra).trim(), allowNegative };
     const cash = { vaultId: f.vaultId ?? "", amount: f.amount, currency: f.currency };
     const fx = f.fxOn ? { debtCurrency: otherCurrency(f.currency), debtAmount: f.debtAmount } : null;
     switch (kind) {
-        case "receive_trader": {
-            const share = o ? branchShare(f, o) : null;
-            return { kind, ...common, ...cash, traderId: f.traderId ?? "", fx, ...(share ? { branchAmount: share.branch } : {}) };
-        }
+        case "receive_trader":
+            return {
+                kind,
+                ...common,
+                ...cash,
+                traderId: f.traderId ?? "",
+                fx,
+                passes: f.passOn ? passesFor(f, extra).map(({ partyId, amount }) => ({ partyId, amount })) : [],
+            };
         case "pay_party":
             return { kind, ...common, ...cash, partyId: f.partyId ?? "", fx };
         case "receive_party":
@@ -250,15 +234,7 @@ export function toMoneyInput(kind: MoneyKind, f: MoneyFormState, allowNegative: 
         case "withdraw":
             return { kind, ...common, ...cash };
         case "transfer":
-            return {
-                kind,
-                ...common,
-                fromVaultId: f.fromVaultId ?? "",
-                toVaultId: f.toVaultId ?? "",
-                amount: f.amount,
-                currency: f.currency,
-                ...(o && transferWithBranch(o, f) ? { settleBranch: f.settleBranch } : {}),
-            };
+            return { kind, ...common, fromVaultId: f.fromVaultId ?? "", toVaultId: f.toVaultId ?? "", amount: f.amount, currency: f.currency };
         case "exchange":
             return {
                 kind,
@@ -291,9 +267,6 @@ export function formSentence(kind: MoneyKind, f: MoneyFormState, o: MoneyFormOpt
         payee: f.payee.trim() || null,
         payReason: f.payReason,
     };
-    const share = branchShare(f, o);
-    if (kind === "receive_trader" && share && Number(share.branch) > 0) Object.assign(s, { branchAmount: share.branch, branchName: o.branch?.name });
-    if (kind === "transfer" && transferWithBranch(o, f)) s.settlesBranch = f.settleBranch;
     if (kind === "exchange") {
         const to = parseAmount(f.toAmount, other) ?? "0";
         s.exchange = { toAmount: to, toCurrency: other };
@@ -304,4 +277,57 @@ export function formSentence(kind: MoneyKind, f: MoneyFormState, o: MoneyFormOpt
         s.rate = rateOf({ amount, currency: f.currency }, { amount: debt, currency: other });
     }
     return moneySentence(kind, s);
+}
+
+// ── Customer payment: what it covers and what goes to the companies (owner's rules, 2026-11-28) ─────────────
+
+/** What the payment form knows besides its fields: the customer's debts and the plan for this amount. */
+export interface PaymentExtra {
+    debts?: TraderDebts | null;
+    plan?: PaymentPlan | null;
+    traderName?: string;
+}
+
+/** The amount that comes off the customer's debt (the debt side when paying in the other currency). */
+export function debtSide(f: MoneyFormState): { amount: string | null; currency: Currency } {
+    const currency = f.fxOn ? otherCurrency(f.currency) : f.currency;
+    return { amount: parseAmount(f.fxOn ? f.debtAmount : f.amount, currency), currency };
+}
+
+/** Which containers this payment covers and each company's share; null until there is an amount and debts. */
+export function paymentPlanFor(f: MoneyFormState, debts: TraderDebts | null | undefined): PaymentPlan | null {
+    const d = debtSide(f);
+    if (!debts || !d.amount || debts.currency !== d.currency || Number(d.amount) <= 0) return null;
+    return planPayment(debts.buckets, debts.paidBefore, d.amount);
+}
+
+/** Per company: the suggested hand-over, replaced by what the owner typed. */
+export function passesFor(f: MoneyFormState, extra?: PaymentExtra): { partyId: string; partyName: string; suggested: string; amount: string }[] {
+    if (!extra?.plan || !extra.debts) return [];
+    const suggested = new Map(defaultPasses(extra.plan, extra.debts.owed).map((p) => [p.partyId, p.amount]));
+    return extra.plan.byParty
+        .filter((p) => Number(extra.debts!.owed[p.partyId] ?? 0) > 0)
+        .map((p) => {
+            const s = suggested.get(p.partyId) ?? "0";
+            const typed = f.passAmounts[p.partyId];
+            return {
+                partyId: p.partyId,
+                partyName: p.partyName,
+                suggested: s,
+                amount: typed !== undefined && typed.trim() !== "" ? typed : formatMoney(s, extra.debts!.currency, { symbol: false }),
+            };
+        });
+}
+
+/** The reason written for the owner on a customer's payment: "دفعة من أحمد عن الحاوية MSCU…". */
+export function autoNote(kind: MoneyKind, extra?: PaymentExtra): string {
+    if (kind !== "receive_trader" || !extra?.traderName) return "";
+    const nums = extra.plan?.covered.map((c) => c.containerNumber) ?? [];
+    if (!nums.length) return `دفعة من ${extra.traderName}`;
+    return `دفعة من ${extra.traderName} عن ${nums.length > 1 ? "الحاويات" : "الحاوية"} ${nums.join("، ")}`;
+}
+
+/** The reason that will be saved: the owner's text, or the written one until he edits it. */
+export function noteText(kind: MoneyKind, f: MoneyFormState, extra?: PaymentExtra): string {
+    return f.noteTouched || kind !== "receive_trader" ? f.note : autoNote(kind, extra);
 }

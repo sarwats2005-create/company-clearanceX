@@ -1,7 +1,8 @@
 import Decimal from "decimal.js";
-import { asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import "server-only";
 import type { DbOrTx } from "@/db";
+import { OWNER_VAULT_KINDS } from "@/features/money/schemas";
 import {
     type Currency,
     type SplitUnit,
@@ -40,9 +41,8 @@ export interface ChargeSheetData {
         defaultAmount: string | null;
     }[];
     /** Active parties, our own company first. */
-    parties: { id: string; name: string; isSelf: boolean; isBranch: boolean }[];
-    /** partyId is set on the branch's own vault. */
-    vaults: { id: string; name: string; allowedCurrencies: Currency[]; partyId: string | null }[];
+    parties: { id: string; name: string; isSelf: boolean }[];
+    vaults: { id: string; name: string; allowedCurrencies: Currency[] }[];
     defaultVaults: Partial<Record<Currency, string>>;
 }
 
@@ -67,7 +67,7 @@ export async function getChargeSheetData(db: DbOrTx, containerId: string): Promi
                     : isNull(chargeTypeDefaults.containerSizeId),
             ),
         db.select().from(parties).where(eq(parties.isActive, true)).orderBy(asc(parties.name)),
-        db.select().from(vaults).where(eq(vaults.isActive, true)).orderBy(desc(vaults.isSystem), asc(vaults.name)),
+        db.select().from(vaults).where(and(eq(vaults.isActive, true), inArray(vaults.kind, OWNER_VAULT_KINDS))).orderBy(desc(vaults.isSystem), asc(vaults.name)),
         db.select().from(companySettings),
     ]);
     const defaultFor = (typeId: string) =>
@@ -96,9 +96,8 @@ export async function getChargeSheetData(db: DbOrTx, containerId: string): Promi
             id: p.id,
             name: p.name,
             isSelf: p.kind === "self",
-            isBranch: p.isBranch,
         })),
-        vaults: vs.map((v) => ({ id: v.id, name: v.name, allowedCurrencies: v.allowedCurrencies, partyId: v.partyId })),
+        vaults: vs.map((v) => ({ id: v.id, name: v.name, allowedCurrencies: v.allowedCurrencies })),
         defaultVaults: {
             ...(settings?.defaultVaultIqdId ? { IQD: settings.defaultVaultIqdId } : {}),
             ...(settings?.defaultVaultUsdId ? { USD: settings.defaultVaultUsdId } : {}),

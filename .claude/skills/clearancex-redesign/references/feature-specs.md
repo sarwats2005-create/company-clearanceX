@@ -79,23 +79,23 @@ Owner's rule: the fresh-start option only appears once he has saved a restore po
 - **Delete**: only manual points, and not on the day they were saved (today's point is the undo for a fresh start). Automatic points delete themselves after 30 days (the newest 5 always stay). At most 30 manual points.
 - **Where it is enforced**: inside the database (`src/db/sql/0003_restore_points.sql`), not only in the page. The app's restricted user can't write points or truncate tables itself.
 
-## 7. The Umm Qasr partnership (the owner's branch)
+## 8. Money rules (owner, 2026-11-28)
 
-Owner's rules: `owner-requirements.md`, "Money workflow for the Umm Qasr partnership" (2026-11-27).
+Code: `features/money/payment-plan.ts` (pure), `features/money/debts.ts`, `ledger/postings.ts receiveFromTraderPassing`,
+`components/app/money/payment-coverage.tsx`. Tests: `tests/integration/money-rules.test.ts` (the owner's own example).
 
-- **Setup:** the party has `is_branch` (at most one) and its own dinar vault (`vaults.party_id`). The update marks "شراكة تخليص أم قصر" automatically.
-- **Expenses page:** when the payer is the partnership, "من أي قاصة؟" offers "من قاصة الشراكة" (default) or "دفعتُها عنها من {owner vault}". The hint says the trader owes it to the partnership. A dollar expense asks for "سعر الدولار" and is saved in dinar.
-- **Ledger:**
-  - Trader debts to the branch are account kind `trader_branch`.
-  - The owner↔branch account is the branch's party account: negative means the owner holds the branch's money, positive means the branch owes the owner. `branch_owner` is its hidden mirror.
-  - Postings B1–B4 are in `src/features/ledger/postings.ts`.
-- **Receive from a trader:** "لمن هذا المبلغ؟" shows both debts, an editable "منه لدَين الشراكة" field, and two buttons ("كله لدَين الشراكة" / "كله لدَينك").
-  - Default split: into the owner's vault, the owner's debt is paid first; into the branch's vault, the branch's debt is paid first.
-  - Branch money taken into the owner's vault stays "أمانة" until it is handed over.
-- **Transfer** between the owner's vault and the branch's: "تسليم يسدّد ما بينكما" (default) or "أرباح أو تمويل". The page shows what is between them now.
-- **Customer's view:** lists, statements, receipts and WhatsApp show one total. The trader page adds a "لمن الدينار؟" band with the two parts.
-- **Partnership page** (Accounts → parties → the partnership):
-  - its vault balance, what traders owe it, and what is between it and the owner;
-  - the traders who owe it;
-  - "تسليم للشراكة" and "استلام من الشراكة" buttons.
-- The branch's vault can't be used for paying or receiving from outside parties, paying traders, or currency exchange. The partnership itself can't be paid as a party: use a transfer between the two vaults.
+- **Two vaults only**: money goes in and out of the main vault and the dollar vault (`OWNER_VAULT_KINDS`); the money forms,
+  the expenses sheet and the server refuse any other vault. Migration 0005 removed the partnership's vault, turned off other
+  vaults, and wiped the test containers and money (a restore point is saved first).
+- **Expenses**: paid by the owner → out of his vault, the customer owes him. Paid by a company → the vault doesn't move;
+  we owe the company (its account shows "له"). The fee is the owner's profit.
+- **Customer payment** (قبض من تاجر): covers the oldest unpaid container first; inside a container the companies' share
+  before the owner's. The box "هذه الدفعة تغطي" lists the containers and any credit. Switch "سلّم حصة الجهات الآن" (on by
+  default): each company's share is handed over (Dr company, no cash in the vault), never more than we owe it; the owner can
+  type other amounts. "يبقى في القاصة" shows what actually stays. Extra money = the customer's credit.
+- **Reason (البيان) is required** on every money movement; the customer payment's reason is written for the owner
+  ("دفعة من … عن الحاوية …") until he edits it.
+- **Receipt**: containers covered, balance before and after (عليه / له / مسدَّد), time and who recorded it. The hand-over to
+  companies is never on the customer's receipt.
+- Vault-to-vault transfer is gone from the menus (only two vaults of different currencies; use تصريف عملة).
+

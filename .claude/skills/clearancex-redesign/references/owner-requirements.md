@@ -71,3 +71,15 @@ Owner (with a phone screenshot of the add-container page): "The shipping's line 
 MSC and ONE were blurry website icons; the rest showed letters on colors. Fixed with sharp built-in logos for the 10 lines.
 Also fixed: the bottom save bar let the form's text show through behind the buttons on his phone (bars are now almost solid).
 
+## 2026-11-28: New money rules (replace the Umm Qasr branch vault of 2026-11-27)
+
+Owner: "any amount that owner spends affects its main vault ... the owner cannot deposit or withdraw any other balances
+from any party ... only in its main vault and its dollar vault"; "no money enters ... or leaves ... without clear reason and
+logged". His example: fee 500,000 + clearance expenses 5,300,000 paid by Umm Qasr → customer owes 5,800,000, the owner owes
+Umm Qasr 5,300,000; the customer pays 6,000,000 → main vault 700,000, Umm Qasr cleared, customer credit 200,000.
+His answers: hand the companies' share over or not, chosen each time; remove the partnership's own vault; part payments go
+to the clearance company first; overpayment stays as credit and is used on the next container; same rule for any company;
+two companies on one container → he types the amounts; a reason is required on every movement, and the receipt shows who
+and when; receipt shows amount + date/time, balance before and after, and the containers; oldest container first; his own
+expenses come from the main or dollar vault; paying in the other currency converts at a typed rate; old data was test data.
+

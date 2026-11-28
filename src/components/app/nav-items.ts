@@ -9,7 +9,6 @@ import {
     Receipt,
     Safe,
     Settings01,
-    SwitchHorizontal01,
     Users01,
     Wallet02,
 } from "@untitledui/icons";
@@ -44,7 +43,7 @@ export const NEW_ITEMS: { href: string; label: MessageKey; icon: Icon; color: Ti
     { href: "/containers/new", label: "action.newContainer", icon: Plus, color: "orange" },
     { href: "/money/new/receive-trader", label: "money.receiveFromTrader", icon: ArrowCircleDown, color: "green" },
     { href: "/money/new/pay-party", label: "money.payParty", icon: ArrowCircleUp, color: "red" },
-    { href: "/money/new/transfer", label: "money.transfer", icon: SwitchHorizontal01, color: "blue" },
+    { href: "/money/new/deposit", label: "money.deposit", icon: Wallet02, color: "blue" },
     { href: "/money/new/exchange", label: "money.exchange", icon: CoinsSwap01, color: "purple" },
     { href: "/money/new/expense", label: "money.generalExpense", icon: Receipt, color: "pink" },
 ];

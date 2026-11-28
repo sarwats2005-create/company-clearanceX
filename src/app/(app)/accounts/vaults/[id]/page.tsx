@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     return { title: row ? row.name : "القاصة" };
 }
 
-const QUICK: MoneyKind[] = ["deposit", "withdraw", "transfer", "exchange"];
+const QUICK: MoneyKind[] = ["deposit", "withdraw", "exchange"];
 const SHORT: Partial<Record<MoneyKind, string>> = { transfer: "تحويل", exchange: "تصريف" };
 const IN_WORDS: Record<Currency, string> = { USD: "بالدولار", IQD: "بالدينار" };
 const TONE = { in: "in", out: "out", internal: "between" } as const;

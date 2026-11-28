@@ -87,12 +87,12 @@ describe("globalSearch (PRD §8.2)", () => {
         await make("MSCU4829175", {}, { billOfLadingNumber: "MEDU1234567" });
         await make("TGHU7777777", { archivedAt: new Date() });
         await withTx((tx) =>
-            money.postMoney(tx, { kind: "receive_trader", date: todayISO(), traderId: ahmed, vaultId: usd, amount: "100", currency: "USD" }, ownerId),
+            money.postMoney(tx, { kind: "receive_trader", note: "حركة تجريبية", date: todayISO(), traderId: ahmed, vaultId: usd, amount: "100", currency: "USD" }, ownerId),
         );
         await withTx((tx) =>
             money.postMoney(
                 tx,
-                { kind: "pay_party", date: todayISO(), partyId: china, vaultId: usd, amount: "50", currency: "USD", allowNegative: true },
+                { kind: "pay_party", note: "حركة تجريبية", date: todayISO(), partyId: china, vaultId: usd, amount: "50", currency: "USD", allowNegative: true },
                 ownerId,
             ),
         );

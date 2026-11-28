@@ -62,7 +62,7 @@ const fieldOf = (e: DomainError & { issues?: { path: (string | number)[] }[] }) 
 
 describe("postMoney builds the PRD §6.3 postings", () => {
     it("A8 deposit and A4 receive from a trader: vault up, receipt ق", async () => {
-        const dep = await post({ kind: "deposit", date: D, vaultId: main, amount: "1,000,000", currency: "IQD" });
+        const dep = await post({ kind: "deposit", note: "حركة تجريبية", date: D, vaultId: main, amount: "1,000,000", currency: "IQD" });
         expect(dep.receiptNo).toBe("ق-000001");
         expect(await bal("vault", main, "IQD")).toBe("1000000");
         expect(await bal("owner_equity", null, "IQD")).toBe("-1000000");
@@ -79,7 +79,7 @@ describe("postMoney builds the PRD §6.3 postings", () => {
 
     it("A4x: 3,144,000 IQD at 1,310 clears a 2,400 $ debt through FX", async () => {
         const r = await post({
-            kind: "receive_trader",
+            kind: "receive_trader", note: "حركة تجريبية",
             date: D,
             traderId: ahmed,
             vaultId: main,
@@ -97,15 +97,15 @@ describe("postMoney builds the PRD §6.3 postings", () => {
     });
 
     it("A5 pay a party (also cross-currency), A6 pay a trader, A7 receive from a party", async () => {
-        await post({ kind: "deposit", date: D, vaultId: usd, amount: "5000", currency: "USD" });
-        const p = await post({ kind: "pay_party", date: D, partyId: china, vaultId: usd, amount: "2000", currency: "USD" });
+        await post({ kind: "deposit", note: "حركة تجريبية", date: D, vaultId: usd, amount: "5000", currency: "USD" });
+        const p = await post({ kind: "pay_party", note: "حركة تجريبية", date: D, partyId: china, vaultId: usd, amount: "2000", currency: "USD" });
         expect(p.receiptNo).toBe("ص-000001");
         expect(await bal("party", china, "USD")).toBe("2000.00");
         expect(await bal("vault", usd, "USD")).toBe("3000.00");
 
-        await post({ kind: "deposit", date: D, vaultId: main, amount: "2000000", currency: "IQD" });
+        await post({ kind: "deposit", note: "حركة تجريبية", date: D, vaultId: main, amount: "2000000", currency: "IQD" });
         await post({
-            kind: "pay_party",
+            kind: "pay_party", note: "حركة تجريبية",
             date: D,
             partyId: china,
             vaultId: main,
@@ -116,46 +116,47 @@ describe("postMoney builds the PRD §6.3 postings", () => {
         expect(await bal("party", china, "USD")).toBe("3000.00");
         expect(await bal("vault", main, "IQD")).toBe("690000");
 
-        const t = await post({ kind: "pay_trader", date: D, traderId: ahmed, vaultId: usd, amount: "100", currency: "USD", reason: "advance" });
+        const t = await post({ kind: "pay_trader", note: "حركة تجريبية", date: D, traderId: ahmed, vaultId: usd, amount: "100", currency: "USD", reason: "advance" });
         expect(await bal("trader", ahmed, "USD")).toBe("100.00");
         const [e] = await db.select().from(journalEntries).where(eq(journalEntries.id, t.entryId));
         expect(e.description).toBe("دفع للتاجر أحمد كاظم · سلفة");
 
-        await post({ kind: "receive_party", date: D, partyId: china, vaultId: usd, amount: "50", currency: "USD" });
+        await post({ kind: "receive_party", note: "حركة تجريبية", date: D, partyId: china, vaultId: usd, amount: "50", currency: "USD" });
         expect(await bal("party", china, "USD")).toBe("2950.00");
     });
 
-    it("A9 withdraw, A10 transfer (ت), A11 exchange (ع), A12 general expense (ص)", async () => {
-        await post({ kind: "deposit", date: D, vaultId: main, amount: "5000000", currency: "IQD" });
-        await post({ kind: "withdraw", date: D, vaultId: main, amount: "100000", currency: "IQD" });
+    it("A9 withdraw, A11 exchange (ع), A12 general expense (ص); custom vaults refused", async () => {
+        await post({ kind: "deposit", note: "حركة تجريبية", date: D, vaultId: main, amount: "5000000", currency: "IQD" });
+        await post({ kind: "withdraw", note: "حركة تجريبية", date: D, vaultId: main, amount: "100000", currency: "IQD" });
         expect(await bal("owner_equity", null, "IQD")).toBe("-4900000");
 
-        const tr = await post({ kind: "transfer", date: D, fromVaultId: main, toVaultId: shop, amount: "1000000", currency: "IQD" });
-        expect(tr.receiptNo).toBe("ت-000001");
-        expect(await bal("vault", shop, "IQD")).toBe("1000000");
+        // Owner's rule (2026-11-28): only the main vault and the dollar vault.
+        await expect(post({ kind: "transfer", note: "حركة تجريبية", date: D, fromVaultId: main, toVaultId: shop, amount: "1000000", currency: "IQD" })).rejects.toThrow(
+            "القاصة الرئيسية أو قاصة الدولار",
+        );
 
-        const ex = await post({ kind: "exchange", date: D, fromVaultId: shop, fromCurrency: "IQD", fromAmount: "655000", toVaultId: usd, toAmount: "500" });
+        const ex = await post({ kind: "exchange", note: "حركة تجريبية", date: D, fromVaultId: main, fromCurrency: "IQD", fromAmount: "655000", toVaultId: usd, toAmount: "500" });
         expect(ex.receiptNo).toBe("ع-000001");
-        expect(await bal("vault", shop, "IQD")).toBe("345000");
+        expect(await bal("vault", main, "IQD")).toBe("4245000");
         const [e] = await db.select().from(journalEntries).where(eq(journalEntries.id, ex.entryId));
         expect(e.fxRate).toBe("1310.0000");
         expect(await bal("vault", usd, "USD")).toBe("500.00");
 
-        const exp = await post({ kind: "expense", date: D, categoryId: rent, vaultId: main, amount: "500000", currency: "IQD", payee: "صاحب المكتب" });
+        const exp = await post({ kind: "expense", note: "حركة تجريبية", date: D, categoryId: rent, vaultId: main, amount: "500000", currency: "IQD", payee: "صاحب المكتب" });
         expect(exp.receiptNo).toBe("ص-000002");
         expect(await bal("general_expense", rent, "IQD")).toBe("500000");
-        expect(await bal("vault", main, "IQD")).toBe("3400000");
+        expect(await bal("vault", main, "IQD")).toBe("3745000");
     });
 });
 
 describe("postMoney refuses mistakes on the right field", () => {
     it("checks vault currency, same vault, same currency, our own company and the amount", async () => {
         const cases: [money.MoneyInput, string][] = [
-            [{ kind: "receive_trader", date: D, traderId: ahmed, vaultId: main, amount: "10", currency: "USD" }, "vaultId"],
-            [{ kind: "transfer", date: D, fromVaultId: main, toVaultId: main, amount: "10", currency: "IQD" }, "toVaultId"],
+            [{ kind: "receive_trader", note: "حركة تجريبية", date: D, traderId: ahmed, vaultId: main, amount: "10", currency: "USD" }, "vaultId"],
+            [{ kind: "transfer", note: "حركة تجريبية", date: D, fromVaultId: main, toVaultId: main, amount: "10", currency: "IQD" }, "toVaultId"],
             [
                 {
-                    kind: "receive_trader",
+                    kind: "receive_trader", note: "حركة تجريبية",
                     date: D,
                     traderId: ahmed,
                     vaultId: main,
@@ -165,10 +166,10 @@ describe("postMoney refuses mistakes on the right field", () => {
                 },
                 "fx.debtCurrency",
             ],
-            [{ kind: "pay_party", date: D, partyId: self, vaultId: main, amount: "10", currency: "IQD", allowNegative: true }, "partyId"],
-            [{ kind: "deposit", date: D, vaultId: main, amount: "0", currency: "IQD" }, "amount"],
+            [{ kind: "pay_party", note: "حركة تجريبية", date: D, partyId: self, vaultId: main, amount: "10", currency: "IQD", allowNegative: true }, "partyId"],
+            [{ kind: "deposit", note: "حركة تجريبية", date: D, vaultId: main, amount: "0", currency: "IQD" }, "amount"],
             [
-                { kind: "exchange", date: D, fromVaultId: main, fromCurrency: "IQD", fromAmount: "1310", toVaultId: main, toAmount: "1", allowNegative: true },
+                { kind: "exchange", note: "حركة تجريبية", date: D, fromVaultId: main, fromCurrency: "IQD", fromAmount: "1310", toVaultId: main, toAmount: "1", allowNegative: true },
                 "toVaultId",
             ],
         ];
@@ -177,23 +178,23 @@ describe("postMoney refuses mistakes on the right field", () => {
     });
 
     it("willGoNegative: warns before a vault goes below zero and saves once confirmed", async () => {
-        await post({ kind: "deposit", date: D, vaultId: usd, amount: "100", currency: "USD" });
-        const e = await fails(post({ kind: "pay_party", date: D, partyId: china, vaultId: usd, amount: "150", currency: "USD" }));
+        await post({ kind: "deposit", note: "حركة تجريبية", date: D, vaultId: usd, amount: "100", currency: "USD" });
+        const e = await fails(post({ kind: "pay_party", note: "حركة تجريبية", date: D, partyId: china, vaultId: usd, amount: "150", currency: "USD" }));
         expect(e).toBeInstanceOf(DomainError);
         expect(e.field).toBe("allowNegative");
         expect(e.message).toBe("رصيد القاصة سيصبح سالباً. هل تريد المتابعة؟");
-        await post({ kind: "pay_party", date: D, partyId: china, vaultId: usd, amount: "150", currency: "USD", allowNegative: true });
+        await post({ kind: "pay_party", note: "حركة تجريبية", date: D, partyId: china, vaultId: usd, amount: "150", currency: "USD", allowNegative: true });
         expect(await bal("vault", usd, "USD")).toBe("-50.00");
-        expect(await money.willGoNegative(db, { kind: "withdraw", date: D, vaultId: usd, amount: "1", currency: "USD" })).toEqual([
+        expect(await money.willGoNegative(db, { kind: "withdraw", note: "حركة تجريبية", date: D, vaultId: usd, amount: "1", currency: "USD" })).toEqual([
             { vaultId: usd, vaultName: "قاصة الدولار", currency: "USD", balance: "-50.00", after: "-51.00" },
         ]);
-        expect(await money.willGoNegative(db, { kind: "deposit", date: D, vaultId: usd, amount: "1", currency: "USD" })).toEqual([]);
+        expect(await money.willGoNegative(db, { kind: "deposit", note: "حركة تجريبية", date: D, vaultId: usd, amount: "1", currency: "USD" })).toEqual([]);
     });
 });
 
 describe("cancelReceipt", () => {
     it("reverses with the same letter and keeps both visible", async () => {
-        const r = await post({ kind: "receive_trader", date: D, traderId: ahmed, vaultId: usd, amount: "2400", currency: "USD" });
+        const r = await post({ kind: "receive_trader", note: "حركة تجريبية", date: D, traderId: ahmed, vaultId: usd, amount: "2400", currency: "USD" });
         const c = await withTx((tx) => money.cancelReceipt(tx, r.entryId, "رقم خطأ", ownerId));
         expect(c.receiptNo).toBe("ق-000002");
         expect(await bal("trader", ahmed, "USD")).toBe("0.00");
@@ -230,9 +231,9 @@ describe("cancelReceipt", () => {
 
 describe("journal and receipt", () => {
     it("lists entries newest first with filters and search", async () => {
-        await post({ kind: "deposit", date: "2026-11-01", vaultId: main, amount: "1000000", currency: "IQD" });
-        const r = await post({ kind: "receive_trader", date: D, traderId: ahmed, vaultId: usd, amount: "2400", currency: "USD" });
-        await post({ kind: "pay_party", date: D, partyId: china, vaultId: usd, amount: "100", currency: "USD" });
+        await post({ kind: "deposit", note: "حركة تجريبية", date: "2026-11-01", vaultId: main, amount: "1000000", currency: "IQD" });
+        const r = await post({ kind: "receive_trader", note: "حركة تجريبية", date: D, traderId: ahmed, vaultId: usd, amount: "2400", currency: "USD" });
+        await post({ kind: "pay_party", note: "حركة تجريبية", date: D, partyId: china, vaultId: usd, amount: "100", currency: "USD" });
         await withTx((tx) => money.cancelReceipt(tx, r.entryId, "خطأ", ownerId));
         // A charge a party paid moves no cash and has no receipt: it lives on the container, not in the journal.
         const msc = (await db.select().from(shippingLines).orderBy(asc(shippingLines.sortOrder)))[0].id;
@@ -264,17 +265,22 @@ describe("journal and receipt", () => {
         expect(rc!.receiptNo).toBe("ق-000001");
         expect(rc!.title).toBe("وصل قبض");
         expect(rc!.words).toBe("ألفان وأربعمائة دولار أمريكي لا غير");
-        expect(rc!.lines).toEqual([
+        expect(rc!.lines.slice(0, 2)).toEqual([
             ["استلمنا من", "التاجر أحمد كاظم"],
             ["إلى قاصة", "قاصة الدولار"],
-            ["ملاحظة", "نقداً"],
         ]);
+        expect(rc!.lines).toContainEqual(["الرصيد قبل الدفعة", "لا شيء (مسدَّد)"]);
+        expect(rc!.lines).toContainEqual(["الرصيد بعد الدفعة", "له 2,400 $ (رصيد دائن)"]);
+        expect(rc!.lines).toContainEqual(["البيان", "نقداً"]);
+        // Who recorded it and when.
+        expect(rc!.lines.find((l) => l[0] === "وقت التسجيل")?.[1]).toMatch(/\d{2}:\d{2}$/);
+        expect(rc!.lines).toContainEqual(["سجّله", "أبو علي"]);
         expect(rc!.company.name).toBe("سرور البصرة");
         expect(rc!.phone).toBe("07701234567");
     });
 
     it("gives the money forms traders and parties with balances, without our own company", async () => {
-        await post({ kind: "deposit", date: D, vaultId: usd, amount: "10", currency: "USD" });
+        await post({ kind: "deposit", note: "حركة تجريبية", date: D, vaultId: usd, amount: "10", currency: "USD" });
         const o = await getMoneyFormOptions(db);
         expect(o.parties.some((p) => p.id === self)).toBe(false);
         expect(o.traders[0]).toMatchObject({ id: ahmed, name: "أحمد كاظم", balance: { IQD: "0", USD: "0.00" } });

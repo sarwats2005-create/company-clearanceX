@@ -2,38 +2,26 @@ import { describe, expect, it } from "vitest";
 import {
     KIND_BY_SLUG,
     SLUG_BY_KIND,
-    branchShare,
     emptyForm,
-    formSentence,
     fullAmount,
+    noteText,
     onAmountChange,
     onDebtChange,
     onRateChange,
+    passesFor,
+    paymentPlanFor,
     toMoneyInput,
-    transferWithBranch,
     validateForm,
 } from "@/features/money/form-model";
+import type { TraderDebts } from "@/features/money/payment-plan";
 
 const opts = {
-    traders: [
-        { id: "t1", name: "أحمد كاظم", phone: null, balance: { IQD: "0", USD: "2400.00" }, branchBalance: { IQD: "0", USD: "0.00" } },
-        // Owes 11,150,000: 10,000,000 to the partnership (its expenses) and 1,150,000 to the owner (the fee).
-        { id: "t2", name: "علي حسن", phone: null, balance: { IQD: "11150000", USD: "0.00" }, branchBalance: { IQD: "10000000", USD: "0.00" } },
-    ],
+    traders: [{ id: "t1", name: "أحمد كاظم", phone: null, balance: { IQD: "0", USD: "2400.00" } }],
     parties: [{ id: "p1", name: "شركة التخليص - الصين", balance: { IQD: "-50000", USD: "-3000.00" } }],
     vaults: [
-        {
-            id: "v-main",
-            name: "القاصة الرئيسية",
-            kind: "main" as const,
-            allowedCurrencies: ["IQD" as const],
-            partyId: null,
-            balance: { IQD: "1000000", USD: "0.00" },
-        },
-        { id: "v-usd", name: "قاصة الدولار", kind: "usd" as const, allowedCurrencies: ["USD" as const], partyId: null, balance: { IQD: "0", USD: "500.00" } },
-        { id: "v-b", name: "قاصة الشراكة", kind: "other" as const, allowedCurrencies: ["IQD" as const], partyId: "p-b", balance: { IQD: "0", USD: "0.00" } },
+        { id: "v-main", name: "القاصة الرئيسية", kind: "main" as const, allowedCurrencies: ["IQD" as const], balance: { IQD: "1000000", USD: "0.00" } },
+        { id: "v-usd", name: "قاصة الدولار", kind: "usd" as const, allowedCurrencies: ["USD" as const], balance: { IQD: "0", USD: "500.00" } },
     ],
-    branch: { id: "p-b", name: "شراكة تخليص أم قصر", vaultId: "v-b", balance: { IQD: "0", USD: "0.00" } },
     categories: [{ id: "c1", name: "إيجار" }],
     defaultVaults: { IQD: "v-main", USD: "v-usd" },
     defaultRate: "1310",
@@ -72,7 +60,7 @@ describe("cross-currency fields stay in step (PRD §6.3 A4x)", () => {
         expect(f.rate).toBe("1310");
         expect(onRateChange(f, "١٣١٠").debtAmount).toBe("2400.00");
         expect(onRateChange(f, "abc").debtAmount).toBe("");
-        expect(validateForm("receive_trader", { ...onRateChange(f, "0"), traderId: "t1" })).toEqual({ rate: "اكتب سعر الصرف", "fx.debtAmount": "اكتب المبلغ" });
+        expect(validateForm("receive_trader", { ...onRateChange(f, "0"), traderId: "t1" })).toEqual({ rate: "اكتب سعر الصرف", "fx.debtAmount": "اكتب المبلغ", note: "اكتب البيان (سبب هذه الحركة)" });
     });
 });
 
@@ -90,10 +78,10 @@ describe("fullAmount", () => {
 
 describe("validateForm", () => {
     it("names each missing field before the server is asked", () => {
-        expect(validateForm("receive_trader", emptyForm("receive_trader", opts, "2026-11-24", {}))).toEqual({ traderId: "اختر التاجر", amount: "اكتب المبلغ" });
-        const tr = { ...emptyForm("transfer", opts, "2026-11-24", {}), amount: "10", toVaultId: "v-main" };
+        expect(validateForm("receive_trader", emptyForm("receive_trader", opts, "2026-11-24", {}))).toEqual({ traderId: "اختر التاجر", amount: "اكتب المبلغ", note: "اكتب البيان (سبب هذه الحركة)" });
+        const tr = { ...emptyForm("transfer", opts, "2026-11-24", {}), amount: "10", toVaultId: "v-main", note: "نقل" };
         expect(validateForm("transfer", tr)).toEqual({ toVaultId: "اختر قاصة غير القاصة التي يخرج منها المبلغ" });
-        expect(validateForm("expense", { ...emptyForm("expense", opts, "2026-11-24", {}), amount: "5" })).toEqual({ categoryId: "اختر التصنيف" });
+        expect(validateForm("expense", { ...emptyForm("expense", opts, "2026-11-24", {}), amount: "5" })).toEqual({ categoryId: "اختر التصنيف", note: "اكتب البيان (سبب هذه الحركة)" });
     });
 });
 
@@ -108,7 +96,8 @@ describe("toMoneyInput", () => {
             amount: "3,144,000",
             currency: "IQD",
             fx: { debtCurrency: "USD", debtAmount: "2400" },
-            note: null,
+            passes: [],
+            note: "",
             allowNegative: false,
         });
         const ex = { ...emptyForm("exchange", opts, "2026-11-24", {}), amount: "655000", toAmount: "500" };
@@ -120,35 +109,55 @@ describe("toMoneyInput", () => {
             fromAmount: "655000",
             toVaultId: "v-usd",
             toAmount: "500",
-            note: null,
+            note: "",
             allowNegative: true,
         });
     });
 });
 
-describe("the branch (partnership) in the money forms", () => {
-    const form = (over: Partial<ReturnType<typeof emptyForm>>) => ({ ...emptyForm("receive_trader", opts, "2026-11-27", {}), traderId: "t2", ...over });
-    it("into the owner's vault: the owner's part first, the rest pays the partnership", () => {
-        expect(branchShare(form({ amount: "1150000" }), opts)).toEqual({ branch: "0", owner: "1150000" });
-        expect(branchShare(form({ amount: "11150000" }), opts)).toEqual({ branch: "10000000", owner: "1150000" });
+describe("customer payment (owner's rules, 2026-11-28)", () => {
+    // Container 1: Umm Qasr paid 5,300,000; the owner's fee 500,000. Container 2: the owner paid 1,000,000.
+    const debts: TraderDebts = {
+        currency: "IQD",
+        balance: "6800000",
+        paidBefore: "0",
+        owed: { uq: "5300000" },
+        buckets: [
+            { containerId: "c1", containerNumber: "MSCU1111111", partyId: "uq", partyName: "أم قصر", amount: "5300000" },
+            { containerId: "c1", containerNumber: "MSCU1111111", partyId: null, partyName: null, amount: "500000" },
+            { containerId: "c2", containerNumber: "MSCU2222222", partyId: null, partyName: null, amount: "1000000" },
+        ],
+    };
+    const base = { ...emptyForm("receive_trader", opts, "2026-11-28", { trader: "t1" }), amount: "6,000,000" };
+
+    it("covers the oldest container first and the company before the owner", () => {
+        const plan = paymentPlanFor(base, debts)!;
+        expect(plan.covered).toEqual([
+            { containerId: "c1", containerNumber: "MSCU1111111", amount: "5800000" },
+            { containerId: "c2", containerNumber: "MSCU2222222", amount: "200000" },
+        ]);
+        expect(plan.byParty).toEqual([{ partyId: "uq", partyName: "أم قصر", amount: "5300000" }]);
+        expect(plan.owner).toBe("700000");
+        expect(plan.credit).toBe("0");
+        // A part payment pays the clearance company first.
+        expect(paymentPlanFor({ ...base, amount: "3000000" }, debts)!.byParty[0].amount).toBe("3000000");
+        // Overpaying leaves credit.
+        expect(paymentPlanFor({ ...base, amount: "7000000" }, debts)!.credit).toBe("200000");
     });
-    it("into the partnership's vault: its own debt first", () => {
-        expect(branchShare(form({ amount: "10000000", vaultId: "v-b" }), opts)).toEqual({ branch: "10000000", owner: "0" });
+
+    it("hands the company its share by default, the owner can change it or switch it off", () => {
+        const extra = { debts, plan: paymentPlanFor(base, debts), traderName: "أحمد" };
+        expect(passesFor(base, extra)).toEqual([{ partyId: "uq", partyName: "أم قصر", suggested: "5300000", amount: "5,300,000" }]);
+        expect(toMoneyInput("receive_trader", base, false, extra)).toMatchObject({ passes: [{ partyId: "uq", amount: "5,300,000" }] });
+        expect(toMoneyInput("receive_trader", { ...base, passOn: false }, false, extra)).toMatchObject({ passes: [] });
+        const typed = { ...base, passAmounts: { uq: "9,000,000" } };
+        expect(validateForm("receive_trader", typed, extra)["passes.uq"]).toBe("أكبر مما لها علينا");
     });
-    it("the owner can type the split himself, and it is sent to the server", () => {
-        const f = form({ amount: "5000000", branchAmount: "4000000" });
-        expect(branchShare(f, opts)).toEqual({ branch: "4000000", owner: "1000000" });
-        expect(toMoneyInput("receive_trader", f, false, opts)).toMatchObject({ branchAmount: "4000000" });
-        expect(formSentence("receive_trader", f, opts)).toContain("4,000,000");
-    });
-    it("a trader who owes the partnership nothing pays the owner as before", () => {
-        expect(branchShare(form({ traderId: "t1", amount: "100" }), opts)).toBeNull();
-    });
-    it("a transfer between the owner's vault and the partnership's is a handover unless the owner says otherwise", () => {
-        const f = { ...emptyForm("transfer", opts, "2026-11-27", {}), fromVaultId: "v-main", toVaultId: "v-b", amount: "100" };
-        expect(transferWithBranch(opts, f)).toBe(true);
-        expect(toMoneyInput("transfer", f, false, opts)).toMatchObject({ settleBranch: true });
-        expect(toMoneyInput("transfer", { ...f, settleBranch: false }, false, opts)).toMatchObject({ settleBranch: false });
-        expect(formSentence("transfer", f, opts)).toContain("تسليم");
+
+    it("writes the reason for the owner until he edits it", () => {
+        const extra = { debts, plan: paymentPlanFor(base, debts), traderName: "أحمد" };
+        expect(noteText("receive_trader", base, extra)).toBe("دفعة من أحمد عن الحاويات MSCU1111111، MSCU2222222");
+        expect(noteText("receive_trader", { ...base, note: "نقداً", noteTouched: true }, extra)).toBe("نقداً");
+        expect(validateForm("receive_trader", base, extra).note).toBeUndefined();
     });
 });

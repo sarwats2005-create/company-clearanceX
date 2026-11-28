@@ -36,6 +36,13 @@
       "when": 1795819719122,
       "tag": "0004_branch_partnership",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795899224212,
+      "tag": "0005_remove_branch_wipe_test_data",
+      "breakpoints": true
     }
   ]
 }

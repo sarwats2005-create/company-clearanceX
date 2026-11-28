@@ -1,5 +1,5 @@
 import type { FC, ReactNode, SVGProps } from "react";
-import { ArrowCircleDown, ArrowCircleUp, BellRinging01, ChevronLeft, CoinsSwap01, Receipt, SwitchHorizontal01, TrendDown01, TrendUp01 } from "@untitledui/icons";
+import { ArrowCircleDown, ArrowCircleUp, BellRinging01, ChevronLeft, CoinsSwap01, Receipt, TrendDown01, TrendUp01, Wallet02 } from "@untitledui/icons";
 import Link from "next/link";
 import { AmountsLine } from "@/components/app/accounts/balance-band";
 import { IconTile, type TileColor } from "@/components/app/icon-tile";
@@ -87,7 +87,7 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                 actions={[
                     { href: "/money/new/receive-trader", label: "قبض", icon: ArrowCircleDown, tone: "in" },
                     { href: "/money/new/pay-party", label: "دفع", icon: ArrowCircleUp, tone: "out" },
-                    { href: "/money/new/transfer", label: "تحويل", icon: SwitchHorizontal01, tone: "between" },
+                    { href: "/money/new/deposit", label: "إيداع", icon: Wallet02, tone: "in" },
                     { href: "/money/new/exchange", label: "تصريف", icon: CoinsSwap01, tone: "between" },
                     { href: "/money/new/expense", label: "مصروف", icon: Receipt, tone: "out" },
                 ]}

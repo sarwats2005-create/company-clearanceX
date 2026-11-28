@@ -21,7 +21,7 @@ export const MONEY_KIND_META: Record<MoneyKind, { title: string; hint: string; i
 export const MONEY_GROUPS: { group: MoneyGroup; title: string; kinds: MoneyKind[] }[] = [
     { group: "in", title: "دخول مال", kinds: ["receive_trader", "receive_party", "deposit"] },
     { group: "out", title: "خروج مال", kinds: ["pay_party", "pay_trader", "withdraw", "expense"] },
-    { group: "internal", title: "بين القاصات", kinds: ["transfer", "exchange"] },
+    { group: "internal", title: "بين القاصتين", kinds: ["exchange"] },
 ];
 
 /** Money direction: green in, red out, blue between vaults (PRD §8.7), as a strip or a dot. */

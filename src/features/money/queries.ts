@@ -1,16 +1,17 @@
 import Decimal from "decimal.js";
-import { type SQL, and, asc, count, desc, eq, gte, isNotNull, lte, ne, sql } from "drizzle-orm";
+import { type SQL, and, asc, count, desc, eq, gte, inArray, isNotNull, lte, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import "server-only";
 import type { DbOrTx } from "@/db";
-import { type Currency, type EntryType, type ReceiptKind, containers, expenseCategories, journalEntries, parties, traders, vaults } from "@/db/schema";
+import { type Currency, type EntryType, type ReceiptKind, containers, expenseCategories, journalEntries, parties, traders, users, vaults } from "@/db/schema";
 import { folded, likePattern } from "@/db/search";
-import { getBranch } from "@/features/branch/service";
-import { getBalances, getBalancesMany } from "@/features/ledger/balances";
+import { getBalancesMany } from "@/features/ledger/balances";
 import { getSettingsRow } from "@/features/settings/service";
+import { formatDateTime } from "@/lib/format";
 import { toArabicWords } from "@/lib/tafqeet";
 import { type MoneyMeta, type ReceiptLine, entryFlow, receiptLines, receiptTitle } from "./describe";
 import type { MoneyFormOptions } from "./form-model";
+import { OWNER_VAULT_KINDS } from "./schemas";
 
 export type { MoneyFormOptions };
 
@@ -164,6 +165,10 @@ export async function getReceipt(db: DbOrTx, entryId: string): Promise<ReceiptVi
         ? [["يلغي الوصل", reverses?.receiptNo ?? meta.reversesReceiptNo ?? "—"], ...(meta.reason ? [["سبب الإلغاء", meta.reason] as ReceiptLine] : [])]
         : [];
     lines.push(...receiptLines(origType, meta, e.fxRate));
+    // Who recorded it and exactly when (owner's rule, 2026-11-28).
+    const by = e.userId ? (await db.select({ n: users.name }).from(users).where(eq(users.id, e.userId)))[0]?.n : null;
+    lines.push(["وقت التسجيل", formatDateTime(e.createdAt)]);
+    if (by) lines.push(["سجّله", by]);
 
     let phone: string | null = null;
     if (meta.traderId) phone = (await db.select({ p: traders.phone }).from(traders).where(eq(traders.id, meta.traderId)))[0]?.p ?? null;
@@ -199,12 +204,12 @@ export async function getMoneyFormOptions(db: DbOrTx): Promise<MoneyFormOptions>
         db
             .select({ id: parties.id, name: parties.name })
             .from(parties)
-            .where(and(eq(parties.isActive, true), ne(parties.kind, "self"), eq(parties.isBranch, false)))
+            .where(and(eq(parties.isActive, true), ne(parties.kind, "self")))
             .orderBy(asc(parties.createdAt)),
         db
-            .select({ id: vaults.id, name: vaults.name, kind: vaults.kind, allowedCurrencies: vaults.allowedCurrencies, partyId: vaults.partyId })
+            .select({ id: vaults.id, name: vaults.name, kind: vaults.kind, allowedCurrencies: vaults.allowedCurrencies })
             .from(vaults)
-            .where(eq(vaults.isActive, true))
+            .where(and(eq(vaults.isActive, true), inArray(vaults.kind, OWNER_VAULT_KINDS)))
             .orderBy(asc(vaults.createdAt)),
         db
             .select({ id: expenseCategories.id, name: expenseCategories.name })
@@ -219,16 +224,10 @@ export async function getMoneyFormOptions(db: DbOrTx): Promise<MoneyFormOptions>
             .orderBy(desc(journalEntries.createdAt))
             .limit(1),
     ]);
-    const branch = await getBranch(db);
-    const [tb, bb, pb, vb, branchBal] = await Promise.all([
+    const [tb, pb, vb] = await Promise.all([
         getBalancesMany(
             db,
             "trader",
-            ts.map((x) => x.id),
-        ),
-        getBalancesMany(
-            db,
-            "trader_branch",
             ts.map((x) => x.id),
         ),
         getBalancesMany(
@@ -241,12 +240,10 @@ export async function getMoneyFormOptions(db: DbOrTx): Promise<MoneyFormOptions>
             "vault",
             vs.map((x) => x.id),
         ),
-        branch ? getBalances(db, "party", branch.id) : null,
     ]);
     const useLast = lastFx?.rate && (!settings.rateUpdatedAt || lastFx.at > settings.rateUpdatedAt);
     return {
-        traders: ts.map((x) => ({ ...x, balance: tb.get(x.id)!, branchBalance: bb.get(x.id)! })),
-        branch: branch && branchBal ? { id: branch.id, name: branch.name, vaultId: branch.vaultId, balance: branchBal } : null,
+        traders: ts.map((x) => ({ ...x, balance: tb.get(x.id)! })),
         parties: ps.map((x) => ({ ...x, balance: pb.get(x.id)! })),
         vaults: vs.map((x) => ({ ...x, balance: vb.get(x.id)! })),
         categories: cats,
@@ -263,7 +260,7 @@ export async function listVaultBalances(db: DbOrTx) {
     const vs = await db
         .select({ id: vaults.id, name: vaults.name, kind: vaults.kind, allowedCurrencies: vaults.allowedCurrencies })
         .from(vaults)
-        .where(eq(vaults.isActive, true))
+        .where(and(eq(vaults.isActive, true), inArray(vaults.kind, OWNER_VAULT_KINDS)))
         .orderBy(asc(vaults.createdAt));
     const b = await getBalancesMany(
         db,

@@ -23,14 +23,13 @@ export interface MoneyMeta {
     payReason?: PayReason;
     fx?: { debtCurrency: Currency; debtAmount: string } | null;
     exchange?: { toAmount: string; toCurrency: Currency };
-    /** Receive from a trader: the part that paid what they owe the branch (the partnership). */
-    branchAmount?: string;
-    branchName?: string;
-    /** Transfer between the owner's vault and the branch's: true = a handover that settles their account. */
-    settlesBranch?: boolean;
-    /** Container charge paid by the branch or for it: the traders owe the branch. */
-    owedTo?: "branch";
-    branchId?: string;
+    /** Customer payments: the containers it covered, the balance before/after, and hand-overs (never on the receipt). */
+    covered?: { containerNumber: string; amount: string }[];
+    balanceBefore?: string;
+    balanceAfter?: string;
+    balanceCurrency?: Currency;
+    passes?: { partyId: string; partyName: string; amount: string }[];
+    vaultAmount?: string;
     /** Container charges (written by the charges service). */
     chargeType?: string;
     containerNumber?: string;
@@ -87,15 +86,8 @@ export function moneySentence(kind: MoneyKind, s: SentenceInput): string {
     const amt = formatMoney(s.amount, s.currency);
     const fx = s.fx ? ` مقابل ${formatMoney(s.fx.debtAmount, s.fx.debtCurrency)} بسعر صرف ${rateText(s.rate)}` : "";
     switch (kind) {
-        case "receive_trader": {
-            const b = s.branchAmount && Number(s.branchAmount) > 0 ? s.branchAmount : null;
-            const split = b
-                ? new Decimal(b).eq(s.amount)
-                    ? `، كله من دَينه لـ${s.branchName ?? "الشراكة"}`
-                    : `، منها ${formatMoney(b, s.currency)} من دَينه لـ${s.branchName ?? "الشراكة"} و${formatMoney(new Decimal(s.amount).minus(b).toFixed(), s.currency)} من دَينه لك`
-                : "";
-            return `سيتم استلام ${amt} من التاجر ${s.traderName} إلى ${s.vaultName}${fx}${split}`;
-        }
+        case "receive_trader":
+            return `سيتم استلام ${amt} من التاجر ${s.traderName} إلى ${s.vaultName}${fx}`;
         case "receive_party":
             return `سيتم استلام ${amt} من ${s.partyName} إلى ${s.vaultName}`;
         case "deposit":
@@ -107,14 +99,19 @@ export function moneySentence(kind: MoneyKind, s: SentenceInput): string {
         case "withdraw":
             return `سيتم سحب ${amt} من ${s.vaultName}`;
         case "transfer":
-            return s.settlesBranch
-                ? `سيتم تسليم ${amt} من ${s.fromVaultName} إلى ${s.toVaultName}، ويُخصم من الحساب بينك وبين الشراكة`
-                : `سيتم تحويل ${amt} من ${s.fromVaultName} إلى ${s.toVaultName}`;
+            return `سيتم تحويل ${amt} من ${s.fromVaultName} إلى ${s.toVaultName}`;
         case "exchange":
             return `سيتم تصريف ${amt} من ${s.fromVaultName} إلى ${formatMoney(s.exchange?.toAmount ?? "0", s.exchange?.toCurrency ?? "USD")} في ${s.toVaultName} بسعر صرف ${rateText(s.rate)}`;
         case "expense":
             return `سيتم صرف ${amt} من ${s.vaultName} على ${s.categoryName}${s.payee ? ` · المستفيد ${s.payee}` : ""}`;
     }
+}
+
+/** A customer's balance in words: "عليه 5,800,000 د.ع", "له 200,000 د.ع" (credit) or "لا شيء". */
+export function balanceWords(balance: string, currency: Currency): string {
+    const b = new Decimal(balance);
+    if (b.isZero()) return "لا شيء (مسدَّد)";
+    return b.gt(0) ? `عليه ${formatMoney(b.toString(), currency)}` : `له ${formatMoney(b.neg().toString(), currency)} (رصيد دائن)`;
 }
 
 const TITLES: Record<ReceiptKind, string> = { in: "وصل قبض", out: "وصل صرف", transfer: "وصل تحويل", exchange: "وصل تصريف عملة" };
@@ -141,6 +138,15 @@ export function receiptLines(type: EntryType, m: MoneyMeta, fxRate: string | nul
             add("استلمنا من", `التاجر ${m.traderName}`);
             add("إلى قاصة", m.vaultName);
             fxLines("مقابل دين");
+            if (m.covered?.length && m.balanceCurrency)
+                add(
+                    m.covered.length > 1 ? "عن الحاويات" : "عن الحاوية",
+                    m.covered.map((c) => `${c.containerNumber} (${formatMoney(c.amount, m.balanceCurrency!)})`).join("، "),
+                );
+            if (m.balanceBefore !== undefined && m.balanceCurrency) {
+                add("الرصيد قبل الدفعة", balanceWords(m.balanceBefore, m.balanceCurrency));
+                add("الرصيد بعد الدفعة", balanceWords(m.balanceAfter ?? "0", m.balanceCurrency));
+            }
             break;
         case "receive_from_party":
             add("استلمنا من", m.partyName);
@@ -172,7 +178,6 @@ export function receiptLines(type: EntryType, m: MoneyMeta, fxRate: string | nul
         case "transfer":
             add("من قاصة", m.fromVaultName);
             add("إلى قاصة", m.toVaultName);
-            add("النوع", m.settlesBranch === true ? "تسليم يسدّد الحساب مع الشراكة" : m.settlesBranch === false ? "نقل أرباح أو تمويل" : null);
             break;
         case "exchange":
             add("من قاصة", m.fromVaultName);
@@ -188,7 +193,7 @@ export function receiptLines(type: EntryType, m: MoneyMeta, fxRate: string | nul
         default:
             break;
     }
-    add("ملاحظة", m.note);
+    add("البيان", m.note);
     return out;
 }
 

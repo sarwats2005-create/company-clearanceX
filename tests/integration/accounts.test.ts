@@ -14,6 +14,8 @@ import {
 } from "@/features/accounts/queries";
 import * as accounts from "@/features/accounts/service";
 import * as containersSvc from "@/features/containers/service";
+import { postEntry } from "@/features/ledger/post-entry";
+import * as postings from "@/features/ledger/postings";
 import { getStatement } from "@/features/ledger/statements";
 import * as money from "@/features/money/service";
 import { DomainError } from "@/lib/errors";
@@ -35,8 +37,6 @@ let msc: string;
 beforeEach(async () => {
     await resetDb();
     await seed(db, { username: "owner", password: "owner-pass-123", name: "أبو علي" });
-    // These tests use the partnership as a plain outside party (the branch rules are in branch.test.ts).
-    await db.update(parties).set({ isBranch: false });
     ownerId = (await db.select().from(users))[0].id;
     [ahmed, haider, ali, zaid] = (
         await db
@@ -68,9 +68,9 @@ const fieldOf = (e: DomainError & { issues?: { path: (string | number)[] }[] }) 
 
 describe("listTraderAccounts (US-16)", () => {
     beforeEach(async () => {
-        await post({ kind: "pay_trader", date: D, traderId: ahmed, vaultId: usd, amount: "2400", currency: "USD", reason: "advance" }); // عليه 2,400 $
-        await post({ kind: "pay_trader", date: D, traderId: haider, vaultId: main, amount: "1000000", currency: "IQD", reason: "advance" }); // عليه ≈ 763 $
-        await post({ kind: "receive_trader", date: D, traderId: ali, vaultId: usd, amount: "50", currency: "USD" }); // له 50 $
+        await post({ kind: "pay_trader", note: "حركة تجريبية", date: D, traderId: ahmed, vaultId: usd, amount: "2400", currency: "USD", reason: "advance" }); // عليه 2,400 $
+        await post({ kind: "pay_trader", note: "حركة تجريبية", date: D, traderId: haider, vaultId: main, amount: "1000000", currency: "IQD", reason: "advance" }); // عليه ≈ 763 $
+        await post({ kind: "receive_trader", note: "حركة تجريبية", date: D, traderId: ali, vaultId: usd, amount: "50", currency: "USD" }); // له 50 $
     });
 
     it("shows both balances and puts the largest debt first (USD counted at the rate)", async () => {
@@ -109,8 +109,8 @@ describe("listTraderAccounts (US-16)", () => {
 
 describe("listPartyAccounts (US-18)", () => {
     it("leaves out our own company and puts what we owe most first", async () => {
-        await post({ kind: "receive_party", date: D, partyId: china, vaultId: usd, amount: "500", currency: "USD" }); // له 500 $
-        await post({ kind: "receive_party", date: D, partyId: ummQasr, vaultId: main, amount: "1310000", currency: "IQD" }); // له ≈ 1,000 $
+        await post({ kind: "receive_party", note: "حركة تجريبية", date: D, partyId: china, vaultId: usd, amount: "500", currency: "USD" }); // له 500 $
+        await post({ kind: "receive_party", note: "حركة تجريبية", date: D, partyId: ummQasr, vaultId: main, amount: "1310000", currency: "IQD" }); // له ≈ 1,000 $
         const rows = await listPartyAccounts(db);
         expect(rows.map((r) => r.id)).toEqual([ummQasr, china]);
         expect(rows.map((r) => r.id)).not.toContain(self);
@@ -122,14 +122,28 @@ describe("listPartyAccounts (US-18)", () => {
 
 describe("vaults (US-19)", () => {
     const save = (input: accounts.VaultInput) => withTx((tx) => accounts.saveVault(tx, input, ownerId));
+    /** Money can't enter a custom vault through the money forms any more (two-vault rule); old data can still hold some. */
+    const raw = (kind: "deposit" | "withdraw", vaultId: string, amount: string, currency: "IQD" | "USD") =>
+        withTx((tx) =>
+            postEntry(tx, {
+                type: kind,
+                date: D,
+                description: kind,
+                lines: kind === "deposit" ? postings.deposit({ vaultId, currency, amount }) : postings.withdraw({ vaultId, currency, amount }),
+            }),
+        );
+
+    it("money only goes in and out of the main vault and the dollar vault", async () => {
+        const shop = await save({ name: "صيرفة الأمين", kind: "exchange_shop", allowedCurrencies: ["IQD", "USD"] });
+        await expect(post({ kind: "deposit", note: "إيداع", date: D, vaultId: shop, amount: "100", currency: "USD" })).rejects.toThrow("القاصة الرئيسية أو قاصة الدولار");
+    });
 
     it("lists the main vault first, then the dollar vault, then custom vaults", async () => {
         const shop = await save({ name: "صيرفة الأمين", kind: "exchange_shop", allowedCurrencies: ["IQD", "USD"], notes: "شارع الكويت" });
-        await post({ kind: "deposit", date: D, vaultId: shop, amount: "100", currency: "USD" });
+        await raw("deposit", shop, "100", "USD");
         const rows = await listVaultAccounts(db);
-        const branchVault = (await db.select().from(vaults)).find((v) => v.partyId)!.id;
-        expect(rows.map((r) => r.id)).toEqual([main, usd, branchVault, shop]);
-        expect(rows[3]).toMatchObject({ kind: "exchange_shop", allowedCurrencies: ["IQD", "USD"], notes: "شارع الكويت", balance: { USD: "100.00", IQD: "0" } });
+        expect(rows.map((r) => r.id)).toEqual([main, usd, shop]);
+        expect(rows[2]).toMatchObject({ kind: "exchange_shop", allowedCurrencies: ["IQD", "USD"], notes: "شارع الكويت", balance: { USD: "100.00", IQD: "0" } });
         expect((await getVaultAccount(db, shop))!.vault.name).toBe("صيرفة الأمين");
     });
 
@@ -141,7 +155,7 @@ describe("vaults (US-19)", () => {
 
     it("lets the owner add a currency but not remove one the vault already used", async () => {
         const box = await save({ name: "أبو حسن", kind: "person", allowedCurrencies: ["IQD"] });
-        await post({ kind: "deposit", date: D, vaultId: box, amount: "5000", currency: "IQD" });
+        await raw("deposit", box, "5000", "IQD");
         await save({ id: box, name: "أبو حسن", kind: "person", allowedCurrencies: ["IQD", "USD"] });
         expect((await getVaultAccount(db, box))!.vault.allowedCurrencies).toEqual(["IQD", "USD"]);
         const e = await fails(save({ id: box, name: "أبو حسن", kind: "person", allowedCurrencies: ["USD"] }));
@@ -157,9 +171,9 @@ describe("vaults (US-19)", () => {
 
     it("stops a vault only when it is empty", async () => {
         const box = await save({ name: "أبو حسن", kind: "person", allowedCurrencies: ["IQD"] });
-        await post({ kind: "deposit", date: D, vaultId: box, amount: "5000", currency: "IQD" });
+        await raw("deposit", box, "5000", "IQD");
         await expect(withTx((tx) => accounts.setVaultActive(tx, box, false, ownerId))).rejects.toThrow("حوّل");
-        await post({ kind: "withdraw", date: D, vaultId: box, amount: "5000", currency: "IQD" });
+        await raw("withdraw", box, "5000", "IQD");
         await withTx((tx) => accounts.setVaultActive(tx, box, false, ownerId));
         expect((await getVaultAccount(db, box))!.vault.isActive).toBe(false);
     });
@@ -189,12 +203,12 @@ describe("updateTrader (trader info tab)", () => {
 
 describe("statement running balance (PRD §8.8)", () => {
     it("opens the range with the earlier balance, runs through every movement, and keeps cancelled rows", async () => {
-        await post({ kind: "pay_trader", date: "2026-10-05", traderId: ahmed, vaultId: usd, amount: "1000", currency: "USD", reason: "advance" });
-        await post({ kind: "pay_trader", date: "2026-11-03", traderId: ahmed, vaultId: usd, amount: "500", currency: "USD", reason: "advance" });
-        await post({ kind: "receive_trader", date: "2026-11-10", traderId: ahmed, vaultId: usd, amount: "1200", currency: "USD" });
-        const wrong = await post({ kind: "receive_trader", date: "2026-11-12", traderId: ahmed, vaultId: usd, amount: "100", currency: "USD" });
+        await post({ kind: "pay_trader", note: "حركة تجريبية", date: "2026-10-05", traderId: ahmed, vaultId: usd, amount: "1000", currency: "USD", reason: "advance" });
+        await post({ kind: "pay_trader", note: "حركة تجريبية", date: "2026-11-03", traderId: ahmed, vaultId: usd, amount: "500", currency: "USD", reason: "advance" });
+        await post({ kind: "receive_trader", note: "حركة تجريبية", date: "2026-11-10", traderId: ahmed, vaultId: usd, amount: "1200", currency: "USD" });
+        const wrong = await post({ kind: "receive_trader", note: "حركة تجريبية", date: "2026-11-12", traderId: ahmed, vaultId: usd, amount: "100", currency: "USD" });
         await withTx((tx) => money.cancelReceipt(tx, wrong.entryId, "المبلغ خطأ", ownerId, "2026-11-12"));
-        await post({ kind: "receive_trader", date: "2026-12-01", traderId: ahmed, vaultId: usd, amount: "50", currency: "USD" });
+        await post({ kind: "receive_trader", note: "حركة تجريبية", date: "2026-12-01", traderId: ahmed, vaultId: usd, amount: "50", currency: "USD" });
 
         const st = await getStatement(db, { kind: "trader", refId: ahmed }, "USD", "2026-11-01", "2026-11-30");
         expect(st.opening).toBe("1000.00");

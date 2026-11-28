@@ -63,16 +63,13 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
     const ummQasr = allParties.find((p) => p.name === "شراكة تخليص أم قصر") ?? allParties.find((p) => p.kind === "partner")!;
     const main = allVaults.find((v) => v.kind === "main")!;
     const usd = allVaults.find((v) => v.kind === "usd")!;
-    // The partnership is the owner's branch with its own dinar vault (owner's request 2026-11-27).
-    const branchVault = allVaults.find((v) => v.partyId === ummQasr?.id);
-    if (!lines.length || !types.length || !self || !china || !ummQasr || !main || !usd || !branchVault) throw new Error("شغّل pnpm db:seed أولاً.");
+    if (!lines.length || !types.length || !self || !china || !ummQasr || !main || !usd) throw new Error("شغّل pnpm db:seed أولاً.");
 
     const traderIds = (await db.insert(traders).values(TRADERS).returning({ id: traders.id })).map((t) => t.id);
 
     // Opening cash so the vaults start positive.
     const opening = addDays(today, -90);
     await postMoney(db, { kind: "deposit", date: opening, vaultId: main.id, amount: "60000000", currency: "IQD", note: "رصيد افتتاحي" }, ownerId);
-    await postMoney(db, { kind: "deposit", date: opening, vaultId: branchVault.id, amount: "8000000", currency: "IQD", note: "رصيد افتتاحي" }, ownerId);
     await postMoney(db, { kind: "deposit", date: opening, vaultId: usd.id, amount: "45000", currency: "USD", note: "رصيد افتتاحي" }, ownerId);
 
     const monthStart = `${today.slice(0, 7)}-01`;
@@ -135,9 +132,9 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
         const arrivedOn = stage === "arrived" ? addDays(today, i === 15 ? -12 : i === 16 ? -10 : i === 17 ? -9 : -(i - 17)) : addDays(registeredOn, 30);
         await changeStatus(db, id, { to: "arrived", date: arrivedOn }, ownerId);
         const portRows: ChargeRowInput[] = [
-            // Port fines: some paid by the Umm Qasr partnership from its vault (the trader owes the partnership), some from our own main vault.
+            // Port fines: some paid by the Umm Qasr partner, some from our own main vault.
             i % 2 === 0
-                ? { chargeTypeId: type("غرامة ميناء").id, amount: String(250000 + (i % 4) * 75000), currency: "IQD", paidByPartyId: ummQasr.id, vaultId: branchVault.id }
+                ? { chargeTypeId: type("غرامة ميناء").id, amount: String(250000 + (i % 4) * 75000), currency: "IQD", paidByPartyId: ummQasr.id }
                 : { chargeTypeId: type("غرامة ميناء").id, amount: String(300000 + (i % 3) * 50000), currency: "IQD", paidByPartyId: self.id, vaultId: main.id },
         ];
         if (i % 3 === 0) portRows.push({ chargeTypeId: type("غرامة شركة الشحن").id, amount: "450", currency: "USD", paidByPartyId: china.id });
@@ -154,13 +151,13 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
         const date = addDays(today, -(2 + k * 3));
         await postMoney(
             db,
-            { kind: "receive_trader", date, traderId: traderIds[k], vaultId: usd.id, amount: String(1500 + k * 400), currency: "USD" },
+            { kind: "receive_trader", note: "حركة تجريبية", date, traderId: traderIds[k], vaultId: usd.id, amount: String(1500 + k * 400), currency: "USD" },
             ownerId,
         );
         if (k % 3 === 0) {
             await postMoney(
                 db,
-                { kind: "receive_trader", date, traderId: traderIds[k], vaultId: main.id, amount: String(400000 + k * 50000), currency: "IQD" },
+                { kind: "receive_trader", note: "حركة تجريبية", date, traderId: traderIds[k], vaultId: main.id, amount: String(400000 + k * 50000), currency: "IQD" },
                 ownerId,
             );
         }
@@ -168,18 +165,12 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
     // We settle part of what we owe the clearance companies.
     await postMoney(
         db,
-        { kind: "pay_party", date: addDays(today, -6), partyId: china.id, vaultId: usd.id, amount: "18000", currency: "USD", allowNegative: true },
-        ownerId,
-    );
-    // A trader pays the partnership's part into the owner's vault; the owner then hands it over.
-    await postMoney(
-        db,
-        { kind: "receive_trader", date: addDays(today, -4), traderId: traderIds[0], vaultId: main.id, amount: "250000", currency: "IQD", branchAmount: "250000" },
+        { kind: "pay_party", note: "حركة تجريبية", date: addDays(today, -6), partyId: china.id, vaultId: usd.id, amount: "18000", currency: "USD", allowNegative: true },
         ownerId,
     );
     await postMoney(
         db,
-        { kind: "transfer", date: addDays(today, -3), fromVaultId: main.id, toVaultId: branchVault.id, amount: "250000", currency: "IQD", settleBranch: true },
+        { kind: "pay_party", note: "حركة تجريبية", date: addDays(today, -4), partyId: ummQasr.id, vaultId: main.id, amount: "1500000", currency: "IQD", allowNegative: true },
         ownerId,
     );
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle } from "@untitledui/icons";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -16,42 +16,34 @@ import { Input } from "@/components/base/input/input";
 import { Toggle } from "@/components/base/toggle/toggle";
 import type { Currency } from "@/db/schema";
 import type { VaultShortfall } from "@/features/ledger/vault-check";
-import { checkMoneyAction, postMoneyAction } from "@/features/money/actions";
+import { checkMoneyAction, postMoneyAction, traderDebtsAction } from "@/features/money/actions";
 import {
     type FormErrors,
     type MoneyFormOptions,
     type MoneyFormState,
+    type PaymentExtra,
     type Prefill,
-    OWNER_VAULT_KINDS,
-    branchShare,
+    debtSide,
     emptyForm,
+    noteText,
+    passesFor,
+    paymentPlanFor,
     formSentence,
     fullAmount,
     onAmountChange,
     onDebtChange,
     onRateChange,
-    isBranchVault,
     toMoneyInput,
-    transferWithBranch,
     validateForm,
     vaultFor,
 } from "@/features/money/form-model";
+import type { TraderDebts } from "@/features/money/payment-plan";
 import { type MoneyKind, type PayReason, otherCurrency } from "@/features/money/schemas";
 import { useAction } from "@/hooks/use-action";
 import { formatDate, formatMoney } from "@/lib/format";
-import { parseAmount } from "@/lib/money";
 import { t } from "@/lib/i18n";
 import { balanceWords } from "./money-kinds";
-
-const parseAmountOr0 = (raw: string) => Number(parseAmount(raw, "IQD") ?? 0);
-
-/** What the owner and the branch owe each other, in words. Negative = the owner holds the branch's money. */
-export function branchAccountWords(iqd: string, name: string): string {
-    const n = Number(iqd);
-    if (n < 0) return `عندك الآن لـ${name}: ${formatMoney(String(-n), "IQD")}`;
-    if (n > 0) return `${name} مدينة لك الآن بـ ${formatMoney(iqd, "IQD")}`;
-    return `لا شيء بينك وبين ${name} الآن`;
-}
+import { PaymentCoverage } from "./payment-coverage";
 
 const CURRENCY_OPTIONS: { value: Currency; label: string }[] = [
     { value: "IQD", label: "دينار" },
@@ -86,6 +78,23 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
     const [confirm, setConfirm] = useState<{ sentence: string; shortfalls: VaultShortfall[] } | null>(null);
     const [addCategory, setAddCategory] = useState<string | null>(null);
 
+    // Customer payment: the customer's debts by container, to show what this payment covers.
+    const [debts, setDebts] = useState<TraderDebts | null>(null);
+    const debtCurrency = debtSide(f).currency;
+    useEffect(() => {
+        if (kind !== "receive_trader" || !f.traderId) {
+            setDebts(null);
+            return;
+        }
+        let live = true;
+        traderDebtsAction({ traderId: f.traderId, currency: debtCurrency }).then((r) => live && setDebts(r.ok ? r.data : null));
+        return () => {
+            live = false;
+        };
+    }, [kind, f.traderId, debtCurrency]);
+    const plan = kind === "receive_trader" ? paymentPlanFor(f, debts) : null;
+    const extra: PaymentExtra = { debts, plan, traderName: opts.traders.find((x) => x.id === f.traderId)?.name };
+
     const check = useAction(checkMoneyAction);
     const save = useAction(postMoneyAction, {
         success: (d) => t("toast.receiptSaved", { number: d.receiptNo }),
@@ -106,7 +115,7 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
 
     const vaultItems = (c: Currency, exclude?: string | null) =>
         opts.vaults
-            .filter((v) => v.allowedCurrencies.includes(c) && v.id !== exclude && !(v.partyId && OWNER_VAULT_KINDS.includes(kind)))
+            .filter((v) => v.allowedCurrencies.includes(c) && v.id !== exclude)
             .map((v) => ({ id: v.id, label: v.name, supportingText: formatMoney(v.balance[c], c) }));
     const traderItems = useMemo(() => opts.traders.map((x) => ({ id: x.id, label: x.name, supportingText: balanceWords(x.balance) })), [opts.traders]);
     const partyItems = useMemo(
@@ -138,12 +147,9 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
     };
 
     const full = fullAmount(kind, f, opts);
-    const share = branchShare(f, opts);
-    const shareTrader = opts.traders.find((x) => x.id === f.traderId);
-    const withBranch = kind === "transfer" && transferWithBranch(opts, f);
 
     const onSave = async () => {
-        const e = validateForm(kind, f);
+        const e = validateForm(kind, f, extra);
         setErrors(e);
         if (Object.keys(e).length) {
             toast.error("راجع الحقول المعلّمة بالأحمر");
@@ -151,7 +157,7 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
             return;
         }
         toast.dismiss();
-        const res = await check.run(toMoneyInput(kind, f, false, opts));
+        const res = await check.run(toMoneyInput(kind, f, false, extra));
         if (!res.ok) {
             setErrors(res.fieldErrors ?? {});
             return;
@@ -160,7 +166,7 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
     };
 
     const onConfirm = async () => {
-        const res = await save.run(toMoneyInput(kind, f, !!confirm?.shortfalls.length, opts));
+        const res = await save.run(toMoneyInput(kind, f, !!confirm?.shortfalls.length, extra));
         if (res.ok || !res.fieldErrors) return;
         if (res.fieldErrors.allowNegative) {
             setConfirm(null);
@@ -398,44 +404,6 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
                     </div>
                 )}
 
-                {share && opts.branch && (
-                    <section aria-labelledby="split-title" className="flex flex-col gap-4 rounded-2xl bg-secondary p-4 md:p-5" data-invalid={errors.branchAmount ? "" : undefined}>
-                        <h3 id="split-title" className="text-md font-semibold text-primary">
-                            لمن هذا المبلغ؟
-                        </h3>
-                        {shareTrader && (
-                            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-md">
-                                <dt className="text-tertiary">دَينه لك (الأتعاب ومصاريفك)</dt>
-                                <dd className="num text-primary">{formatMoney(String(Math.max(0, Number(shareTrader.balance.IQD) - Number(shareTrader.branchBalance.IQD))), "IQD")}</dd>
-                                <dt className="text-tertiary">دَينه لـ{opts.branch.name}</dt>
-                                <dd className="num text-primary">{formatMoney(shareTrader.branchBalance.IQD, "IQD")}</dd>
-                            </dl>
-                        )}
-                        <Input
-                            label={`منه لدَين ${opts.branch.name}`}
-                            size="lg"
-                            inputMode="decimal"
-                            inputClassName={numInput}
-                            placeholder={share.branch}
-                            value={f.branchAmount}
-                            onChange={(v) => set({ branchAmount: v })}
-                            isInvalid={!!errors.branchAmount}
-                            hint={errors.branchAmount ?? `لك: ${formatMoney(share.owner, "IQD")} · للشراكة: ${formatMoney(share.branch, "IQD")}`}
-                        />
-                        <div className="flex flex-wrap gap-2">
-                            <Button size="md" color="secondary" onClick={() => set({ branchAmount: String(parseAmountOr0(f.amount)) })}>
-                                كله لدَين الشراكة
-                            </Button>
-                            <Button size="md" color="secondary" onClick={() => set({ branchAmount: "0" })}>
-                                كله لدَينك
-                            </Button>
-                        </div>
-                        {Number(share.branch) > 0 && !isBranchVault(opts, f.vaultId) && (
-                            <p className="text-sm text-tertiary">حصة الشراكة تبقى عندك أمانة لها حتى تسلّمها لقاصتها (تحويل).</p>
-                        )}
-                    </section>
-                )}
-
                 {kind === "transfer" && (
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div data-invalid={errors.fromVaultId ? "" : undefined}>
@@ -464,22 +432,21 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
                     </div>
                 )}
 
-                {withBranch && opts.branch && (
-                    <div className="flex flex-col gap-2">
-                        <SegmentedControl
-                            label="ما هذا التحويل؟"
-                            value={f.settleBranch ? "settle" : "move"}
-                            onChange={(v) => set({ settleBranch: v === "settle" })}
-                            options={[
-                                { value: "settle", label: "تسليم يسدّد ما بينكما" },
-                                { value: "move", label: "أرباح أو تمويل" },
-                            ]}
-                        />
-                        <p className="text-sm text-tertiary">{branchAccountWords(opts.branch.balance.IQD, opts.branch.name)}</p>
-                    </div>
-                )}
-
                 {fxToggle}
+
+                {kind === "receive_trader" && plan && debts && (
+                    <PaymentCoverage
+                        plan={plan}
+                        debts={debts}
+                        paid={debtSide(f).amount ?? "0"}
+                        passOn={f.passOn}
+                        passes={passesFor(f, extra)}
+                        errors={errors}
+                        vaultName={opts.vaults.find((v) => v.id === f.vaultId)?.name ?? "القاصة"}
+                        onPassOn={(on) => set({ passOn: on }, ["passes"])}
+                        onPassAmount={(partyId, v) => set({ passAmounts: { ...f.passAmounts, [partyId]: v } }, [`passes.${partyId}`, "passes"])}
+                    />
+                )}
 
                 {kind === "pay_trader" && <SegmentedControl label="السبب" value={f.payReason} onChange={(r) => set({ payReason: r })} options={REASONS} />}
 
@@ -495,7 +462,18 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
                             hint={errors.date}
                         />
                     </div>
-                    <Input label={optionalLabel("ملاحظة")} size="lg" value={f.note} onChange={(v) => set({ note: v })} placeholder="تظهر على الوصل" />
+                    <div data-invalid={errors.note ? "" : undefined}>
+                        <Input
+                            label="البيان (سبب الحركة)"
+                            isRequired
+                            size="lg"
+                            value={noteText(kind, f, extra)}
+                            onChange={(v) => set({ note: v, noteTouched: true }, ["note"])}
+                            placeholder="مثلاً: إيجار المكتب لشهر 11"
+                            isInvalid={!!errors.note}
+                            hint={errors.note ?? "مطلوب. يظهر على الوصل"}
+                        />
+                    </div>
                 </div>
 
                 <div className="glass no-print fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5rem)] z-10 rounded-3xl p-3 shadow-hero lg:static lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
@@ -537,12 +515,15 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
                             </dd>
                             <dt className="text-tertiary">الوصل</dt>
                             <dd className="text-primary">{RECEIPT_WORD[kind]}</dd>
-                            {f.note.trim() && (
-                                <>
-                                    <dt className="text-tertiary">ملاحظة</dt>
-                                    <dd className="text-primary">{f.note.trim()}</dd>
-                                </>
-                            )}
+                            <dt className="text-tertiary">البيان</dt>
+                            <dd className="text-primary">{noteText(kind, f, extra).trim()}</dd>
+                            {kind === "receive_trader" &&
+                                f.passOn &&
+                                passesFor(f, extra)
+                                    .filter((p) => Number(p.amount.replace(/[^\d.]/g, "")) > 0)
+                                    .map((p) => (
+                                        <ConfirmPass key={p.partyId} name={p.partyName} amount={p.amount} currency={debtCurrency} />
+                                    ))}
                         </dl>
                         {confirm.shortfalls.length > 0 && (
                             <div
@@ -574,6 +555,19 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
                     set({ categoryId: c.id });
                 }}
             />
+        </>
+    );
+}
+
+function ConfirmPass({ name, amount, currency }: { name: string; amount: string; currency: Currency }) {
+    return (
+        <>
+            <dt className="text-tertiary">يُسلَّم إلى {name}</dt>
+            <dd className="text-primary">
+                <bdi className="num">
+                    {amount} {currency === "IQD" ? "د.ع" : "$"}
+                </bdi>
+            </dd>
         </>
     );
 }

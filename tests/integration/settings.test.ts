@@ -54,7 +54,7 @@ describe("parties", () => {
         const [china] = await db.select().from(parties).where(eq(parties.name, "شركة التخليص - الصين"));
         const [usd] = await db.select().from(vaults).where(eq(vaults.kind, "usd"));
         await withTx((tx) =>
-            money.postMoney(tx, { kind: "pay_party", date: todayISO(), partyId: china.id, vaultId: usd.id, amount: "50", currency: "USD", allowNegative: true }, ownerId),
+            money.postMoney(tx, { kind: "pay_party", note: "حركة تجريبية", date: todayISO(), partyId: china.id, vaultId: usd.id, amount: "50", currency: "USD", allowNegative: true }, ownerId),
         );
         await expect(withTx((tx) => settings.setItemActive(tx, "parties", china.id, false, ownerId))).rejects.toThrow("سدّد رصيد الجهة أولاً");
         const form = { id: china.id, name: china.name, kind: china.kind, phone: china.phone, notes: china.notes, isActive: false, isDefaultCompany: false };

@@ -1,23 +1,26 @@
 /** Money forms input (PRD §6.3 A4–A12). Shared by the server actions and the forms. */
 import { z } from "zod";
-import type { Currency } from "@/db/schema";
+import type { Currency, VaultKind } from "@/db/schema";
 import { ISO_DATE } from "@/features/containers/status";
 import { parseAmount } from "@/lib/money";
 
 export const MONEY_KINDS = ["receive_trader", "receive_party", "deposit", "pay_party", "pay_trader", "withdraw", "transfer", "exchange", "expense"] as const;
 export type MoneyKind = (typeof MONEY_KINDS)[number];
 
+/** The only vaults money goes in and out of (owner's rule, 2026-11-28). */
+export const OWNER_VAULT_KINDS: VaultKind[] = ["main", "usd"];
+
 export const PAY_REASONS = ["refund", "advance", "other"] as const;
 export type PayReason = (typeof PAY_REASONS)[number];
 
 const id = (message: string) => z.string({ error: message }).uuid(message);
 const currency = z.enum(["IQD", "USD"], { error: "اختر العملة" });
+/** The reason (البيان): required on every movement of money in or out of a vault (owner's rule, 2026-11-28). */
 const note = z
-    .string()
+    .string({ error: "اكتب البيان (سبب هذه الحركة)" })
     .trim()
-    .max(500, "الملاحظة طويلة جداً")
-    .nullish()
-    .transform((v) => v || null);
+    .min(1, "اكتب البيان (سبب هذه الحركة)")
+    .max(500, "البيان طويل جداً");
 const fx = z.object({ debtCurrency: currency, debtAmount: z.string() }).nullish();
 
 const common = { date: z.string().regex(ISO_DATE, "اختر التاريخ"), note, allowNegative: z.boolean().optional() };
@@ -30,24 +33,18 @@ const kinds = z.discriminatedUnion("kind", [
         ...cash,
         traderId: id("اختر التاجر"),
         fx,
-        /** The part of this payment that pays what the trader owes our branch (the rest pays what they owe the owner). */
-        branchAmount: z.string().nullish(),
+        /** Handed straight to the clearance companies that paid the expenses (in the debt's currency). */
+        passes: z
+            .array(z.object({ partyId: id("اختر الجهة"), amount: z.string() }))
+            .max(20)
+            .default([]),
     }),
     z.object({ kind: z.literal("receive_party"), ...common, ...cash, partyId: id("اختر الجهة") }),
     z.object({ kind: z.literal("deposit"), ...common, ...cash }),
     z.object({ kind: z.literal("pay_party"), ...common, ...cash, partyId: id("اختر الجهة"), fx }),
     z.object({ kind: z.literal("pay_trader"), ...common, ...cash, traderId: id("اختر التاجر"), reason: z.enum(PAY_REASONS).default("other") }),
     z.object({ kind: z.literal("withdraw"), ...common, ...cash }),
-    z.object({
-        kind: z.literal("transfer"),
-        ...common,
-        fromVaultId: id("اختر القاصة"),
-        toVaultId: id("اختر القاصة"),
-        amount: z.string(),
-        currency,
-        /** Between the owner's vault and the branch's: true = it settles what they owe each other (a handover). */
-        settleBranch: z.boolean().optional(),
-    }),
+    z.object({ kind: z.literal("transfer"), ...common, fromVaultId: id("اختر القاصة"), toVaultId: id("اختر القاصة"), amount: z.string(), currency }),
     z.object({
         kind: z.literal("exchange"),
         ...common,
@@ -93,33 +90,22 @@ export const moneySchema = kinds.transform((v, ctx) => {
         case "transfer":
             if (v.fromVaultId === v.toVaultId) ctx.addIssue({ code: "custom", path: ["toVaultId"], message: "اختر قاصة غير القاصة التي يخرج منها المبلغ" });
             return { ...v, amount: money(v.amount, v.currency, ["amount"]) };
-        case "receive_trader": {
-            const amount = money(v.amount, v.currency, ["amount"]);
-            const rawBranch = v.branchAmount?.trim() ? parseAmount(v.branchAmount, v.currency) : "0";
-            let branchAmount = rawBranch ?? "0";
-            if (rawBranch === null || Number(branchAmount) < 0) {
-                ctx.addIssue({ code: "custom", path: ["branchAmount"], message: "اكتب المبلغ" });
-                branchAmount = "0";
-            } else if (Number(branchAmount) > Number(amount)) {
-                ctx.addIssue({ code: "custom", path: ["branchAmount"], message: "حصة الشراكة أكبر من المبلغ المقبوض" });
-            } else if (Number(branchAmount) > 0 && v.fx) {
-                ctx.addIssue({ code: "custom", path: ["branchAmount"], message: "دين الشراكة بالدينار: اقبضه بالدينار بدون تصريف" });
-            }
-            if (!v.fx) return { ...v, amount, branchAmount, fx: null };
-            if (v.fx.debtCurrency === v.currency) {
-                ctx.addIssue({ code: "custom", path: ["fx", "debtCurrency"], message: "عملة الدين يجب أن تختلف عن عملة الدفع" });
-                return { ...v, amount, branchAmount, fx: null };
-            }
-            return { ...v, amount, branchAmount, fx: { debtCurrency: v.fx.debtCurrency, debtAmount: money(v.fx.debtAmount, v.fx.debtCurrency, ["fx", "debtAmount"]) } };
-        }
+        case "receive_trader":
         case "pay_party": {
             const amount = money(v.amount, v.currency, ["amount"]);
-            if (!v.fx) return { ...v, amount, fx: null };
-            if (v.fx.debtCurrency === v.currency) {
-                ctx.addIssue({ code: "custom", path: ["fx", "debtCurrency"], message: "عملة الدين يجب أن تختلف عن عملة الدفع" });
-                return { ...v, amount, fx: null };
-            }
-            return { ...v, amount, fx: { debtCurrency: v.fx.debtCurrency, debtAmount: money(v.fx.debtAmount, v.fx.debtCurrency, ["fx", "debtAmount"]) } };
+            let fx: { debtCurrency: Currency; debtAmount: string } | null = null;
+            if (v.fx && v.fx.debtCurrency === v.currency) ctx.addIssue({ code: "custom", path: ["fx", "debtCurrency"], message: "عملة الدين يجب أن تختلف عن عملة الدفع" });
+            else if (v.fx) fx = { debtCurrency: v.fx.debtCurrency, debtAmount: money(v.fx.debtAmount, v.fx.debtCurrency, ["fx", "debtAmount"]) };
+            if (v.kind === "pay_party") return { ...v, amount, fx };
+            const debtCurrency = fx?.debtCurrency ?? v.currency;
+            const debt = fx?.debtAmount ?? amount;
+            const passes = v.passes
+                .map((p, i) => ({ partyId: p.partyId, amount: p.amount.trim() ? money(p.amount, debtCurrency, ["passes", i, "amount"]) : "0" }))
+                .filter((p) => Number(p.amount) > 0);
+            if (new Set(passes.map((p) => p.partyId)).size !== passes.length) ctx.addIssue({ code: "custom", path: ["passes"], message: "كل جهة مرة واحدة" });
+            const total = passes.reduce((s, p) => s + Number(p.amount), 0);
+            if (total > Number(debt) + 1e-9) ctx.addIssue({ code: "custom", path: ["passes"], message: "ما يُسلَّم للجهات أكبر من الدفعة" });
+            return { ...v, amount, fx, passes };
         }
         default:
             return { ...v, amount: money(v.amount, v.currency, ["amount"]) };

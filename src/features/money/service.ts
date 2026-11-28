@@ -4,8 +4,8 @@ import "server-only";
 import type { DbOrTx } from "@/db";
 import { type Currency, containerCharges, expenseCategories, journalEntries, parties, traders, vaults } from "@/db/schema";
 import { audit } from "@/features/audit/log";
-import { getBranch } from "@/features/branch/service";
 import { cancelCharge } from "@/features/charges/service";
+import { getBalance } from "@/features/ledger/balances";
 import { postEntry } from "@/features/ledger/post-entry";
 import * as postings from "@/features/ledger/postings";
 import { reverseEntry } from "@/features/ledger/reverse-entry";
@@ -14,25 +14,21 @@ import { type VaultOutflow, type VaultShortfall, vaultShortfalls } from "@/featu
 import { DomainError } from "@/lib/errors";
 import { formatMoney, todayISO } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { roundTo } from "@/lib/money";
+import { getTraderDebts } from "./debts";
+import { planPayment } from "./payment-plan";
 import { ENTRY_TYPE_OF, type MoneyMeta, PAY_REASON_LABEL, rateOf } from "./describe";
-import { type MoneyData, type MoneyInput, moneySchema, otherCurrency } from "./schemas";
+import { type MoneyData, type MoneyInput, OWNER_VAULT_KINDS, moneySchema, otherCurrency } from "./schemas";
 
 export type { MoneyInput };
 
-async function vaultFor(tx: DbOrTx, vaultId: string, currency: Currency, field: string, opts: { ownerOnly?: boolean } = {}) {
+async function vaultFor(tx: DbOrTx, vaultId: string, currency: Currency, field: string) {
     const [v] = await tx.select().from(vaults).where(eq(vaults.id, vaultId));
     if (!v || !v.isActive) throw new DomainError("اختر القاصة", field);
+    // Owner's rule (2026-11-28): money only goes in and out of the main vault and the dollar vault.
+    if (!OWNER_VAULT_KINDS.includes(v.kind)) throw new DomainError("المال يدخل ويخرج من القاصة الرئيسية أو قاصة الدولار فقط", field);
     if (!v.allowedCurrencies.includes(currency)) throw new DomainError(t("error.vaultCurrency"), field);
-    // The branch's vault is its money: it takes customers' payments, container expenses, its own general
-    // expenses and transfers with the owner's vaults, but not the owner's dealings with outside parties.
-    if (opts.ownerOnly && v.partyId) throw new DomainError("هذه قاصة الشراكة. اختر قاصة من قاصاتك", field);
     return v;
-}
-
-async function branchFor(tx: DbOrTx, field: string) {
-    const branch = await getBranch(tx);
-    if (!branch) throw new DomainError("لا توجد شراكة معرّفة في الإعدادات", field);
-    return branch;
 }
 
 async function traderFor(tx: DbOrTx, traderId: string) {
@@ -45,7 +41,6 @@ async function partyFor(tx: DbOrTx, partyId: string) {
     const [p] = await tx.select().from(parties).where(eq(parties.id, partyId));
     if (!p || !p.isActive) throw new DomainError("اختر الجهة", "partyId");
     if (p.kind === "self") throw new DomainError("اختر جهة غير شركتنا. لإدخال أو إخراج مال المالك استخدم إيداع أو سحب", "partyId");
-    if (p.isBranch) throw new DomainError("للشراكة قاصة خاصة: لتسليمها أو استلام المال منها استخدم «تحويل» بين القاصتين", "partyId");
     return p;
 }
 
@@ -68,6 +63,7 @@ function outflowsOf(d: MoneyData): VaultOutflow[] {
 
 interface Resolved {
     lines: LedgerLine[];
+    containerTags?: string[];
     description: string;
     counterpartyLabel: string | null;
     amount: string;
@@ -83,50 +79,56 @@ async function resolve(tx: DbOrTx, d: MoneyData): Promise<Resolved> {
         case "receive_trader": {
             const tr = await traderFor(tx, d.traderId);
             const v = await vaultFor(tx, d.vaultId, d.currency, "vaultId");
-            const paid = { amount: d.amount, currency: d.currency };
-            const branchPart = new Decimal(d.branchAmount ?? "0");
-            if (branchPart.gt(0) || v.partyId) {
-                // B3: the payment pays what the trader owes the branch and/or the owner, into either one's vault.
-                const branch = await branchFor(tx, "branchAmount");
-                if (d.fx) throw new DomainError("قاصة الشراكة بالدينار: اقبض بالدينار بدون تصريف", "vaultId");
-                return {
-                    lines: postings.receiveFromTraderSplit({
-                        traderId: tr.id,
-                        vaultId: v.id,
-                        vaultIsBranch: !!v.partyId,
-                        branchId: branch.id,
-                        currency: d.currency,
-                        ownerPart: new Decimal(d.amount).minus(branchPart).toFixed(),
-                        branchPart: branchPart.toFixed(),
-                    }),
-                    description: `قبض من التاجر ${tr.name}`,
-                    counterpartyLabel: tr.name,
-                    ...paid,
-                    fxRate: null,
-                    meta: { ...base, traderId: tr.id, traderName: tr.name, vaultName: v.name, branchAmount: branchPart.toFixed(), branchName: branch.name },
-                };
+            const debtCurrency = d.fx?.debtCurrency ?? d.currency;
+            const debtAmount = d.fx?.debtAmount ?? d.amount;
+            const debts = await getTraderDebts(tx, tr.id, debtCurrency);
+            const plan = planPayment(debts.buckets, debts.paidBefore, debtAmount);
+            // Hand-overs: only to companies we owe, never more than we owe them.
+            const passes: { partyId: string; partyName: string; amount: string }[] = [];
+            for (const x of d.passes) {
+                const p = await partyFor(tx, x.partyId);
+                const owed = new Decimal(await getBalance(tx, { kind: "party", refId: p.id }, debtCurrency)).neg();
+                if (new Decimal(x.amount).gt(owed))
+                    throw new DomainError(`المبلغ المسلَّم إلى ${p.name} أكبر مما لها علينا (${formatMoney(Decimal.max(owed, 0).toString(), debtCurrency)})`, "passes");
+                passes.push({ partyId: p.id, partyName: p.name, amount: x.amount });
             }
+            const passed = passes.reduce((s, x) => s.plus(x.amount), new Decimal(0));
+            const kept = new Decimal(debtAmount).minus(passed);
+            const vaultAmount = d.fx ? roundTo(new Decimal(d.amount).mul(kept).div(debtAmount).toString(), d.currency) : kept.toString();
+            const paid = { amount: d.amount, currency: d.currency };
+            const after = new Decimal(debts.balance).minus(debtAmount).toString();
             return {
-                lines: d.fx
-                    ? postings.receiveFromTraderFx({
-                          traderId: tr.id,
-                          vaultId: v.id,
-                          paidCurrency: d.currency,
-                          paidAmount: d.amount,
-                          debtCurrency: d.fx.debtCurrency,
-                          debtAmount: d.fx.debtAmount,
-                      })
-                    : postings.receiveFromTrader({ traderId: tr.id, vaultId: v.id, currency: d.currency, amount: d.amount }),
+                lines: postings.receiveFromTraderPassing({
+                    traderId: tr.id,
+                    vaultId: v.id,
+                    debtCurrency,
+                    debtAmount,
+                    passes,
+                    vaultAmount,
+                    paidCurrency: d.currency,
+                }),
                 description: `قبض من التاجر ${tr.name}`,
                 counterpartyLabel: tr.name,
                 ...paid,
                 fxRate: d.fx ? rateOf(paid, { amount: d.fx.debtAmount, currency: d.fx.debtCurrency }) : null,
-                meta: { ...base, traderId: tr.id, traderName: tr.name, vaultName: v.name, fx: d.fx },
+                containerTags: plan.covered.map((c) => c.containerId),
+                meta: {
+                    ...base,
+                    traderId: tr.id,
+                    traderName: tr.name,
+                    vaultName: v.name,
+                    fx: d.fx,
+                    covered: plan.covered.map((c) => ({ containerNumber: c.containerNumber, amount: c.amount })),
+                    balanceBefore: debts.balance,
+                    balanceAfter: roundTo(after, debtCurrency),
+                    balanceCurrency: debtCurrency,
+                    ...(passes.length ? { passes, vaultAmount } : {}),
+                },
             };
         }
         case "pay_party": {
             const p = await partyFor(tx, d.partyId);
-            const v = await vaultFor(tx, d.vaultId, d.currency, "vaultId", { ownerOnly: true });
+            const v = await vaultFor(tx, d.vaultId, d.currency, "vaultId");
             const paid = { amount: d.amount, currency: d.currency };
             return {
                 lines: d.fx
@@ -148,7 +150,7 @@ async function resolve(tx: DbOrTx, d: MoneyData): Promise<Resolved> {
         }
         case "receive_party": {
             const p = await partyFor(tx, d.partyId);
-            const v = await vaultFor(tx, d.vaultId, d.currency, "vaultId", { ownerOnly: true });
+            const v = await vaultFor(tx, d.vaultId, d.currency, "vaultId");
             return {
                 lines: postings.receiveFromParty({ partyId: p.id, vaultId: v.id, currency: d.currency, amount: d.amount }),
                 description: `قبض من ${p.name}`,
@@ -161,7 +163,7 @@ async function resolve(tx: DbOrTx, d: MoneyData): Promise<Resolved> {
         }
         case "pay_trader": {
             const tr = await traderFor(tx, d.traderId);
-            const v = await vaultFor(tx, d.vaultId, d.currency, "vaultId", { ownerOnly: true });
+            const v = await vaultFor(tx, d.vaultId, d.currency, "vaultId");
             return {
                 lines: postings.payTrader({ traderId: tr.id, vaultId: v.id, currency: d.currency, amount: d.amount }),
                 description: `دفع للتاجر ${tr.name}${d.reason !== "other" ? ` · ${PAY_REASON_LABEL[d.reason]}` : ""}`,
@@ -189,28 +191,20 @@ async function resolve(tx: DbOrTx, d: MoneyData): Promise<Resolved> {
         case "transfer": {
             const from = await vaultFor(tx, d.fromVaultId, d.currency, "fromVaultId");
             const to = await vaultFor(tx, d.toVaultId, d.currency, "toVaultId");
-            // B4: between the owner's vault and the branch's, a handover settles what they owe each other unless
-            // the owner says it's just moving cash (profit taken out, cash topped up).
-            const withBranch = !!from.partyId !== !!to.partyId;
-            const settles = withBranch && d.settleBranch !== false;
-            const branchId = from.partyId ?? to.partyId;
             return {
-                lines:
-                    settles && branchId
-                        ? postings.branchSettle({ fromVaultId: from.id, toVaultId: to.id, toBranch: !!to.partyId, branchId, currency: d.currency, amount: d.amount })
-                        : postings.transfer({ fromVaultId: from.id, toVaultId: to.id, currency: d.currency, amount: d.amount }),
-                description: settles ? `تسليم من ${from.name} إلى ${to.name}` : `تحويل من ${from.name} إلى ${to.name}`,
+                lines: postings.transfer({ fromVaultId: from.id, toVaultId: to.id, currency: d.currency, amount: d.amount }),
+                description: `تحويل من ${from.name} إلى ${to.name}`,
                 counterpartyLabel: to.name,
                 amount: d.amount,
                 currency: d.currency,
                 fxRate: null,
-                meta: { ...base, fromVaultName: from.name, toVaultName: to.name, ...(withBranch ? { settlesBranch: settles } : {}) },
+                meta: { ...base, fromVaultName: from.name, toVaultName: to.name },
             };
         }
         case "exchange": {
             const toCurrency = otherCurrency(d.fromCurrency);
-            const from = await vaultFor(tx, d.fromVaultId, d.fromCurrency, "fromVaultId", { ownerOnly: true });
-            const to = await vaultFor(tx, d.toVaultId, toCurrency, "toVaultId", { ownerOnly: true });
+            const from = await vaultFor(tx, d.fromVaultId, d.fromCurrency, "fromVaultId");
+            const to = await vaultFor(tx, d.toVaultId, toCurrency, "toVaultId");
             return {
                 lines: postings.exchange({
                     fromVaultId: from.id,
@@ -275,6 +269,7 @@ export async function postMoney(tx: DbOrTx, input: MoneyInput, userId: string): 
         currency: r.currency,
         fxRate: r.fxRate,
         meta: { ...r.meta },
+        containerTags: r.containerTags,
         userId,
         lines: r.lines,
     });
