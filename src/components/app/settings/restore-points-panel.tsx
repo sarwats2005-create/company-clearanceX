@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Check, ClockRewind, InfoCircle, Lock01, ReverseLeft, Save01, Trash01 } from "@untitledui/icons";
+import { AlertTriangle, Check, ClockRewind, Database01, InfoCircle, Lock01, ReverseLeft, Save01, Trash01 } from "@untitledui/icons";
 import { Label as AriaLabel, Radio as AriaRadio, RadioGroup as AriaRadioGroup } from "react-aria-components";
 import { AppDialog } from "@/components/app/app-dialog";
 import { CardTitle, IconTile } from "@/components/app/icon-tile";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import type { RestorePointKind } from "@/db/schema";
-import { createRestorePointAction, deleteRestorePointAction, resetDataAction, restoreFromPointAction } from "@/features/restore/actions";
+import { createRestorePointAction, deleteRestorePointAction, loadDemoDataAction, resetDataAction, restoreFromPointAction } from "@/features/restore/actions";
 import { useAction } from "@/hooks/use-action";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { cx } from "@/utils/cx";
@@ -67,7 +67,19 @@ function PasswordField({ value, onChange, error }: { value: string; onChange: (v
  * Settings → نقاط الاسترجاع. Save a full copy of the data in one tap, go back to any copy, and (only after saving a
  * copy today) start fresh. Every restore and fresh start saves an automatic copy first, so each can be undone.
  */
-export function RestorePointsPanel({ points, savedToday, today }: { points: RestorePointView[]; savedToday: boolean; today: string }) {
+export function RestorePointsPanel({
+    points,
+    savedToday,
+    today,
+    canLoadDemo = false,
+}: {
+    points: RestorePointView[];
+    savedToday: boolean;
+    today: string;
+    /** No containers yet: the sample data can be added. */
+    canLoadDemo?: boolean;
+}) {
+    const [demoOpen, setDemoOpen] = useState(false);
     const [label, setLabel] = useState("");
     const save = useAction(createRestorePointAction, { success: "تم حفظ نقطة الاسترجاع", onSuccess: () => setLabel("") });
 
@@ -170,6 +182,24 @@ export function RestorePointsPanel({ points, savedToday, today }: { points: Rest
                 </p>
             </section>
 
+            {/* Sample data: only while the app is empty, to show it working and to try every money situation. */}
+            {canLoadDemo && (
+                <section aria-labelledby="demo-title" className="flex flex-col gap-4 surface p-5 md:p-6">
+                    <CardTitle
+                        id="demo-title"
+                        icon={Database01}
+                        color="indigo"
+                        title="بيانات تجريبية"
+                        hint="البرنامج فارغ الآن. أضف حاويات وتجاراً وحركات مالية تجريبية لترى كيف يعمل وتجرّب كل الحالات."
+                    />
+                    <div>
+                        <Button size="lg" color="secondary" iconLeading={Database01} onClick={() => setDemoOpen(true)}>
+                            إضافة بيانات تجريبية…
+                        </Button>
+                    </div>
+                </section>
+            )}
+
             {/* 3. Start fresh: appears only after the owner saved a point today. */}
             {savedToday ? (
                 <section aria-labelledby="reset-title" className="flex flex-col gap-4 surface p-5 ring-1 ring-error_subtle ring-inset md:p-6">
@@ -200,6 +230,7 @@ export function RestorePointsPanel({ points, savedToday, today }: { points: Rest
 
             {restoring && <RestoreDialog point={restoring} onClose={() => setRestoring(null)} />}
             {resetOpen && <ResetDialog onClose={() => setResetOpen(false)} />}
+            {demoOpen && <DemoDialog onClose={() => setDemoOpen(false)} />}
             <AppDialog
                 isOpen={!!deleting}
                 onOpenChange={(o) => !o && !remove.pending && setDeleting(null)}
@@ -269,6 +300,51 @@ function RestoreDialog({ point, onClose }: { point: RestorePointView; onClose: (
                         "ما أضفته بعد ذلك يُحذف من البيانات الحالية.",
                         "قبل الاسترجاع نحفظ نقطة تلقائية لبياناتك الحالية، فتستطيع التراجع.",
                         "كلمة المرور والأجهزة المسجّلة لا تتغير.",
+                    ]}
+                />
+                <PasswordField value={password} onChange={setPassword} error={run.fieldErrors.password} />
+            </form>
+        </AppDialog>
+    );
+}
+
+function DemoDialog({ onClose }: { onClose: () => void }) {
+    const [password, setPassword] = useState("");
+    const run = useAction(loadDemoDataAction, {
+        success: (d) => `تمت إضافة ${formatNumber(String(d.containers))} حاوية و${formatNumber(String(d.traders))} تاجراً تجريبياً`,
+        onSuccess: onClose,
+    });
+    const submit = () => password && run.run({ password });
+    return (
+        <AppDialog
+            isOpen
+            onOpenChange={(o) => !o && !run.pending && onClose()}
+            isDismissable={!run.pending}
+            title="إضافة بيانات تجريبية؟"
+            description="للعرض والتجربة فقط. لا تستخدمها مع بيانات حقيقية."
+            footer={
+                <>
+                    <Button size="lg" color="secondary" onClick={onClose} isDisabled={run.pending}>
+                        إلغاء
+                    </Button>
+                    <Button size="lg" iconLeading={Database01} isLoading={run.pending} showTextWhileLoading isDisabled={!password} onClick={submit}>
+                        {run.pending ? "جارٍ الإضافة…" : "إضافة البيانات"}
+                    </Button>
+                </>
+            }
+        >
+            <form
+                className="flex flex-col gap-5"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    submit();
+                }}
+            >
+                <Facts
+                    items={[
+                        "37 حاوية بكل الحالات و16 تاجراً بأسماء وأرقام تجريبية.",
+                        "كل حالات المال: دفعات كاملة وجزئية، تسليم حصة الجهات، رصيد زائد للتاجر، دفع بالدولار عن دين بالدينار، وصل ملغى، إرجاع مبلغ، إيجار ورواتب، تصريف عملة، إيداع وسحب.",
+                        "لإزالتها لاحقاً: احفظ نقطة استرجاع اليوم ثم اختر «البدء من جديد».",
                     ]}
                 />
                 <PasswordField value={password} onChange={setPassword} error={run.fieldErrors.password} />

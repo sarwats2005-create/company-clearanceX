@@ -48,8 +48,8 @@ describe("restore points", () => {
         const [p] = await db.select().from(restorePoints).where(eq(restorePoints.id, id));
         expect(p.label).toBe("قبل نهاية الشهر");
         expect(p.kind).toBe("manual");
-        expect(p.counts.containers).toBe(30);
-        expect(p.counts.traders).toBe(10);
+        expect(p.counts.containers).toBe(37);
+        expect(p.counts.traders).toBe(16);
         expect(p.counts.journal_entries).toBe(await db.$count(journalEntries));
         expect(p.checksum).toMatch(/^[0-9a-f]{64}$/);
         // Logins and history are never inside a point.
@@ -145,7 +145,7 @@ describe("start fresh (البدء من جديد)", () => {
         await tamper(old, sql`created_on = created_on - 1`);
         expect(await restore.hasManualPointToday(db)).toBe(false);
         await expect(withTx((tx) => restore.resetData(tx, true, ownerId))).rejects.toThrow("احفظ نقطة استرجاع اليوم");
-        expect(await db.$count(containers)).toBe(30);
+        expect(await db.$count(containers)).toBe(37);
 
         await withTx((tx) => restore.createRestorePoint(tx, "", ownerId));
         expect(await restore.hasManualPointToday(db)).toBe(true);
@@ -159,7 +159,7 @@ describe("start fresh (البدء من جديد)", () => {
         const backup = await withTx((tx) => restore.resetData(tx, true, ownerId));
         expect(await db.$count(containers)).toBe(0);
         expect(await db.$count(journalEntries)).toBe(0);
-        expect(await db.$count(traders)).toBe(10);
+        expect(await db.$count(traders)).toBe(16);
         expect(await db.$count(shippingLines)).toBe(lines);
         expect((await db.select().from(receiptSequences)).every((r) => r.nextNumber === 1)).toBe(true);
         expect(await db.$count(users)).toBe(1);

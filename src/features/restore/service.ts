@@ -3,6 +3,7 @@ import { desc, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { DbOrTx } from "@/db";
 import { type RestorePointKind, restorePoints } from "@/db/schema";
+import { demo } from "@/db/demo";
 import { seedLists } from "@/db/seed";
 import { audit } from "@/features/audit/log";
 import { DomainError } from "@/lib/errors";
@@ -120,4 +121,24 @@ export async function deleteRestorePoint(tx: DbOrTx, pointId: string, userId: st
     } catch (err) {
         friendly(err);
     }
+}
+
+/**
+ * Fills an empty app with sample data covering every money situation (for showing the app and testing it).
+ * Only when there are no containers yet. An automatic point is saved first, so it can be undone.
+ */
+export async function loadDemoData(tx: DbOrTx, userId: string): Promise<{ containers: number; traders: number }> {
+    const [{ n }] = (await tx.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM containers`)).rows;
+    if (Number(n) > 0) throw new DomainError("توجد حاويات في البرنامج. البيانات التجريبية تُضاف فقط عندما يكون البرنامج فارغاً.");
+    await tx.execute(LONG_TIMEOUT);
+    const backup = (await tx.execute<{ id: string }>(sql`SELECT cc_create_restore_point('قبل البيانات التجريبية', 'before_reset', ${userId}::uuid) AS id`)).rows[0].id;
+    const out = await demo(tx, userId);
+    await audit(tx, { table: "restore_points", recordId: backup, action: "create", after: { demo: out, savedBefore: backup }, userId });
+    return out;
+}
+
+/** True when the app has no containers yet (the demo data can be added). */
+export async function isEmpty(db: DbOrTx): Promise<boolean> {
+    const [{ n }] = (await db.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM containers`)).rows;
+    return Number(n) === 0;
 }

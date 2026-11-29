@@ -83,3 +83,11 @@ two companies on one container → he types the amounts; a reason is required on
 and when; receipt shows amount + date/time, balance before and after, and the containers; oldest container first; his own
 expenses come from the main or dollar vault; paying in the other currency converts at a typed rate; old data was test data.
 
+
+## 2026-11-29: Demo data for every money situation
+
+Owner: "Insert some demo data to make the app look like its working with reasonable names and values make it all financial
+scenarios possible to test with". Built: `src/db/demo.ts` (37 containers, 16 traders, one trader per money story: overpayment
+credit, paid into the vault then the company paid later, part payment, two companies, dollars for a dinar debt, cancelled
+receipt/charge and refund), plus everyday payments, office expenses, exchange, deposit and withdrawal. Loaded from Settings →
+نقاط الاسترجاع → "بيانات تجريبية" (only when there are no containers, password, automatic point first) or `pnpm db:demo`.

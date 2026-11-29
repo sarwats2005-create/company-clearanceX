@@ -71,3 +71,14 @@ export async function deleteRestorePointAction(id: string) {
         return null;
     });
 }
+
+export async function loadDemoDataAction(input: { password: string }) {
+    return runAction(async () => {
+        const s = await requireSession();
+        const data = z.object({ password: z.string().max(1000) }).parse(input);
+        await confirmPassword(s, data.password);
+        const out = await withTx((tx) => service.loadDemoData(tx, s.userId));
+        everything();
+        return out;
+    });
+}
