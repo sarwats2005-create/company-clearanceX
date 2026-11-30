@@ -324,7 +324,7 @@ function ChargesSheet({
                         ) : (
                             <div className="flex flex-col items-center gap-2 rounded-2xl bg-secondary px-4 py-8 text-center">
                                 <IconTile icon={Receipt} color="gray" size="lg" />
-                                <p className="text-md text-secondary">لا توجد سطور بعد. اضغط «إضافة سطر» واختر نوع المصروف.</p>
+                                <p className="text-md text-secondary">لا توجد مصاريف بعد. اضغط «إضافة مصاريف أخرى» واختر نوع المصروف.</p>
                                 <p className="text-sm text-tertiary">علّم السطر بالنجمة ليظهر وحده في كل مرة.</p>
                             </div>
                         )}
@@ -688,7 +688,7 @@ function ChargeRowEditor({
 }
 
 /**
- * "+ إضافة سطر": a popup list of the expense types from Settings. Tapping one adds its line, already filled
+ * "+ إضافة مصاريف أخرى": a popup list of the expense types from Settings. Tapping one adds its line, already filled
  * with its default currency, payer and amount.
  */
 function AddLineMenu({
@@ -716,7 +716,7 @@ function AddLineMenu({
                     <span aria-hidden="true" className="inline-flex size-8 items-center justify-center rounded-full bg-brand-gradient text-white shadow-button-brand">
                         <Plus className="size-5" strokeWidth={2.5} />
                     </span>
-                    {types.length ? "إضافة سطر" : "أُضيفت كل أنواع المصاريف"}
+                    {types.length ? "إضافة مصاريف أخرى" : "أُضيفت كل أنواع المصاريف"}
                 </AriaButton>
                 <Dropdown.Popover className="max-h-[60vh] w-[min(22rem,calc(100vw-2rem))] rounded-2xl py-1.5 shadow-xl" placement="top">
                     <Dropdown.Menu aria-label="أنواع المصاريف" onAction={(key) => onAdd(String(key))}>

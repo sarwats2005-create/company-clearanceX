@@ -6,6 +6,7 @@ import { StatementSection } from "@/components/app/accounts/statement-section";
 import { EditVaultButton } from "@/components/app/accounts/vault-dialog";
 import { VAULT_KIND_ICON } from "@/components/app/accounts/vault-kinds";
 import { MONEY_KIND_META } from "@/components/app/money/money-kinds";
+import { PersonalMoneyCard } from "@/components/app/money/personal-money-card";
 import { VaultHero } from "@/components/app/vault-hero";
 import { PageHeader } from "@/components/app/page-header";
 import { db } from "@/db";
@@ -13,7 +14,7 @@ import { type Currency, vaults } from "@/db/schema";
 import { defaultCurrency, parseStatementParams, vaultSubtitle } from "@/features/accounts/model";
 import { getStatementTarget, getVaultAccount } from "@/features/accounts/queries";
 import { SLUG_BY_KIND } from "@/features/money/form-model";
-import type { MoneyKind } from "@/features/money/schemas";
+import { type MoneyKind, OWNER_VAULT_KINDS } from "@/features/money/schemas";
 import { requireSession } from "@/lib/auth";
 import { todayISO } from "@/lib/format";
 import { isUuid } from "@/lib/ids";
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     return { title: row ? row.name : "القاصة" };
 }
 
-/** Deposit and withdraw live only in "أموالي الشخصية" on the money page (owner, 2026-11-30). */
+/** Deposit and withdraw live in the "أموالي الشخصية" card below the header (owner, 2026-11-30). */
 const QUICK: MoneyKind[] = ["exchange"];
 const SHORT: Partial<Record<MoneyKind, string>> = { transfer: "تحويل", exchange: "تصريف" };
 const IN_WORDS: Record<Currency, string> = { USD: "بالدولار", IQD: "بالدينار" };
@@ -76,6 +77,8 @@ export default async function VaultAccountPage({ params, searchParams }: { param
                         : []
                 }
             />
+
+            {vault.isActive && OWNER_VAULT_KINDS.includes(vault.kind) && <PersonalMoneyCard vaultId={vault.id} currency={currency} />}
 
             {vault.notes && <p className="surface px-5 py-4 text-md whitespace-pre-line text-secondary">{vault.notes}</p>}
 
