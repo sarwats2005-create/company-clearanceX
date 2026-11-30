@@ -822,6 +822,10 @@ design system, load the project skill `clearancex-redesign` (`.claude/skills/cle
 - `references/owner-requirements.md`: the owner's own words and demands (the source of truth). Add new requests there with a date.
 - `references/ux-research.md`, `references/feature-specs.md`, `references/visual-system.md`: why and how it was built.
 
+Before redesigning a page, research similar real designs first (Dribbble, Mobbin, Pinterest via the `agent-reach` skill, and
+apps from the same trade), then rebuild the patterns with our design system. Only the top bar's "+ جديد" is a blue gradient
+button; a page's own add button is white with its own icon.
+
 In short: the app is for a ~50-year-old owner with little tech experience. The main vault is loud on the home
 page and one tap away; expenses are entered inside the add-container flow with starred default lines; shipping
 lines are picked by logo; every page has icons with labels; anything about money can be sent on WhatsApp as a

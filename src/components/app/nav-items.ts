@@ -10,6 +10,7 @@ import {
     Safe,
     Settings01,
     User01,
+    UserPlus01,
     Users01,
     Wallet02,
 } from "@untitledui/icons";
@@ -43,6 +44,7 @@ export const NAV_ITEMS: NavItem[] = [
 /** Items of the "+ جديد" menu, each with its own icon and color. */
 export const NEW_ITEMS: { href: string; label: MessageKey; icon: Icon; color: TileColor }[] = [
     { href: "/containers/new", label: "action.newContainer", icon: Plus, color: "orange" },
+    { href: "/accounts/traders?new=1", label: "action.newTrader", icon: UserPlus01, color: "green" },
     { href: "/money/new/receive-trader", label: "money.receiveFromTrader", icon: ArrowCircleDown, color: "green" },
     { href: "/money/new/pay-party", label: "money.payParty", icon: ArrowCircleUp, color: "red" },
     { href: "/money/new/exchange", label: "money.exchange", icon: CoinsSwap01, color: "purple" },

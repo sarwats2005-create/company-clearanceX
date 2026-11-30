@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Plus, Sun } from "@untitledui/icons";
+import { Container, Sun } from "@untitledui/icons";
 import type { Metadata } from "next";
 import { CurrentContainers } from "@/components/app/home/current-containers";
 import { ListSkeleton, OverviewSkeleton } from "@/components/app/home/home-skeletons";
@@ -29,7 +29,7 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
                 icon={Sun}
                 iconColor="gold"
                 actions={
-                    <Button size="xl" iconLeading={<Plus data-icon aria-hidden="true" />} href="/containers/new">
+                    <Button size="xl" color="secondary" iconLeading={<Container data-icon aria-hidden="true" />} href="/containers/new">
                         {t("action.newContainer")}
                     </Button>
                 }

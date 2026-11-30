@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Container, Plus } from "@untitledui/icons";
+import { Container } from "@untitledui/icons";
 import { ContainersFilters } from "@/components/app/containers/containers-filters";
 import { ContainersList } from "@/components/app/containers/containers-list";
 import { DownloadLink } from "@/components/app/download-link";
@@ -31,7 +31,7 @@ export default async function ContainersPage({ searchParams }: { searchParams: P
                 actions={
                     <>
                         {total > 0 && <DownloadLink href={`/export/containers${listQuery({ ...filters, page: 1 })}`}>{t("action.exportExcel")}</DownloadLink>}
-                        <Button size="lg" iconLeading={<Plus data-icon aria-hidden="true" />} href="/containers/new">
+                        <Button size="lg" color="secondary" iconLeading={<Container data-icon aria-hidden="true" />} href="/containers/new">
                             {t("action.newContainer")}
                         </Button>
                     </>
