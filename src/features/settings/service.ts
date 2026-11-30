@@ -173,6 +173,7 @@ export async function saveChargeType(tx: DbOrTx, input: ChargeTypeInput, userId:
         isFee: data.isFee,
         isActive: data.isActive,
         ...(data.isDefaultLine === undefined ? {} : { isDefaultLine: data.isDefaultLine }),
+        ...(data.beforeArrival === undefined ? {} : { beforeArrival: data.beforeArrival }),
     };
     const defaults: { sizeId: string; amount: string }[] = [];
     for (const [sizeId, raw] of Object.entries(data.defaults)) {

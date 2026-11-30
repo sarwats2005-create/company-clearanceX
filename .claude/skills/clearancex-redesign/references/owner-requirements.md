@@ -91,3 +91,19 @@ scenarios possible to test with". Built: `src/db/demo.ts` (37 containers, 16 tra
 credit, paid into the vault then the company paid later, part payment, two companies, dollars for a dinar debt, cancelled
 receipt/charge and refund), plus everyday payments, office expenses, exchange, deposit and withdrawal. Loaded from Settings →
 نقاط الاسترجاع → "بيانات تجريبية" (only when there are no containers, password, automatic point first) or `pnpm db:demo`.
+
+## 2026-11-30: Simpler money page, container stages, loud balances
+
+Owner: "On financial page remove «دفع لتاجر» and «قبض من جهة» … the user does not have these situations"; "move the deposit and
+withdraw action to private and personal action inside financial app and remove the subrouting CTA buttons on the vault cards";
+"make the must write reason to do transactions optional and autofill the already reasoned ones below"; container stages
+"1-تم تسجيل … any container is entered is automatically routed to … في الطريق … 2-موعد الوصول … only when container reached this
+level owner can enter the expenses … it automatically reminds the owner to enter the expenses but optional to do it later";
+"every party should has their own balance card shown loudly also shown on the dashboards"; and "«تم تسجيل» means counting all the
+containers … no container leaves this level as if it's to decrease the counting".
+His answers: overpayment stays as credit and a company's refund is a deposit with a reason (no refund button); a card
+"أموالي الشخصية" with two big buttons; tap a past reason, empty = written by the app; stages في الطريق → وصل (picked date) →
+تم التسليم; sea freight (أجور النقل البحري) is the only expense allowed before arrival, entered while adding, from a company he
+picks (China, Dubai, Taiwan, Turkey… managed in Settings → الجهات); all three reminders (ask right away, orange home card,
+"بدون مصاريف" tag); a big card per company on الحسابات and home; traders get their own page with a big card each.
+

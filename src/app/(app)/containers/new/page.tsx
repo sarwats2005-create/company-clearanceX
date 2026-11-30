@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { ContainerForm } from "@/components/app/container-form/container-form";
 import { emptyShare, emptyValues } from "@/components/app/container-form/values";
 import { FormPageHeader } from "@/components/app/form-page-header";
-import { StepBar } from "@/components/app/step-bar";
 import { db } from "@/db";
 import { getContainerFormOptions } from "@/features/containers/queries";
 import { requireSession } from "@/lib/auth";
@@ -18,6 +17,10 @@ export default async function NewContainerPage({ searchParams }: { searchParams:
     const today = todayISO();
     const { trader } = await searchParams;
     const initial = emptyValues({ ...options.defaults, registeredOn: today });
+    if (options.seaFreight) {
+        initial.seaFreightCurrency = options.seaFreight.currency;
+        initial.seaFreightPartyId = options.seaFreight.partyId;
+    }
     if (typeof trader === "string" && options.traders.some((t) => t.id === trader)) initial.shares = [emptyShare(trader)];
     return (
         <>
@@ -26,9 +29,8 @@ export default async function NewContainerPage({ searchParams }: { searchParams:
                 title="حاوية جديدة"
                 icon={Container}
                 iconColor="orange"
-                description="رقم الحاوية، خط الشحن، والتاجر. بعد الحفظ تنتقل مباشرة إلى المصاريف."
+                description="رقم الحاوية، خط الشحن، والتاجر. بعد الحفظ تكون الحاوية «في الطريق» مباشرة."
             />
-            <StepBar current={0} className="mb-6 max-w-[720px]" />
             <ContainerForm mode="create" initial={initial} options={options} today={today} />
         </>
     );

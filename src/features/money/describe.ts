@@ -11,6 +11,8 @@ import type { MoneyKind, PayReason } from "./schemas";
 
 export interface MoneyMeta {
     note?: string | null;
+    /** The app wrote the reason because the owner left it empty (not offered as a past reason). */
+    autoNote?: boolean;
     traderId?: string;
     traderName?: string;
     partyId?: string;

@@ -62,7 +62,7 @@ export const SEED = {
         { name: "كمرك بصرة", currency: "USD", party: "china", isFee: false, isDefaultLine: true },
         { name: "غرامة شركة الشحن", currency: "USD", party: "china", isFee: false },
         { name: "غرامة ميناء", currency: "IQD", party: "ummQasr", isFee: false },
-        { name: "أجور نقل بحري", currency: "USD", party: "china", isFee: false },
+        { name: "أجور نقل بحري", currency: "USD", party: "china", isFee: false, beforeArrival: true },
         { name: "أتعاب شركة", currency: "USD", party: null, isFee: true, isDefaultLine: true },
         { name: "أجور نقل الجوي", currency: "USD", party: "china", isFee: false },
         { name: "أتعاب أجور نقل", currency: "USD", party: null, isFee: true },
@@ -134,6 +134,7 @@ export async function seedLists(db: DbOrTx) {
                 defaultPartyId: c.party === "china" ? china : c.party === "ummQasr" ? ummQasr : null,
                 isFee: c.isFee,
                 isDefaultLine: "isDefaultLine" in c && c.isDefaultLine,
+                beforeArrival: "beforeArrival" in c && c.beforeArrival,
                 sortOrder: i,
             })),
         )

@@ -17,16 +17,19 @@ Code: `src/components/app/charges-sheet.tsx`, `src/features/charges/sheet-model.
 - The same star exists in Settings → أنواع المصاريف (row pill + a toggle in the edit dialog).
 - Closing the sheet only asks "تجاهل المصاريف؟" if the owner actually typed or changed something.
 
-## 2. Expenses inside the add-container flow
+## 2. Container stages and when expenses open (owner, 2026-11-30; replaces the 3-step add flow)
 
-Code: `containers/new/page.tsx`, `container-form.tsx`, `containers/[id]/page.tsx`, `step-bar.tsx`.
+Code: `containers/new/page.tsx`, `container-form.tsx`, `containers/[id]/page.tsx`, `status-steps.tsx`, `charges/service.ts`.
 
-- The add page shows a 3-step bar: **1 الحاوية → 2 المصاريف → 3 تم**.
-- The main button reads **"حفظ ثم المصاريف ←"**. Saving goes to the container page with `?new=1`,
-  which opens the expenses sheet by itself as **"الخطوة 2: مصاريف الحاوية"** (step bar inside), then
-  removes `?new=1` from the address so a refresh doesn't reopen it.
-- Buttons there: **"حفظ المصاريف وإنهاء"** and **"تخطي الآن"**. Success toast: "تم! أُضيفت الحاوية ومصاريفها".
-- "حفظ وإضافة أخرى" still keeps the line/port/date for a whole ship arriving together.
+- Adding a container needs only number, shipping line and trader. Saving puts it **في الطريق** at once (no confirmed stage).
+  The button reads **"حفظ الحاوية"** and goes to the container page.
+- One optional line on the add page: **أجور نقل بحري** (amount, currency, the company that paid it). Expense types marked
+  "يُدخل قبل وصول الحاوية" in Settings → أنواع المصاريف are the only ones allowed before arrival.
+- Stages on the container page: ✓ تم التسجيل → في الطريق → وصلت أم قصر → تم التسليم. The big button **"موعد الوصول"** asks
+  for the arrival day, then **"وصلت الحاوية. أدخل المصاريف الآن؟"** with **الآن** (opens the expenses sheet) / **لاحقاً**.
+- Arrived without expenses: orange card on the container page, orange home alert "X حاويات وصلت بدون مصاريف", an orange
+  **"بدون مصاريف"** tag in the list, and a "وصلت بدون مصاريف" filter.
+- Home tile **"تم التسجيل"** counts every container ever entered (cancelled too); it never goes down.
 
 ## 3. Shipping lines with logos
 

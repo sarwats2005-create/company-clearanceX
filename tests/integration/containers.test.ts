@@ -47,7 +47,8 @@ describe("createContainer", () => {
         const { id, containerNumber } = await create(basic({ containerNumber: " mscu 482917-5 " }));
         expect(containerNumber).toBe("MSCU4829175");
         const [row] = await db.select().from(containers).where(eq(containers.id, id));
-        expect(row.status).toBe("confirmed");
+        // Registering puts a container straight "في الطريق" (owner, 2026-11-30).
+        expect(row.status).toBe("on_the_way");
         expect(row.registeredOn).toBe(todayISO());
         expect(row.isShared).toBe(false);
         expect(row.splitUnit).toBeNull();
@@ -58,7 +59,7 @@ describe("createContainer", () => {
         expect(shares[0].traderId).toBe(ahmed);
         expect(shares[0].shareValue).toBeNull();
         const history = await db.select().from(containerStatusHistory).where(eq(containerStatusHistory.containerId, id));
-        expect(history).toMatchObject([{ fromStatus: null, toStatus: "confirmed", changedOn: todayISO() }]);
+        expect(history).toMatchObject([{ fromStatus: null, toStatus: "on_the_way", changedOn: todayISO() }]);
     });
 
     it("normalizes before unique check", async () => {
@@ -144,8 +145,7 @@ describe("changeStatus", () => {
         expect(c?.status).toBe("arrived");
         expect(c?.arrivedOn).toBe("2026-11-14");
         expect(c?.history.map((h) => [h.fromStatus, h.toStatus, h.changedOn])).toEqual([
-            [null, "confirmed", todayISO()],
-            ["confirmed", "on_the_way", "2026-11-14"],
+            [null, "on_the_way", todayISO()],
             ["on_the_way", "arrived", "2026-11-14"],
         ]);
     });
@@ -247,7 +247,6 @@ describe("queries", () => {
         const b = await create(basic({ containerNumber: "TGHU1234567", shippingLineId: maersk, isShared: true, splitUnit: "equal", shares: [{ traderId: haider }, { traderId: ahmed }] }));
         const c = await create(basic({ containerNumber: "CMAU7654321", shares: [{ traderId: ali }], expectedArrivalOn: "2020-01-01" }));
         await withTx((tx) => svc.changeStatus(tx, a.id, { to: "arrived", date: "2020-01-01" }, ownerId));
-        await withTx((tx) => svc.changeStatus(tx, c.id, { to: "on_the_way", date: "2020-01-01" }, ownerId));
 
         const all = await listContainers(db, {});
         expect(all.total).toBe(3);

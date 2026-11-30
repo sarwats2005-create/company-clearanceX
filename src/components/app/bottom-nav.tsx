@@ -9,8 +9,8 @@ import { NAV_ITEMS, type NavItem, isActive } from "@/components/app/nav-items";
 import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 
-/** Phone tabs: home, containers, the main vault, accounts. Money and settings live under "المزيد". */
-const PRIMARY_HREFS = ["/", "/containers", "/vault", "/accounts"];
+/** Phone tabs: home, containers, the main vault, traders. Money, companies and settings live under "المزيد". */
+const PRIMARY_HREFS = ["/", "/containers", "/vault", "/accounts/traders"];
 const PRIMARY = PRIMARY_HREFS.map((h) => NAV_ITEMS.find((i) => i.href === h)!) as NavItem[];
 const MORE = NAV_ITEMS.filter((i) => !PRIMARY_HREFS.includes(i.href));
 /** Focused tasks hide the bottom navigation on phones; their own action bar replaces it. */

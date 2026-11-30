@@ -9,18 +9,18 @@ export type MoneyGroup = "in" | "out" | "internal";
 export const MONEY_KIND_META: Record<MoneyKind, { title: string; hint: string; icon: FC<SVGProps<SVGSVGElement>>; group: MoneyGroup; color: TileColor }> = {
     receive_trader: { title: "قبض من تاجر", hint: "تاجر يسدد ما عليه", icon: User01, group: "in", color: "green" },
     receive_party: { title: "قبض من جهة", hint: "شركة أو شريك يرجع لنا مبلغاً", icon: Building07, group: "in", color: "teal" },
-    deposit: { title: "إيداع", hint: "المالك يضع مالاً في القاصة", icon: ArrowCircleDown, group: "in", color: "sky" },
+    deposit: { title: "أدخلت مالاً", hint: "من مالي الشخصي إلى القاصة", icon: ArrowCircleDown, group: "in", color: "sky" },
     pay_party: { title: "دفع لجهة", hint: "تسديد ما علينا لشركة أو شريك", icon: Building07, group: "out", color: "red" },
     pay_trader: { title: "دفع لتاجر", hint: "إرجاع مبلغ أو سلفة لتاجر", icon: User01, group: "out", color: "orange" },
-    withdraw: { title: "سحب", hint: "المالك يأخذ مالاً من القاصة", icon: ArrowCircleUp, group: "out", color: "pink" },
+    withdraw: { title: "سحبت مالاً", hint: "من القاصة لنفسي", icon: ArrowCircleUp, group: "out", color: "pink" },
     expense: { title: "مصروف عام", hint: "إيجار، رواتب، وقود وغيرها", icon: Receipt, group: "out", color: "purple" },
     transfer: { title: "تحويل بين القاصات", hint: "نقل مبلغ من قاصة إلى أخرى", icon: SwitchHorizontal01, group: "internal", color: "blue" },
     exchange: { title: "تصريف عملة", hint: "دينار ⇄ دولار بسعر صرف تكتبه", icon: CoinsSwap01, group: "internal", color: "indigo" },
 };
 
 export const MONEY_GROUPS: { group: MoneyGroup; title: string; kinds: MoneyKind[] }[] = [
-    { group: "in", title: "دخول مال", kinds: ["receive_trader", "receive_party", "deposit"] },
-    { group: "out", title: "خروج مال", kinds: ["pay_party", "pay_trader", "withdraw", "expense"] },
+    { group: "in", title: "دخول مال", kinds: ["receive_trader"] },
+    { group: "out", title: "خروج مال", kinds: ["pay_party", "expense"] },
     { group: "internal", title: "بين القاصتين", kinds: ["exchange"] },
 ];
 

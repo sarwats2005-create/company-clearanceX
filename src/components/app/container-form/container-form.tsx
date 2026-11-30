@@ -1,7 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Anchor, ArrowLeft, Calendar, CheckCircle, Container, Package } from "@untitledui/icons";
+import { AlertCircle, Anchor, ArrowLeft, Calendar, CheckCircle, Container, Globe02, Package } from "@untitledui/icons";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AppDialog } from "@/components/app/app-dialog";
@@ -37,6 +37,7 @@ export interface ContainerFormOptions {
     traders: { id: string; name: string; phone: string | null }[];
     defaults: { companyPartyId: string | null; shippingLineId: string | null; portOfLoadingId: string | null };
     suggestions: { goods: string[]; destinations: string[] };
+    seaFreight: { name: string; currency: "IQD" | "USD"; partyId: string | null } | null;
 }
 
 interface ContainerFormProps {
@@ -81,6 +82,8 @@ const FIELD_ORDER = [
         "arrivedOn",
         "deliveredOn",
         "notes",
+        "seaFreight.amount",
+        "seaFreight.partyId",
     ]),
 ];
 
@@ -98,6 +101,8 @@ const FIELD_NAME: Record<string, string> = {
     registeredOn: "تاريخ التسجيل",
     expectedArrivalOn: "تاريخ الوصول المتوقع",
     notes: "الملاحظة",
+    "seaFreight.amount": "أجور النقل البحري",
+    "seaFreight.partyId": "شركة النقل البحري",
 };
 const fieldName = (key: string) => FIELD_NAME[key] ?? (/^shares\.(\d+)/.test(key) ? `التاجر ${Number(key.split(".")[1]) + 1}` : "حقل");
 
@@ -291,7 +296,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
         if (then === "open") {
             toast.success(`تمت إضافة الحاوية ${containerNumber}`);
             setBaseline(values);
-            router.push(`/containers/${id}?new=1`);
+            router.push(`/containers/${id}`);
             return;
         }
         toast.success(`تمت إضافة الحاوية ${containerNumber}`, { action: { label: "فتح الحاوية", onClick: () => router.push(`/containers/${id}`) } });
@@ -303,6 +308,8 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                 companyPartyId: options.defaults.companyPartyId,
                 registeredOn: values.registeredOn ?? today,
             }),
+            seaFreightCurrency: values.seaFreightCurrency,
+            seaFreightPartyId: values.seaFreightPartyId,
         };
         hiddenShares.current = [];
         setValues(next);
@@ -405,7 +412,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                 iconTrailing={isEdit ? undefined : <ArrowLeft data-icon aria-hidden="true" />}
                 className="w-full md:w-auto"
             >
-                {pending ? "جارٍ الحفظ…" : isEdit ? "حفظ التعديلات" : "حفظ ثم المصاريف"}
+                {pending ? "جارٍ الحفظ…" : isEdit ? "حفظ التعديلات" : "حفظ الحاوية"}
             </Button>
             <div className="flex items-center justify-center gap-4 md:contents">
                 {!isEdit && (
@@ -583,6 +590,58 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                                 errors={errors}
                                 goodsSuggestions={options.suggestions.goods}
                             />
+                        </FormSection>
+                    )}
+
+                    {!isEdit && options.seaFreight && (
+                        <FormSection
+                            id="sec-sea"
+                            step="✚"
+                            title={options.seaFreight.name}
+                            icon={Globe02}
+                            color="sky"
+                            filled={values.seaFreightAmount.trim() ? 1 : 0}
+                            total={1}
+                            isOpen
+                        >
+                            <p className="text-md text-tertiary">إذا عرفت أجور النقل البحري الآن اكتبها هنا. باقي المصاريف تُدخل بعد وصول الحاوية.</p>
+                            <div className="grid gap-x-4 gap-y-5 md:grid-cols-[1fr_auto]">
+                                <div data-field="seaFreight.amount">
+                                    <Input
+                                        label={optionalLabel("المبلغ")}
+                                        size="lg"
+                                        inputMode="decimal"
+                                        inputClassName="num [direction:ltr] text-end"
+                                        placeholder="0"
+                                        value={values.seaFreightAmount}
+                                        onChange={(v) => set("seaFreightAmount", v)}
+                                        isInvalid={!!errors["seaFreight.amount"]}
+                                        hint={errors["seaFreight.amount"]}
+                                    />
+                                </div>
+                                <SegmentedControl
+                                    label="العملة"
+                                    value={values.seaFreightCurrency}
+                                    onChange={(c) => set("seaFreightCurrency", c)}
+                                    options={[
+                                        { value: "USD" as const, label: "دولار" },
+                                        { value: "IQD" as const, label: "دينار" },
+                                    ]}
+                                />
+                            </div>
+                            {values.seaFreightAmount.trim() && (
+                                <div data-field="seaFreight.partyId">
+                                    <SelectField
+                                        label="الشركة التي دفعتها (الصين، دبي، تايوان، تركيا…)"
+                                        aria-label="الشركة التي دفعت أجور النقل البحري"
+                                        items={options.parties.filter((p) => p.isActive).map((p) => ({ id: p.id, label: p.name }))}
+                                        value={values.seaFreightPartyId}
+                                        onChange={(id) => set("seaFreightPartyId", id)}
+                                        isInvalid={!!errors["seaFreight.partyId"]}
+                                        hint={errors["seaFreight.partyId"] ?? "تضيف الشركات وتعدّلها من الإعدادات ← الجهات"}
+                                    />
+                                </div>
+                            )}
                         </FormSection>
                     )}
 

@@ -45,7 +45,7 @@ export interface MoneyFormState {
     categoryId: string | null;
     payReason: PayReason;
     payee: string;
-    /** The reason (البيان). Required; for a customer's payment it is written for the owner until he edits it. */
+    /** The reason (البيان). Optional (the app writes one when empty); for a customer's payment it is written for the owner until he edits it. */
     note: string;
     noteTouched: boolean;
     /** Customer payment: hand the companies' share to them now ("أسلّمها الآن"). */
@@ -182,7 +182,6 @@ export function validateForm(kind: MoneyKind, f: MoneyFormState, extra?: Payment
         return a !== null && Number(a) > 0;
     };
     if (!f.date) e.date = "اختر التاريخ";
-    if (!noteText(kind, f, extra).trim()) e.note = "اكتب البيان (سبب هذه الحركة)";
     if (kind === "receive_trader" && extra?.plan && f.passOn) {
         const debtCur = f.fxOn ? otherCurrency(f.currency) : f.currency;
         const debt = parseAmount(f.fxOn ? f.debtAmount : f.amount, debtCur);

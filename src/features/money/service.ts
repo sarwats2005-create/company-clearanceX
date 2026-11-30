@@ -251,6 +251,17 @@ const RECEIPT_KIND = {
     exchange: "exchange",
 } as const;
 
+/** The reason written when the owner leaves البيان empty: the action in words, with its containers. */
+function autoReason(d: MoneyData, r: Resolved): string {
+    const covered = (r.meta.covered as { containerNumber: string }[] | undefined) ?? [];
+    if (d.kind === "receive_trader") {
+        const name = r.meta.traderName as string;
+        if (!covered.length) return `دفعة من ${name}`;
+        return `دفعة من ${name} عن ${covered.length > 1 ? "الحاويات" : "الحاوية"} ${covered.map((c) => c.containerNumber).join("، ")}`;
+    }
+    return r.description;
+}
+
 /**
  * Posts one money action (PRD §6.3 A4–A12) with its receipt number, in the caller's transaction.
  * A vault that would go below zero needs `allowNegative` (the owner confirmed the warning, §6.4).
@@ -258,6 +269,7 @@ const RECEIPT_KIND = {
 export async function postMoney(tx: DbOrTx, input: MoneyInput, userId: string): Promise<{ entryId: string; receiptNo: string }> {
     const d = moneySchema.parse(input);
     const r = await resolve(tx, d);
+    if (!r.meta.note) r.meta = { ...r.meta, note: autoReason(d, r), autoNote: true };
     if (!d.allowNegative && (await vaultShortfalls(tx, outflowsOf(d))).length) throw new DomainError(t("warn.negativeVault"), "allowNegative");
     const { entryId, receiptNo } = await postEntry(tx, {
         type: ENTRY_TYPE_OF[d.kind],

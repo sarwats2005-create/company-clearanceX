@@ -28,12 +28,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     return { title: row ? row.name : "القاصة" };
 }
 
-const QUICK: MoneyKind[] = ["deposit", "withdraw", "exchange"];
+/** Deposit and withdraw live only in "أموالي الشخصية" on the money page (owner, 2026-11-30). */
+const QUICK: MoneyKind[] = ["exchange"];
 const SHORT: Partial<Record<MoneyKind, string>> = { transfer: "تحويل", exchange: "تصريف" };
 const IN_WORDS: Record<Currency, string> = { USD: "بالدولار", IQD: "بالدينار" };
 const TONE = { in: "in", out: "out", internal: "between" } as const;
 
-/** Vault page: the balance big and loud, round quick actions (إيداع / سحب / تحويل / تصريف), then its movements. */
+/** Vault page: the balance big and loud, a round تصريف action, then its movements. */
 export default async function VaultAccountPage({ params, searchParams }: { params: Params; searchParams: Search }) {
     await requireSession();
     const { id } = await params;

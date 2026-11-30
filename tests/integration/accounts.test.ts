@@ -19,7 +19,7 @@ import * as postings from "@/features/ledger/postings";
 import { getStatement } from "@/features/ledger/statements";
 import * as money from "@/features/money/service";
 import { DomainError } from "@/lib/errors";
-import { closeDb, resetDb } from "../helpers/db";
+import { arrived, closeDb, resetDb } from "../helpers/db";
 
 const D = "2026-11-22";
 let ownerId: string;
@@ -230,7 +230,7 @@ describe("statement running balance (PRD §8.8)", () => {
     it("names the container on charge rows", async () => {
         const ct = await withTx((tx) =>
             containersSvc.createContainer(tx, { containerNumber: "MSCU4829175", shippingLineId: msc, isShared: false, shares: [{ traderId: ahmed }] }, ownerId),
-        );
+        ).then((c) => arrived(c));
         const { addCharges } = await import("@/features/charges/service");
         const { chargeTypes } = await import("@/db/schema");
         const customs = (await db.select().from(chargeTypes).where(eq(chargeTypes.name, "كمرك بصرة")))[0].id;

@@ -58,6 +58,7 @@ const container: ContainerRow = {
     containerNumber: "MSCU4829175",
     status: "arrived",
     isShared: true,
+    needsCharges: false,
     registeredOn: "2026-10-01",
     expectedArrivalOn: null,
     arrivedOn: "2026-11-10",

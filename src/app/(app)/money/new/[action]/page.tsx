@@ -5,7 +5,8 @@ import { MoneyForm } from "@/components/app/money/money-form";
 import { MONEY_KIND_META } from "@/components/app/money/money-kinds";
 import { db } from "@/db";
 import { KIND_BY_SLUG } from "@/features/money/form-model";
-import { getMoneyFormOptions } from "@/features/money/queries";
+import { getMoneyFormOptions, topReasons } from "@/features/money/queries";
+import { RETIRED_KINDS } from "@/features/money/schemas";
 import { requireSession } from "@/lib/auth";
 import { todayISO } from "@/lib/format";
 
@@ -22,9 +23,9 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : u
 export default async function NewMoneyPage({ params, searchParams }: { params: Params; searchParams: Search }) {
     await requireSession();
     const kind = KIND_BY_SLUG[(await params).action];
-    if (!kind) notFound();
+    if (!kind || RETIRED_KINDS.includes(kind)) notFound();
     const sp = await searchParams;
-    const options = await getMoneyFormOptions(db);
+    const [options, reasons] = await Promise.all([getMoneyFormOptions(db), topReasons(db, kind)]);
     const meta = MONEY_KIND_META[kind];
     return (
         <>
@@ -33,6 +34,7 @@ export default async function NewMoneyPage({ params, searchParams }: { params: P
                 key={kind}
                 kind={kind}
                 options={options}
+                reasons={reasons}
                 today={todayISO()}
                 prefill={{ trader: one(sp.trader), party: one(sp.party), vault: one(sp.vault), currency: one(sp.currency) }}
             />

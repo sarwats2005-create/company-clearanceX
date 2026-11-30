@@ -4,6 +4,7 @@ import type { DbOrTx } from "@/db";
 import {
     type ContainerStatus,
     type Currency,
+    chargeTypes,
     containerSizes,
     containerShares,
     containerStatusHistory,
@@ -31,6 +32,8 @@ export interface ContainerFilters {
     from?: string;
     to?: string;
     lateOnly?: boolean;
+    /** Arrived without expenses (the home reminder card). */
+    needsCharges?: boolean;
     /** Home list (PRD §8.3): not delivered yet, or delivered in the last 7 days. */
     current?: boolean;
     /** delivered on or after this date, yyyy-mm-dd (home "delivered this month") */
@@ -62,6 +65,8 @@ export interface ContainerRow {
     statusSince: string;
     daysInStatus: number;
     isLate: boolean;
+    /** Arrived but no expenses entered yet (sea freight doesn't count). */
+    needsCharges: boolean;
     totals: Partial<Record<Currency, string>>;
 }
 
@@ -70,6 +75,12 @@ const firstTraderSql = sql<string>`(select t.name from ${containerShares} s join
 const goodsSql = sql<string | null>`(select s.goods from ${containerShares} s where s.container_id = ${containers.id} and s.goods is not null order by s.sort_order limit 1)`;
 const statusSinceSql = sql<string>`coalesce((select h.changed_on from ${containerStatusHistory} h where h.container_id = ${containers.id} order by h.created_at desc, h.to_status desc limit 1), ${containers.registeredOn})`;
 const totalsSql = sql<Partial<Record<Currency, string>> | null>`(select json_object_agg(x.currency, x.total) from (select c2.currency, sum(c2.amount)::text as total from container_charges c2 where c2.container_id = ${containers.id} and c2.cancelled_at is null group by c2.currency) x)`;
+
+/**
+ * Arrived (or delivered) and still without its expenses: no live charge other than the sea freight that may be
+ * entered on the way. Drives the "بدون مصاريف" tag, the home card and the reminder (owner, 2026-11-30).
+ */
+export const needsChargesSql = sql<boolean>`("containers"."status" in ('arrived', 'delivered') and not exists (select 1 from container_charges nc join charge_types nt on nt.id = nc.charge_type_id where nc.container_id = "containers"."id" and nc.cancelled_at is null and not nt.before_arrival))`;
 
 /** One trader's part of each container's live charges, from the split allocations. */
 function traderTotalsSql(traderId: string) {
@@ -97,6 +108,7 @@ export async function listContainers(db: DbOrTx, f: ContainerFilters): Promise<{
     if (f.from) where.push(gte(containers.registeredOn, f.from));
     if (f.to) where.push(lte(containers.registeredOn, f.to));
     if (f.lateOnly) where.push(late);
+    if (f.needsCharges) where.push(needsChargesSql);
     if (f.deliveredFrom) where.push(gte(containers.deliveredOn, f.deliveredFrom));
     if (f.current) where.push(sql`(${containers.status} <> 'delivered' or ${containers.deliveredOn} >= (${today}::date - 7))`);
     const q = f.q?.trim();
@@ -148,6 +160,7 @@ export async function listContainers(db: DbOrTx, f: ContainerFilters): Promise<{
                 goods: goodsSql,
                 statusSince: statusSinceSql,
                 isLate: late,
+                needsCharges: needsChargesSql,
                 totals: f.totalsOf ? traderTotalsSql(f.totalsOf) : totalsSql,
             })
             .from(containers)
@@ -165,6 +178,7 @@ export async function listContainers(db: DbOrTx, f: ContainerFilters): Promise<{
             statusSince: String(r.statusSince),
             daysInStatus: Math.max(daysBetween(String(r.statusSince), today), 0),
             isLate: Boolean(r.isLate),
+            needsCharges: Boolean(r.needsCharges),
             totals: r.totals ?? {},
         })),
         total: Number(n),
@@ -180,7 +194,7 @@ export async function containerCounts(db: DbOrTx) {
     const monthStart = `${today.slice(0, 7)}-01`;
     const [row] = await db
         .select({
-            confirmed: sql<number>`count(*) filter (where ${containers.status} = 'confirmed')::int`,
+            needsCharges: sql<number>`count(*) filter (where ${needsChargesSql})::int`,
             onTheWay: sql<number>`count(*) filter (where ${containers.status} = 'on_the_way')::int`,
             arrived: sql<number>`count(*) filter (where ${containers.status} = 'arrived')::int`,
             deliveredThisMonth: sql<number>`count(*) filter (where ${containers.status} = 'delivered' and ${containers.deliveredOn} >= ${monthStart}::date)::int`,
@@ -190,7 +204,9 @@ export async function containerCounts(db: DbOrTx) {
         })
         .from(containers)
         .where(isNull(containers.archivedAt));
-    return { ...row, warningDays: settings.arrivedWarningDays };
+    // تم التسجيل: every container ever entered, cancelled ones too, so it only ever goes up (owner, 2026-11-30).
+    const [{ registered }] = await db.select({ registered: sql<number>`count(*)::int` }).from(containers);
+    return { ...row, registered, warningDays: settings.arrivedWarningDays };
 }
 
 export async function getContainer(db: DbOrTx, id: string) {
@@ -248,6 +264,7 @@ export async function getContainer(db: DbOrTx, id: string) {
             .orderBy(asc(containerStatusHistory.createdAt), asc(containerStatusHistory.toStatus)),
         activeChargeCount(db, id),
     ]);
+    const [{ needsCharges }] = await db.select({ needsCharges: needsChargesSql }).from(containers).where(eq(containers.id, id));
 
     return {
         ...c.container,
@@ -261,6 +278,8 @@ export async function getContainer(db: DbOrTx, id: string) {
         shares,
         history,
         activeCharges,
+        needsCharges: Boolean(needsCharges),
+        hasArrived: c.container.status === "arrived" || c.container.status === "delivered",
     };
 }
 export type ContainerDetail = NonNullable<Awaited<ReturnType<typeof getContainer>>>;
@@ -278,7 +297,7 @@ export async function checkContainerNumber(db: DbOrTx, raw: string, exceptId?: s
 
 /** Everything the container form needs to render its pickers (PRD §8.5). */
 export async function getContainerFormOptions(db: DbOrTx) {
-    const [lines, ports, sizes, partyRows, traderRows, settings, [last], goods, destinations] = await Promise.all([
+    const [lines, ports, sizes, partyRows, traderRows, settings, [last], goods, destinations, [sea]] = await Promise.all([
         db
             .select({ id: shippingLines.id, name: shippingLines.name, logo: shippingLines.logo, website: shippingLines.website, isActive: shippingLines.isActive })
             .from(shippingLines)
@@ -294,6 +313,12 @@ export async function getContainerFormOptions(db: DbOrTx) {
         db.select({ shippingLineId: containers.shippingLineId, portOfLoadingId: containers.portOfLoadingId }).from(containers).orderBy(desc(containers.createdAt)).limit(1),
         db.execute<{ v: string }>(sql`select goods as v from ${containerShares} where goods is not null group by goods order by count(*) desc, goods limit 50`),
         db.execute<{ v: string }>(sql`select destination as v from ${containers} where destination is not null group by destination order by count(*) desc, destination limit 50`),
+        db
+            .select({ name: chargeTypes.name, currency: chargeTypes.defaultCurrency, partyId: chargeTypes.defaultPartyId })
+            .from(chargeTypes)
+            .where(and(eq(chargeTypes.isActive, true), eq(chargeTypes.beforeArrival, true)))
+            .orderBy(asc(chargeTypes.sortOrder))
+            .limit(1),
     ]);
     return {
         shippingLines: lines,
@@ -307,6 +332,8 @@ export async function getContainerFormOptions(db: DbOrTx) {
             portOfLoadingId: last?.portOfLoadingId ?? null,
         },
         suggestions: { goods: goods.rows.map((r) => r.v), destinations: destinations.rows.map((r) => r.v) },
+        /** The sea-freight expense offered while adding (null when the owner turned it off in Settings). */
+        seaFreight: sea ?? null,
     };
 }
 export type ContainerFormOptions = Awaited<ReturnType<typeof getContainerFormOptions>>;

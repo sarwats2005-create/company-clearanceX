@@ -4,7 +4,7 @@ import type { ContainerFilters } from "@/features/containers/queries";
 import { containersText, daysText } from "@/lib/format";
 
 export const HOME_PAGE_SIZE = 25;
-export const HOME_FILTERS = ["all", "confirmed", "on_the_way", "arrived", "delivered"] as const;
+export const HOME_FILTERS = ["all", "on_the_way", "arrived", "delivered"] as const;
 export type HomeFilter = (typeof HOME_FILTERS)[number];
 export interface HomeParams {
     filter: HomeFilter;

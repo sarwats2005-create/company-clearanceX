@@ -7,9 +7,36 @@ const CHINA = "p-china";
 const A = "t-ahmed";
 const H = "t-haider";
 const types: ChargeSheetData["chargeTypes"] = [
-    { id: "ct-customs", name: "كمرك بصرة", defaultCurrency: "USD", defaultPartyId: CHINA, isFee: false, isDefaultLine: false, defaultAmount: null },
-    { id: "ct-port", name: "غرامة ميناء", defaultCurrency: "IQD", defaultPartyId: SELF, isFee: false, isDefaultLine: false, defaultAmount: "50000" },
-    { id: "ct-fee", name: "أتعاب شركة", defaultCurrency: "USD", defaultPartyId: null, isFee: true, isDefaultLine: false, defaultAmount: "300.00" },
+    {
+        id: "ct-customs",
+        name: "كمرك بصرة",
+        defaultCurrency: "USD",
+        defaultPartyId: CHINA,
+        isFee: false,
+        isDefaultLine: false,
+        beforeArrival: false,
+        defaultAmount: null,
+    },
+    {
+        id: "ct-port",
+        name: "غرامة ميناء",
+        defaultCurrency: "IQD",
+        defaultPartyId: SELF,
+        isFee: false,
+        isDefaultLine: false,
+        beforeArrival: false,
+        defaultAmount: "50000",
+    },
+    {
+        id: "ct-fee",
+        name: "أتعاب شركة",
+        defaultCurrency: "USD",
+        defaultPartyId: null,
+        isFee: true,
+        isDefaultLine: false,
+        beforeArrival: false,
+        defaultAmount: "300.00",
+    },
 ];
 const base = (shared: boolean): ChargeSheetData => ({
     container: shared
@@ -18,12 +45,20 @@ const base = (shared: boolean): ChargeSheetData => ({
               containerNumber: "CMAU3390418",
               isShared: true,
               splitUnit: "meters",
+              hasArrived: true,
               shares: [
                   { traderId: A, name: "أحمد", shareValue: "4.000" },
                   { traderId: H, name: "حيدر", shareValue: "5.500" },
               ],
           }
-        : { id: "c1", containerNumber: "MSCU4829175", isShared: false, splitUnit: null, shares: [{ traderId: A, name: "أحمد", shareValue: null }] },
+        : {
+              id: "c1",
+              containerNumber: "MSCU4829175",
+              isShared: false,
+              splitUnit: null,
+              hasArrived: true,
+              shares: [{ traderId: A, name: "أحمد", shareValue: null }],
+          },
     chargeTypes: types,
     parties: [
         { id: SELF, name: "شركتنا", isSelf: true },

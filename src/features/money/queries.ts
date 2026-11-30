@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { type SQL, and, asc, count, desc, eq, gte, inArray, isNotNull, lte, ne, sql } from "drizzle-orm";
+import { type SQL, and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import "server-only";
 import type { DbOrTx } from "@/db";
@@ -9,9 +9,9 @@ import { getBalancesMany } from "@/features/ledger/balances";
 import { getSettingsRow } from "@/features/settings/service";
 import { formatDateTime } from "@/lib/format";
 import { toArabicWords } from "@/lib/tafqeet";
-import { type MoneyMeta, type ReceiptLine, entryFlow, receiptLines, receiptTitle } from "./describe";
+import { ENTRY_TYPE_OF, type MoneyMeta, type ReceiptLine, entryFlow, receiptLines, receiptTitle } from "./describe";
 import type { MoneyFormOptions } from "./form-model";
-import { OWNER_VAULT_KINDS } from "./schemas";
+import { type MoneyKind, OWNER_VAULT_KINDS } from "./schemas";
 
 export type { MoneyFormOptions };
 
@@ -253,6 +253,29 @@ export async function getMoneyFormOptions(db: DbOrTx): Promise<MoneyFormOptions>
         },
         defaultRate: new Decimal(useLast ? lastFx.rate! : settings.defaultUsdIqdRate).toString(),
     };
+}
+
+/**
+ * The reasons the owner wrote most for this kind of action, newest first among equals: offered as chips under
+ * البيان (owner's request, 2026-11-30). Reasons the app wrote itself and cancelled receipts are left out.
+ */
+export async function topReasons(db: DbOrTx, kind: MoneyKind, limit = 6): Promise<string[]> {
+    const note = sql<string>`trim(${journalEntries.meta} ->> 'note')`;
+    const rows = await db
+        .select({ note })
+        .from(journalEntries)
+        .where(
+            and(
+                eq(journalEntries.type, ENTRY_TYPE_OF[kind]),
+                isNull(journalEntries.cancelledAt),
+                sql`coalesce(${journalEntries.meta} ->> 'autoNote', 'false') <> 'true'`,
+                sql`coalesce(trim(${journalEntries.meta} ->> 'note'), '') <> ''`,
+            ),
+        )
+        .groupBy(note)
+        .orderBy(desc(sql`count(*)`), desc(sql`max(${journalEntries.createdAt})`))
+        .limit(limit);
+    return rows.map((r) => r.note);
 }
 
 /** Vault balances for the money landing page (main vault first, as created). */

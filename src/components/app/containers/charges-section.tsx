@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, ChevronDown, Receipt } from "@untitledui/icons";
+import { AlertTriangle, Anchor, ChevronDown, Receipt } from "@untitledui/icons";
 import { AppDialog } from "@/components/app/app-dialog";
 import { BalanceText } from "@/components/app/balance-text";
 import { CardTitle } from "@/components/app/icon-tile";
@@ -48,11 +48,14 @@ export function ChargesSection({
     money,
     isShared,
     canEdit,
+    hasArrived = true,
 }: {
     charges: ContainerChargeRow[];
     money: ContainerMoney;
     isShared: boolean;
     canEdit: boolean;
+    /** Before arrival only sea freight can be added (owner, 2026-11-30). */
+    hasArrived?: boolean;
 }) {
     const active = charges.filter((c) => !c.cancelledAt);
     const cancelled = charges.filter((c) => c.cancelledAt);
@@ -66,8 +69,20 @@ export function ChargesSection({
                 icon={Receipt}
                 color="pink"
                 title="المصاريف"
-                actions={canEdit && active.length > 0 ? <AddChargesButton size="md" color="secondary" className="max-lg:hidden" /> : undefined}
+                actions={
+                    canEdit && (active.length > 0 || !hasArrived) ? (
+                        <AddChargesButton size="md" color="secondary" className={hasArrived ? "max-lg:hidden" : undefined}>
+                            {hasArrived ? undefined : "أجور النقل البحري"}
+                        </AddChargesButton>
+                    ) : undefined
+                }
             />
+            {!hasArrived && (
+                <p className="flex items-center gap-2 rounded-2xl bg-utility-blue-50 px-4 py-3 text-md text-utility-blue-700">
+                    <Anchor className="size-5 shrink-0" aria-hidden="true" />
+                    باقي المصاريف تُفتح بعد اختيار «موعد الوصول».
+                </p>
+            )}
 
             {active.length === 0 ? (
                 <p className="rounded-2xl bg-secondary px-4 py-6 text-center text-md text-tertiary">لم تُسجَّل مصاريف على هذه الحاوية بعد.</p>

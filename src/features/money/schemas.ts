@@ -10,17 +10,27 @@ export type MoneyKind = (typeof MONEY_KINDS)[number];
 /** The only vaults money goes in and out of (owner's rule, 2026-11-28). */
 export const OWNER_VAULT_KINDS: VaultKind[] = ["main", "usd"];
 
+/**
+ * Kinds the owner no longer uses (2026-11-28: transfer; 2026-11-30: paying a trader, receiving from a company).
+ * Old receipts of these kinds still show; new ones can't be made from the app.
+ */
+export const RETIRED_KINDS: readonly MoneyKind[] = ["transfer", "receive_party", "pay_trader"];
+
 export const PAY_REASONS = ["refund", "advance", "other"] as const;
 export type PayReason = (typeof PAY_REASONS)[number];
 
 const id = (message: string) => z.string({ error: message }).uuid(message);
 const currency = z.enum(["IQD", "USD"], { error: "اختر العملة" });
-/** The reason (البيان): required on every movement of money in or out of a vault (owner's rule, 2026-11-28). */
+/**
+ * The reason (البيان). Optional since 2026-11-30: left empty, the app writes one from the action itself
+ * (who, which vault, which containers), so every receipt still says why money moved.
+ */
 const note = z
-    .string({ error: "اكتب البيان (سبب هذه الحركة)" })
+    .string()
     .trim()
-    .min(1, "اكتب البيان (سبب هذه الحركة)")
-    .max(500, "البيان طويل جداً");
+    .max(500, "البيان طويل جداً")
+    .nullish()
+    .transform((v) => v || "");
 const fx = z.object({ debtCurrency: currency, debtAmount: z.string() }).nullish();
 
 const common = { date: z.string().regex(ISO_DATE, "اختر التاريخ"), note, allowNegative: z.boolean().optional() };

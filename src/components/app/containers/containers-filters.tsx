@@ -95,7 +95,12 @@ export function ContainersFilters({ filters, traders, lines }: Props) {
         </>
     );
 
-    const lateToggle = <Toggle size="md" label="حاويات متأخرة فقط" isSelected={!!filters.lateOnly} onChange={(on) => go({ lateOnly: on || undefined })} />;
+    const lateToggle = (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+            <Toggle size="md" label="حاويات متأخرة فقط" isSelected={!!filters.lateOnly} onChange={(on) => go({ lateOnly: on || undefined })} />
+            <Toggle size="md" label="وصلت بدون مصاريف" isSelected={!!filters.needsCharges} onChange={(on) => go({ needsCharges: on || undefined })} />
+        </div>
+    );
 
     return (
         <div className="flex flex-col gap-4">

@@ -8,6 +8,7 @@
         "containers": "الحاويات",
         "money": "المالية",
         "accounts": "الحسابات",
+        "traders": "التجار",
         "reports": "التقارير",
         "settings": "الإعدادات",
         "more": "المزيد",
@@ -19,13 +20,13 @@
         "vault": "القاصة"
     },
     "status": {
-        "confirmed": "تم التأكيد",
+        "confirmed": "تم التسجيل",
         "on_the_way": "في الطريق إلى أم قصر",
         "arrived": "وصلت أم قصر",
         "delivered": "تم التسليم"
     },
     "statusShort": {
-        "confirmed": "تم التأكيد",
+        "confirmed": "تم التسجيل",
         "on_the_way": "في الطريق",
         "arrived": "وصلت أم قصر",
         "delivered": "سُلّمت"

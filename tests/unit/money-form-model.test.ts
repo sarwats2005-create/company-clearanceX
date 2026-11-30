@@ -60,7 +60,7 @@ describe("cross-currency fields stay in step (PRD §6.3 A4x)", () => {
         expect(f.rate).toBe("1310");
         expect(onRateChange(f, "١٣١٠").debtAmount).toBe("2400.00");
         expect(onRateChange(f, "abc").debtAmount).toBe("");
-        expect(validateForm("receive_trader", { ...onRateChange(f, "0"), traderId: "t1" })).toEqual({ rate: "اكتب سعر الصرف", "fx.debtAmount": "اكتب المبلغ", note: "اكتب البيان (سبب هذه الحركة)" });
+        expect(validateForm("receive_trader", { ...onRateChange(f, "0"), traderId: "t1" })).toEqual({ rate: "اكتب سعر الصرف", "fx.debtAmount": "اكتب المبلغ" });
     });
 });
 
@@ -78,10 +78,10 @@ describe("fullAmount", () => {
 
 describe("validateForm", () => {
     it("names each missing field before the server is asked", () => {
-        expect(validateForm("receive_trader", emptyForm("receive_trader", opts, "2026-11-24", {}))).toEqual({ traderId: "اختر التاجر", amount: "اكتب المبلغ", note: "اكتب البيان (سبب هذه الحركة)" });
+        expect(validateForm("receive_trader", emptyForm("receive_trader", opts, "2026-11-24", {}))).toEqual({ traderId: "اختر التاجر", amount: "اكتب المبلغ" });
         const tr = { ...emptyForm("transfer", opts, "2026-11-24", {}), amount: "10", toVaultId: "v-main", note: "نقل" };
         expect(validateForm("transfer", tr)).toEqual({ toVaultId: "اختر قاصة غير القاصة التي يخرج منها المبلغ" });
-        expect(validateForm("expense", { ...emptyForm("expense", opts, "2026-11-24", {}), amount: "5" })).toEqual({ categoryId: "اختر التصنيف", note: "اكتب البيان (سبب هذه الحركة)" });
+        expect(validateForm("expense", { ...emptyForm("expense", opts, "2026-11-24", {}), amount: "5" })).toEqual({ categoryId: "اختر التصنيف" });
     });
 });
 

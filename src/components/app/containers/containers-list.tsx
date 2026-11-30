@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronSelectorVertical, Users01 } from "@untitledui/icons";
+import { ArrowDown, ArrowUp, ChevronSelectorVertical, Receipt, Users01 } from "@untitledui/icons";
 import { ShippingLineLogo } from "@/components/app/shipping-line-logo";
 import { StatusDot } from "@/components/app/status-dot";
 import type { Currency } from "@/db/schema";
@@ -116,7 +116,10 @@ export function ContainersList({ rows, filters, totalsLabel = "المصاريف"
                                 </td>
                                 <td className="truncate px-3 py-3.5 text-tertiary">{r.goods ?? "—"}</td>
                                 <td className="px-3 py-3.5">
-                                    <StatusDot status={r.status} short />
+                                    <span className="flex flex-wrap items-center gap-1.5">
+                                        <StatusDot status={r.status} short />
+                                        {r.needsCharges && <NoChargesTag />}
+                                    </span>
                                 </td>
                                 <td className="px-3 py-3.5">
                                     <Since row={r} />
@@ -144,7 +147,10 @@ export function ContainersList({ rows, filters, totalsLabel = "المصاريف"
                             <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                                 <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                                     <bdi className="cn text-lg font-semibold text-primary">{r.containerNumber}</bdi>
-                                    <StatusDot status={r.status} short />
+                                    <span className="flex flex-wrap items-center gap-1.5">
+                                        <StatusDot status={r.status} short />
+                                        {r.needsCharges && <NoChargesTag />}
+                                    </span>
                                 </span>
                                 <span className="flex items-center justify-between gap-3 text-md text-secondary">
                                     <Traders names={r.traderNames} />
@@ -160,5 +166,15 @@ export function ContainersList({ rows, filters, totalsLabel = "المصاريف"
                 ))}
             </ul>
         </>
+    );
+}
+
+/** Arrived without expenses yet (owner's reminder, 2026-11-30). */
+function NoChargesTag() {
+    return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-utility-orange-50 px-2.5 py-1 text-sm font-medium whitespace-nowrap text-utility-orange-700 ring-1 ring-utility-orange-200 ring-inset">
+            <Receipt className="size-4" aria-hidden="true" />
+            بدون مصاريف
+        </span>
     );
 }

@@ -24,7 +24,7 @@ import { postEntry } from "@/features/ledger/post-entry";
 import * as postings from "@/features/ledger/postings";
 import { vaultShortfalls } from "@/features/ledger/vault-check";
 import { DomainError } from "@/lib/errors";
-import { closeDb, resetDb } from "../helpers/db";
+import { arrived, closeDb, resetDb } from "../helpers/db";
 
 const D = "2026-11-20";
 let ownerId: string;
@@ -69,7 +69,7 @@ const normal = () =>
             { containerNumber: "MSCU4829175", shippingLineId: msc, containerSizeId: size40, isShared: false, shares: [{ traderId: ahmed }] },
             ownerId,
         ),
-    );
+    ).then((c) => arrived(c));
 const shared = () =>
     withTx((tx) =>
         containers.createContainer(
@@ -87,7 +87,7 @@ const shared = () =>
             },
             ownerId,
         ),
-    );
+    ).then((c) => arrived(c));
 const add = (input: charges.AddChargesInput) => withTx((tx) => charges.addCharges(tx, input, ownerId));
 const fails = async (p: Promise<unknown>) => {
     try {

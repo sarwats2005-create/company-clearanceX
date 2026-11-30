@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db, withTx } from "@/db";
-import { chargeTypes, containerSizes, entryContainers, parties, shippingLines, traders, users, vaults } from "@/db/schema";
+import { chargeTypes, containerSizes, entryContainers, journalEntries, parties, shippingLines, traders, users, vaults } from "@/db/schema";
 import { seed } from "@/db/seed";
 import * as accounts from "@/features/accounts/service";
 import * as charges from "@/features/charges/service";
@@ -9,7 +9,7 @@ import * as containers from "@/features/containers/service";
 import { getBalance } from "@/features/ledger/balances";
 import { getReceipt } from "@/features/money/queries";
 import * as money from "@/features/money/service";
-import { closeDb, resetDb } from "../helpers/db";
+import { arrived, closeDb, resetDb } from "../helpers/db";
 
 /**
  * The owner's example (2026-11-28): a container with a 500,000 company fee and 5,300,000 of clearance expenses
@@ -33,7 +33,9 @@ const post = (input: money.MoneyInput) => withTx((tx) => money.postMoney(tx, inp
 const newContainer = (number: string) =>
     withTx((tx) =>
         containers.createContainer(tx, { containerNumber: number, shippingLineId: msc, containerSizeId: size40, isShared: false, shares: [{ traderId: ahmed }] }, ownerId),
-    ).then((r) => r.id);
+    )
+        .then((r) => arrived(r))
+        .then((r) => r.id);
 
 const addRows = (containerId: string, rows: Parameters<typeof charges.addCharges>[1]["rows"]) =>
     withTx((tx) => charges.addCharges(tx, { containerId, date: D, rows }, ownerId));
@@ -161,8 +163,14 @@ describe("the owner's money rules", () => {
         expect(await bal("vault", usd, "USD")).toBe("379.31"); // 4,400 × 500,000 / 5,800,000
     });
 
-    it("every movement needs a reason, and money only uses the main and dollar vaults", async () => {
-        await expect(post({ kind: "deposit", date: D, vaultId: main, amount: "100", currency: "IQD", note: "  " })).rejects.toThrow();
+    it("every movement has a reason (written by the app when left empty), and money only uses the main and dollar vaults", async () => {
+        // The reason is optional since 2026-11-30: left empty, the app writes one from the action itself.
+        const { entryId } = await post({ kind: "deposit", date: D, vaultId: main, amount: "100", currency: "IQD", note: "  " });
+        const [e] = await db.select({ meta: journalEntries.meta }).from(journalEntries).where(eq(journalEntries.id, entryId));
+        expect(e.meta).toMatchObject({ note: "إيداع في القاصة الرئيسية", autoNote: true });
+        const paid = await post({ kind: "receive_trader", date: D, traderId: ahmed, vaultId: main, amount: "100", currency: "IQD" });
+        const [p] = await db.select({ meta: journalEntries.meta }).from(journalEntries).where(eq(journalEntries.id, paid.entryId));
+        expect((p.meta as { note: string }).note).toMatch(/^دفعة من /);
         const shop = await withTx((tx) => accounts.saveVault(tx, { name: "صيرفة", kind: "exchange_shop", allowedCurrencies: ["IQD"] }, ownerId));
         await expect(post({ kind: "deposit", date: D, vaultId: shop, amount: "100", currency: "IQD", note: "إيداع" })).rejects.toThrow(
             "القاصة الرئيسية أو قاصة الدولار",

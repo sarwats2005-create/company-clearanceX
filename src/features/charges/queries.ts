@@ -2,7 +2,6 @@ import Decimal from "decimal.js";
 import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import "server-only";
 import type { DbOrTx } from "@/db";
-import { OWNER_VAULT_KINDS } from "@/features/money/schemas";
 import {
     type Currency,
     type SplitUnit,
@@ -19,6 +18,7 @@ import {
     vaults,
 } from "@/db/schema";
 import { getBalancesMany } from "@/features/ledger/balances";
+import { OWNER_VAULT_KINDS } from "@/features/money/schemas";
 import { roundTo } from "@/lib/money";
 import { type PerCurrency, summarizeCharges } from "./allocate";
 
@@ -29,6 +29,8 @@ export interface ChargeSheetData {
         isShared: boolean;
         splitUnit: SplitUnit | null;
         shares: { traderId: string; name: string; shareValue: string | null }[];
+        /** Before arrival only the sea-freight types can be entered. */
+        hasArrived: boolean;
     };
     chargeTypes: {
         id: string;
@@ -38,6 +40,8 @@ export interface ChargeSheetData {
         isFee: boolean;
         /** Already on the expenses page when it opens. */
         isDefaultLine: boolean;
+        /** Allowed while the container is still on the way (sea freight). */
+        beforeArrival: boolean;
         defaultAmount: string | null;
     }[];
     /** Active parties, our own company first. */
@@ -67,7 +71,11 @@ export async function getChargeSheetData(db: DbOrTx, containerId: string): Promi
                     : isNull(chargeTypeDefaults.containerSizeId),
             ),
         db.select().from(parties).where(eq(parties.isActive, true)).orderBy(asc(parties.name)),
-        db.select().from(vaults).where(and(eq(vaults.isActive, true), inArray(vaults.kind, OWNER_VAULT_KINDS))).orderBy(desc(vaults.isSystem), asc(vaults.name)),
+        db
+            .select()
+            .from(vaults)
+            .where(and(eq(vaults.isActive, true), inArray(vaults.kind, OWNER_VAULT_KINDS)))
+            .orderBy(desc(vaults.isSystem), asc(vaults.name)),
         db.select().from(companySettings),
     ]);
     const defaultFor = (typeId: string) =>
@@ -79,19 +87,24 @@ export async function getChargeSheetData(db: DbOrTx, containerId: string): Promi
             isShared: c.isShared,
             splitUnit: c.isShared ? c.splitUnit : null,
             shares: shares.map((s) => ({ traderId: s.traderId, name: s.name, shareValue: s.shareValue })),
+            hasArrived: c.status === "arrived" || c.status === "delivered",
         },
-        chargeTypes: types.map((ct) => {
-            const d = defaultFor(ct.id);
-            return {
-                id: ct.id,
-                name: ct.name,
-                defaultCurrency: ct.defaultCurrency,
-                defaultPartyId: ct.defaultPartyId,
-                isFee: ct.isFee,
-                isDefaultLine: ct.isDefaultLine,
-                defaultAmount: d ? roundTo(d.amount, ct.defaultCurrency) : null,
-            };
-        }),
+        // Before arrival only sea freight can be entered (owner, 2026-11-30).
+        chargeTypes: types
+            .filter((ct) => ct.beforeArrival || c.status === "arrived" || c.status === "delivered")
+            .map((ct) => {
+                const d = defaultFor(ct.id);
+                return {
+                    id: ct.id,
+                    name: ct.name,
+                    defaultCurrency: ct.defaultCurrency,
+                    defaultPartyId: ct.defaultPartyId,
+                    isFee: ct.isFee,
+                    isDefaultLine: ct.isDefaultLine,
+                    beforeArrival: ct.beforeArrival,
+                    defaultAmount: d ? roundTo(d.amount, ct.defaultCurrency) : null,
+                };
+            }),
         parties: [...ps.filter((p) => p.kind === "self"), ...ps.filter((p) => p.kind !== "self")].map((p) => ({
             id: p.id,
             name: p.name,

@@ -26,7 +26,9 @@ describe("pnpm db:demo (PRD §12)", () => {
         expect(await db.$count(traders)).toBe(16);
         const c = await containerCounts(db);
         expect(c.all).toBe(37);
-        for (const n of [c.confirmed, c.onTheWay, c.arrived, c.deliveredThisMonth, c.arrivedLate, c.onTheWayLate]) expect(n).toBeGreaterThan(0);
+        expect(c.registered).toBe(37);
+        expect(c.needsCharges).toBe(2);
+        for (const n of [c.onTheWay, c.arrived, c.deliveredThisMonth, c.arrivedLate, c.onTheWayLate]) expect(n).toBeGreaterThan(0);
 
         const numbers = await db.execute<{ container_number: string; is_shared: boolean }>(sql`select container_number, is_shared from containers`);
         expect(numbers.rows.every((r) => hasValidCheckDigit(r.container_number))).toBe(true);
@@ -67,8 +69,8 @@ describe("pnpm db:demo (PRD §12)", () => {
         expect(await tb("باسم جاسم")).toBe("900000");
         // Paid in dollars for a dinar debt.
         expect(await tb("نبيل عدنان")).toBe("0");
-        // Cancelled receipt, cancelled charge, overpayment refunded.
-        expect(await tb("فراس يوسف")).toBe("0");
+        // Cancelled receipt, cancelled charge, and the 250,000 he overpaid kept as his credit.
+        expect(await tb("فراس يوسف")).toBe("-250000");
 
         // A cancelled receipt and a cancelled charge exist, and every movement has a reason.
         expect(await db.$count(journalEntries, eq(journalEntries.type, "reversal"))).toBe(2);
@@ -76,12 +78,14 @@ describe("pnpm db:demo (PRD §12)", () => {
             sql`select 1 from journal_entries where receipt_no is not null and type not in ('container_charge', 'reversal') and coalesce(meta->>'note', '') = ''`,
         );
         expect(noReason.rows).toEqual([]);
-        // Hand-overs, a dollar payment for a dinar debt, an exchange, office expenses, a refund and a withdrawal.
+        // Hand-overs, a dollar payment for a dinar debt, an exchange, office expenses, deposits and a withdrawal.
+        // Paying a trader and receiving from a company are no longer used (owner, 2026-11-30).
         const types = (await db.selectDistinct({ t: journalEntries.type }).from(journalEntries)).map((r) => r.t);
-        for (const t of ["receive_from_trader", "receive_from_party", "pay_party", "pay_trader", "deposit", "withdraw", "exchange", "general_expense", "reversal"] as const)
+        for (const t of ["receive_from_trader", "pay_party", "deposit", "withdraw", "exchange", "general_expense", "reversal"] as const)
             expect(types).toContain(t);
         const handed = await db.execute(sql`select 1 from journal_entries where meta ? 'passes'`);
         expect(handed.rows.length).toBeGreaterThan(3);
+        for (const t of ["receive_from_party", "pay_trader"] as const) expect(types).not.toContain(t);
         const fx = await db.execute(sql`select 1 from journal_entries where type = 'receive_from_trader' and fx_rate is not null`);
         expect(fx.rows.length).toBe(1);
     });

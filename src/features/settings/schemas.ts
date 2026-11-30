@@ -64,6 +64,8 @@ export const chargeTypeSchema = z.object({
     isActive: z.boolean(),
     /** Already on the expenses page when it opens. Left out = unchanged. */
     isDefaultLine: z.boolean().optional(),
+    /** Can be entered while the container is on the way (sea freight). Left out = unchanged. */
+    beforeArrival: z.boolean().optional(),
     /** container size id → typed amount ("" = no default) */
     defaults: z.record(z.string(), z.string()),
 });

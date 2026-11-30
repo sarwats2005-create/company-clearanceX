@@ -9,7 +9,7 @@ import { getBalance } from "@/features/ledger/balances";
 import { getMoneyFormOptions, getReceipt, listJournal } from "@/features/money/queries";
 import * as money from "@/features/money/service";
 import { DomainError } from "@/lib/errors";
-import { closeDb, resetDb } from "../helpers/db";
+import { arrived, closeDb, resetDb } from "../helpers/db";
 
 const D = "2026-11-22";
 let ownerId: string;
@@ -208,7 +208,7 @@ describe("cancelReceipt", () => {
         const msc = (await db.select().from(shippingLines).orderBy(asc(shippingLines.sortOrder)))[0].id;
         const ct = await withTx((tx) =>
             containers.createContainer(tx, { containerNumber: "MSCU4829175", shippingLineId: msc, isShared: false, shares: [{ traderId: ahmed }] }, ownerId),
-        );
+        ).then((c) => arrived(c));
         const customs = (await db.select().from(chargeTypes).where(eq(chargeTypes.name, "كمرك بصرة")))[0].id;
         const res = await withTx((tx) =>
             charges.addCharges(
@@ -239,7 +239,7 @@ describe("journal and receipt", () => {
         const msc = (await db.select().from(shippingLines).orderBy(asc(shippingLines.sortOrder)))[0].id;
         const ct = await withTx((tx) =>
             containers.createContainer(tx, { containerNumber: "MSCU4829175", shippingLineId: msc, isShared: false, shares: [{ traderId: ahmed }] }, ownerId),
-        );
+        ).then((c) => arrived(c));
         const customs = (await db.select().from(chargeTypes).where(eq(chargeTypes.name, "كمرك بصرة")))[0].id;
         await withTx((tx) =>
             charges.addCharges(

@@ -23,6 +23,7 @@ export function parseListParams(sp: ListSearchParams): ContainerFilters {
         from: isIsoDate(one(sp.from)) ? one(sp.from) : undefined,
         to: isIsoDate(one(sp.to)) ? one(sp.to) : undefined,
         lateOnly: one(sp.late) === "1" || undefined,
+        needsCharges: one(sp.nocharges) === "1" || undefined,
         sort: SORTS.includes(sort) ? sort : undefined,
         dir: one(sp.dir) === "asc" ? "asc" : one(sp.dir) === "desc" ? "desc" : undefined,
         page: Number.isFinite(page) && page > 0 ? page : 1,
@@ -40,6 +41,7 @@ export function listQuery(f: ContainerFilters, patch: Partial<ContainerFilters> 
     if (v.from) p.set("from", v.from);
     if (v.to) p.set("to", v.to);
     if (v.lateOnly) p.set("late", "1");
+    if (v.needsCharges) p.set("nocharges", "1");
     if (v.sort) p.set("sort", v.sort);
     if (v.dir) p.set("dir", v.dir);
     if (v.page && v.page > 1) p.set("page", String(v.page));
@@ -47,4 +49,5 @@ export function listQuery(f: ContainerFilters, patch: Partial<ContainerFilters> 
     return s ? `?${s}` : "";
 }
 
-export const activeFilterCount = (f: ContainerFilters) => [f.statuses?.length, f.traderId, f.shippingLineId, f.from || f.to, f.lateOnly].filter(Boolean).length;
+export const activeFilterCount = (f: ContainerFilters) =>
+    [f.statuses?.length, f.traderId, f.shippingLineId, f.from || f.to, f.lateOnly, f.needsCharges].filter(Boolean).length;

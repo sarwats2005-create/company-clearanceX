@@ -60,7 +60,8 @@ describe("home: counts per status (PRD §8.3)", () => {
         await make("TGHU7777777", { archivedAt: new Date() });
 
         const c = await containerCounts(db);
-        expect(c).toMatchObject({ confirmed: 2, onTheWay: 2, arrived: 2, deliveredThisMonth: 1, arrivedLate: 1, onTheWayLate: 1, warningDays: 7 });
+        // تم التسجيل counts every container, cancelled too; the 4 arrived/delivered ones have no expenses yet.
+        expect(c).toMatchObject({ registered: 9, needsCharges: 4, onTheWay: 4, arrived: 2, deliveredThisMonth: 1, arrivedLate: 1, onTheWayLate: 1, warningDays: 7 });
     });
 
     it("lists current containers: not delivered, plus delivered in the last 7 days", async () => {
@@ -102,7 +103,7 @@ describe("globalSearch (PRD §8.2)", () => {
         expect((await globalSearch(db, "4829")).containers.map((c) => c.containerNumber)).toEqual(["MSCU4829175"]);
         expect((await globalSearch(db, "mscu 482-9")).containers.map((c) => c.containerNumber)).toEqual(["MSCU4829175"]);
         const byBl = await globalSearch(db, "medu12");
-        expect(byBl.containers[0]).toMatchObject({ containerNumber: "MSCU4829175", status: "confirmed", traderNames: ["أحمد كاظم"] });
+        expect(byBl.containers[0]).toMatchObject({ containerNumber: "MSCU4829175", status: "on_the_way", traderNames: ["أحمد كاظم"] });
         expect((await globalSearch(db, "7777")).containers).toEqual([]); // cancelled container
     });
 

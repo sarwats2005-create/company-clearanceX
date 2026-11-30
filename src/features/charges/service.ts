@@ -36,6 +36,8 @@ interface ContainerCtx {
     isShared: boolean;
     splitUnit: SplitUnit | null;
     shares: { traderId: string; shareValue: string | null }[];
+    /** Arrived or delivered: every expense is open. Before that only sea freight (owner, 2026-11-30). */
+    hasArrived: boolean;
 }
 
 async function loadContainer(tx: DbOrTx, containerId: string, lock: boolean): Promise<ContainerCtx> {
@@ -48,7 +50,14 @@ async function loadContainer(tx: DbOrTx, containerId: string, lock: boolean): Pr
         .from(containerShares)
         .where(eq(containerShares.containerId, containerId))
         .orderBy(asc(containerShares.sortOrder));
-    return { id: c.id, containerNumber: c.containerNumber, isShared: c.isShared, splitUnit: c.isShared ? c.splitUnit : null, shares };
+    return {
+        id: c.id,
+        containerNumber: c.containerNumber,
+        isShared: c.isShared,
+        splitUnit: c.isShared ? c.splitUnit : null,
+        shares,
+        hasArrived: c.status === "arrived" || c.status === "delivered",
+    };
 }
 
 type Payer =
@@ -68,6 +77,7 @@ async function prepareRow(tx: DbOrTx, ctx: ContainerCtx, row: ChargeRow, i: numb
     const f = (name: string) => `rows.${i}.${name}`;
     const [type] = await tx.select().from(chargeTypes).where(eq(chargeTypes.id, row.chargeTypeId));
     if (!type || !type.isActive) throw new DomainError("نوع المصروف غير موجود أو موقوف", f("chargeTypeId"));
+    if (!ctx.hasArrived && !type.beforeArrival) throw new DomainError(`«${type.name}» يُدخل بعد وصول الحاوية. اختر «موعد الوصول» أولاً`, f("chargeTypeId"));
 
     let payer: Payer;
     if (type.isFee) {

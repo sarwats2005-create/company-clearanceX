@@ -215,6 +215,8 @@ export const chargeTypes = pgTable("charge_types", {
     isFee: boolean("is_fee").notNull().default(false),
     /** A default line: it is already on the expenses page when it opens (the owner marks it there or in Settings). */
     isDefaultLine: boolean("is_default_line").notNull().default(false),
+    /** Can be entered while the container is still on the way (sea freight). Every other expense waits for arrival (owner, 2026-11-30). */
+    beforeArrival: boolean("before_arrival").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: createdAt(),

@@ -27,6 +27,8 @@ interface ChargeType {
     isActive: boolean;
     /** Already on the expenses page when it opens. */
     isDefaultLine: boolean;
+    /** Can be entered while the container is on the way (sea freight). */
+    beforeArrival: boolean;
     defaults: Record<string, string>;
 }
 
@@ -53,7 +55,7 @@ export function ChargeTypesEditor({
         setDraft(
             t
                 ? { ...t, defaults: Object.fromEntries(sizes.map((s) => [s.id, t.defaults[s.id] ? formatMoney(t.defaults[s.id], t.defaultCurrency, { symbol: false }) : ""])) }
-                : { name: "", defaultCurrency: "USD", defaultPartyId: parties[0]?.id ?? null, isFee: false, isActive: true, isDefaultLine: false, defaults: {} },
+                : { name: "", defaultCurrency: "USD", defaultPartyId: parties[0]?.id ?? null, isFee: false, isActive: true, isDefaultLine: false, beforeArrival: false, defaults: {} },
         );
 
     return (
@@ -77,6 +79,11 @@ export function ChargeTypesEditor({
                                 {t.isFee && (
                                     <Badge size="sm" color="success">
                                         أتعاب (ربح)
+                                    </Badge>
+                                )}
+                                {t.beforeArrival && (
+                                    <Badge size="sm" color="blue">
+                                        قبل الوصول
                                     </Badge>
                                 )}
                                 {!t.isActive && (
@@ -155,6 +162,13 @@ export function ChargeTypesEditor({
                             hint="يظهر وحده في صفحة المصاريف بهذه العملة، دون أن تختاره"
                             isSelected={draft.isDefaultLine}
                             onChange={(v) => setDraft({ ...draft, isDefaultLine: v })}
+                        />
+                        <Toggle
+                            size="md"
+                            label="يُدخل قبل وصول الحاوية"
+                            hint="مثل أجور النقل البحري: يظهر عند إضافة الحاوية. باقي المصاريف تُفتح بعد «موعد الوصول»"
+                            isSelected={draft.beforeArrival}
+                            onChange={(v) => setDraft({ ...draft, beforeArrival: v })}
                         />
                         {!draft.isFee && (
                             <SelectField

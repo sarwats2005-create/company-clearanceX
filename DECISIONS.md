@@ -120,3 +120,15 @@ spread over containers oldest first, companies before the owner inside each one 
 balance, so cancellations and credits need no stored allocation). Handing a company its share posts Dr party / Cr trader with
 no cash; only the rest hits the vault. Every money movement needs a reason. The unused enum values `trader_branch` and
 `branch_owner` stay because Postgres can't drop enum values. Migration 0005 wiped the test data after saving a restore point.
+
+## Simpler money page and container stages (2026-11-30)
+
+`receive_party` and `pay_trader` (and `transfer` before them) are `RETIRED_KINDS`: the service still posts them (old receipts,
+tests), but the action refuses them and their pages 404. Deposit/withdraw live only in "أموالي الشخصية". البيان is optional:
+an empty one is written from the action (`autoReason`) and marked `meta.autoNote` so it is never offered as a past reason
+(`topReasons`). Containers are created `on_the_way`; `confirmed` stays in the enum for old history (migration 0006 moved
+existing ones). "تم التسجيل" is a count of all containers, archived too, so it never drops. `charge_types.before_arrival`
+(sea freight) is the only expense allowed before arrival, enforced in `addCharges` and in the sheet's type list;
+`needsChargesSql` (arrived/delivered with no other live charge) drives the reminder card, list tag and filter. Traders got their
+own nav item and card page; الحسابات opens on the companies.
+

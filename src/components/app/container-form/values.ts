@@ -29,6 +29,10 @@ export interface FormValues {
     arrivedOn: string | null;
     deliveredOn: string | null;
     notes: string;
+    /** Optional sea freight while adding (owner, 2026-11-30). Empty amount = none. */
+    seaFreightAmount: string;
+    seaFreightCurrency: "IQD" | "USD";
+    seaFreightPartyId: string | null;
 }
 
 let seq = 0;
@@ -55,6 +59,9 @@ export function emptyValues(defaults: { shippingLineId: string | null; portOfLoa
         arrivedOn: null,
         deliveredOn: null,
         notes: "",
+        seaFreightAmount: "",
+        seaFreightCurrency: "USD",
+        seaFreightPartyId: null,
     };
 }
 
@@ -84,6 +91,7 @@ export function toInput(v: FormValues): ContainerInput {
         arrivedOn: v.arrivedOn,
         deliveredOn: v.deliveredOn,
         notes: v.notes,
+        seaFreight: v.seaFreightAmount.trim() ? { amount: v.seaFreightAmount, currency: v.seaFreightCurrency, partyId: v.seaFreightPartyId } : null,
     };
 }
 
@@ -134,6 +142,9 @@ export function fromContainer(c: {
         arrivedOn: c.arrivedOn,
         deliveredOn: c.deliveredOn,
         notes: c.notes ?? "",
+        seaFreightAmount: "",
+        seaFreightCurrency: "USD",
+        seaFreightPartyId: null,
     };
 }
 

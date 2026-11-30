@@ -6,7 +6,8 @@ import { requireSession } from "@/lib/auth";
 import { z } from "zod";
 import { runAction } from "@/lib/run-action";
 import { getTraderDebts } from "./debts";
-import { type MoneyInput, cancelReceiptSchema } from "./schemas";
+import { DomainError } from "@/lib/errors";
+import { type MoneyInput, RETIRED_KINDS, cancelReceiptSchema } from "./schemas";
 import * as service from "./service";
 
 const done = () => revalidatePath("/", "layout");
@@ -15,6 +16,7 @@ const done = () => revalidatePath("/", "layout");
 export async function postMoneyAction(input: MoneyInput) {
     return runAction(async () => {
         const s = await requireSession();
+        if (RETIRED_KINDS.includes(input.kind)) throw new DomainError("هذه العملية لم تعد مستخدمة");
         const result = await withTx((tx) => service.postMoney(tx, input, s.userId));
         done();
         return result;

@@ -1,7 +1,8 @@
 import "server-only";
-import { and, count, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, ne, sql } from "drizzle-orm";
 import type { DbOrTx } from "@/db";
-import { containerCharges, containerShares, containerStatusHistory, containers } from "@/db/schema";
+import { chargeTypes, containerCharges, containerShares, containerStatusHistory, containers } from "@/db/schema";
+import { addCharges } from "@/features/charges/service";
 import { audit } from "@/features/audit/log";
 import { getSettingsRow } from "@/features/settings/service";
 import { DomainError } from "@/lib/errors";
@@ -70,7 +71,10 @@ async function writeShares(tx: DbOrTx, containerId: string, data: ContainerData,
     );
 }
 
-/** New container at "تم التأكيد" with its shares and the first history row (PRD §5.1, §5.2). */
+/**
+ * New container with its shares (PRD §5.2). Registering puts it straight "في الطريق" (owner, 2026-11-30):
+ * there is no separate confirmed stage. Optional sea freight is posted with it, paid by the chosen company.
+ */
 export async function createContainer(tx: DbOrTx, input: ContainerInput, userId: string): Promise<{ id: string; containerNumber: string }> {
     const data = containerInputSchema.parse(input);
     await assertNumberFree(tx, data.containerNumber);
@@ -80,10 +84,28 @@ export async function createContainer(tx: DbOrTx, input: ContainerInput, userId:
 
     const [row] = await tx
         .insert(containers)
-        .values({ ...containerValues(data), companyPartyId, status: "confirmed", registeredOn })
+        .values({ ...containerValues(data), companyPartyId, status: "on_the_way", registeredOn })
         .returning({ id: containers.id });
     await writeShares(tx, row.id, data);
-    await tx.insert(containerStatusHistory).values({ containerId: row.id, fromStatus: null, toStatus: "confirmed", changedOn: registeredOn, userId });
+    await tx.insert(containerStatusHistory).values({ containerId: row.id, fromStatus: null, toStatus: "on_the_way", changedOn: registeredOn, userId });
+    if (data.seaFreight?.amount.trim()) {
+        const [type] = await tx
+            .select({ id: chargeTypes.id })
+            .from(chargeTypes)
+            .where(and(eq(chargeTypes.isActive, true), eq(chargeTypes.beforeArrival, true)))
+            .orderBy(asc(chargeTypes.sortOrder))
+            .limit(1);
+        if (!type) throw new DomainError("لا يوجد نوع مصروف «أجور النقل البحري». فعّله من الإعدادات ← أنواع المصاريف", "seaFreight.amount");
+        await addCharges(
+            tx,
+            {
+                containerId: row.id,
+                date: registeredOn,
+                rows: [{ chargeTypeId: type.id, amount: data.seaFreight.amount, currency: data.seaFreight.currency, paidByPartyId: data.seaFreight.partyId ?? null }],
+            },
+            userId,
+        );
+    }
     await audit(tx, { table: "containers", recordId: row.id, action: "create", after: { ...data, companyPartyId, registeredOn }, userId });
     return { id: row.id, containerNumber: data.containerNumber };
 }

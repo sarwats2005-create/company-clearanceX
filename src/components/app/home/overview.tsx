@@ -1,7 +1,9 @@
 import type { FC, ReactNode, SVGProps } from "react";
-import { ArrowCircleDown, ArrowCircleUp, BellRinging01, ChevronLeft, CoinsSwap01, Receipt, TrendDown01, TrendUp01, Wallet02 } from "@untitledui/icons";
+import { ArrowCircleDown, ArrowCircleUp, BellRinging01, ChevronLeft, ClipboardCheck, CoinsSwap01, Receipt, TrendDown01, TrendUp01 } from "@untitledui/icons";
 import Link from "next/link";
 import { AmountsLine } from "@/components/app/accounts/balance-band";
+import { BalanceCards } from "@/components/app/accounts/balance-cards";
+import { PARTY_KIND_LABEL } from "@/features/accounts/model";
 import { IconTile, type TileColor } from "@/components/app/icon-tile";
 import { STATUS_META } from "@/components/app/status-dot";
 import { type HeroAmount, VaultHero } from "@/components/app/vault-hero";
@@ -16,12 +18,13 @@ import { cx } from "@/utils/cx";
 const CARD_LINK =
     "surface group relative flex w-full min-w-0 flex-col gap-3 p-4 outline-focus-ring transition-[box-shadow,transform] duration-150 ease-smooth hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.985] md:p-5";
 
-function StatusTile({ status, label, count, active }: { status: ContainerStatus; label: string; count: number; active: boolean }) {
-    const m = STATUS_META[status];
+function StatusTile({ status, label, count, active }: { status: ContainerStatus | "registered"; label: string; count: number; active: boolean }) {
+    const m = status === "registered" ? { icon: ClipboardCheck, tile: "brand" as const } : STATUS_META[status];
     // Tapping a tile filters the list below; tapping the active one again shows everything.
+    // "تم التسجيل" counts every container ever entered, so it opens the full containers list.
     return (
         <Link
-            href={`${homeQuery({ filter: active ? "all" : (status as HomeFilter), page: 1 })}#current`}
+            href={status === "registered" ? "/containers" : `${homeQuery({ filter: active ? "all" : (status as HomeFilter), page: 1 })}#current`}
             aria-current={active ? "true" : undefined}
             className={cx(CARD_LINK, active && "ring-2 ring-brand")}
         >
@@ -54,8 +57,8 @@ function MoneyCard({ href, label, hint, icon, color, children }: { href: string;
 /** Home overview: the main vault first and loud, then the container counts, what's owed, and late alerts. */
 export async function HomeOverview({ filter }: { filter: HomeFilter }) {
     const [c, money] = await Promise.all([getHomeCounts(), getHomeMoney()]);
-    const statuses: { status: ContainerStatus; label: string; count: number }[] = [
-        { status: "confirmed", label: t("status.confirmed"), count: c.confirmed },
+    const statuses: { status: ContainerStatus | "registered"; label: string; count: number }[] = [
+        { status: "registered", label: "تم التسجيل (كل الحاويات)", count: c.registered },
         { status: "on_the_way", label: t("statusShort.on_the_way"), count: c.onTheWay },
         { status: "arrived", label: t("status.arrived"), count: c.arrived },
         { status: "delivered", label: "سُلّمت هذا الشهر", count: c.deliveredThisMonth },
@@ -65,6 +68,11 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
         money.usd && { label: `${money.usd.name} · دولار`, amount: money.usd.balance.USD, currency: "USD" as const },
     ].filter((x) => !!x);
     const alerts = [
+        c.needsCharges > 0 && {
+            key: "no_charges",
+            text: c.needsCharges === 1 ? "حاوية واحدة وصلت بدون مصاريف. أدخل مصاريفها." : `${formatNumber(c.needsCharges)} حاويات وصلت بدون مصاريف. أدخل مصاريفها.`,
+            href: `/containers${listQuery({ needsCharges: true })}`,
+        },
         c.arrivedLate > 0 && {
             key: "arrived",
             text: lateArrivedText(c.arrivedLate, c.warningDays),
@@ -87,7 +95,6 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                 actions={[
                     { href: "/money/new/receive-trader", label: "قبض", icon: ArrowCircleDown, tone: "in" },
                     { href: "/money/new/pay-party", label: "دفع", icon: ArrowCircleUp, tone: "out" },
-                    { href: "/money/new/deposit", label: "إيداع", icon: Wallet02, tone: "in" },
                     { href: "/money/new/exchange", label: "تصريف", icon: CoinsSwap01, tone: "between" },
                     { href: "/money/new/expense", label: "مصروف", icon: Receipt, tone: "out" },
                 ]}
@@ -126,11 +133,31 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                 </ul>
             </section>
 
+            {money.companies.length > 0 && (
+                <section aria-labelledby="companies-title" className="flex flex-col gap-3">
+                    <h2 id="companies-title" className="text-lg font-semibold text-primary">
+                        أرصدة الجهات
+                    </h2>
+                    <BalanceCards
+                        kind="party"
+                        label="أرصدة الجهات"
+                        items={money.companies.map((r) => ({
+                            id: r.id,
+                            href: `/accounts/parties/${r.id}`,
+                            name: r.name,
+                            detail: PARTY_KIND_LABEL[r.kind],
+                            balance: r.balance,
+                            isInactive: !r.isActive,
+                        }))}
+                    />
+                </section>
+            )}
+
             <section aria-label="الديون" className="grid gap-3 md:grid-cols-2">
-                <MoneyCard href="/accounts/traders?debts=1" label="لنا عند التجار" hint="ما يجب أن يدفعه التجار لنا" icon={TrendUp01} color="red">
+                <MoneyCard href="/accounts/traders?debts=1" label="لنا عند كل التجار" hint="ما يجب أن يدفعه التجار لنا" icon={TrendUp01} color="red">
                     <AmountsLine amounts={money.tradersOweUs} tone="text-error-primary" />
                 </MoneyCard>
-                <MoneyCard href="/accounts/parties" label="علينا للجهات" hint="ما يجب أن ندفعه للشركات والشركاء" icon={TrendDown01} color="green">
+                <MoneyCard href="/accounts/parties" label="علينا لكل الجهات" hint="ما يجب أن ندفعه للشركات والشركاء" icon={TrendDown01} color="green">
                     <AmountsLine amounts={money.weOweParties} tone="text-success-primary" />
                 </MoneyCard>
             </section>

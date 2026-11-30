@@ -1,17 +1,16 @@
 import type { FC, ReactNode, SVGProps } from "react";
-import { Building07, Safe, User01, Users01 } from "@untitledui/icons";
+import { Building07, Safe, Users01 } from "@untitledui/icons";
 import { IconTile } from "@/components/app/icon-tile";
 import { LinkTabs } from "@/components/app/link-tabs";
 import type { AccountSegment } from "@/features/accounts/model";
 
 const TABS: { segment: AccountSegment; label: string; icon: FC<SVGProps<SVGSVGElement>> }[] = [
-    { segment: "traders", label: "التجار", icon: User01 },
     { segment: "parties", label: "الجهات", icon: Building07 },
     { segment: "vaults", label: "القاصات", icon: Safe },
 ];
 
-/** "الحسابات" title with the التجار | الجهات | القاصات tabs (PRD §8.8). The active tab carries the navy rule. */
-export function AccountsHeader({ current, description, actions }: { current: AccountSegment; description: ReactNode; actions?: ReactNode }) {
+/** "الحسابات" title with the الجهات | القاصات tabs (traders have their own page) (PRD §8.8). The active tab carries the navy rule. */
+export function AccountsHeader({ current, description, actions }: { current: Exclude<AccountSegment, "traders">; description: ReactNode; actions?: ReactNode }) {
     return (
         <header className="flex flex-col gap-5">
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">

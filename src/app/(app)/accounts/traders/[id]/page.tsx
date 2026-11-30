@@ -53,7 +53,7 @@ export default async function TraderAccountPage({ params, searchParams }: { para
             <PageHeader
                 icon={User01}
                 iconColor="blue"
-                eyebrow={<ParentLink href="/accounts/traders">حسابات التجار</ParentLink>}
+                eyebrow={<ParentLink href="/accounts/traders">التجار</ParentLink>}
                 title={trader.name}
                 description={
                     <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">

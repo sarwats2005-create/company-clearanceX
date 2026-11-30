@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ClockRewind, Edit05, InfoCircle, Receipt, Route, Users01 } from "@untitledui/icons";
+import { ArrowLeft, ArrowRight, BellRinging01, ClockRewind, Edit05, InfoCircle, Receipt, Route, Users01 } from "@untitledui/icons";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -60,10 +60,9 @@ function shareText(c: ContainerDetail, total?: Record<"IQD" | "USD", string>) {
         .join("\n");
 }
 
-export default async function ContainerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
+export default async function ContainerPage({ params }: { params: Promise<{ id: string }> }) {
     await requireSession();
     const { id } = await params;
-    const justAdded = (await searchParams).new === "1";
     if (!isUuid(id)) notFound();
     const c = await getContainer(db, id);
     if (!c) notFound();
@@ -79,7 +78,7 @@ export default async function ContainerPage({ params, searchParams }: { params: 
     const meta = [c.shares.map((s) => s.traderName).join("، "), goods.join("، "), c.sizeLabel, c.shippingLineName, c.portName].filter(Boolean) as string[];
 
     return (
-        <ChargesSheetProvider data={sheetData} today={today} startInFlow={justAdded && c.activeCharges === 0}>
+        <ChargesSheetProvider data={sheetData} today={today}>
             <div className="flex flex-col gap-6 max-lg:pb-20">
                 <a href="/containers" className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md text-sm text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2">
                     <ArrowRight className="size-4" aria-hidden="true" />
@@ -135,13 +134,13 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                     )}
                 </header>
 
-                {c.activeCharges === 0 && !archived && (
-                    <div className="flex flex-col gap-4 rounded-[1.25rem] bg-brand-primary_alt p-5 ring-1 ring-brand-200 ring-inset lg:flex-row lg:items-center lg:justify-between">
+                {c.needsCharges && !archived && (
+                    <div className="flex flex-col gap-4 rounded-[1.25rem] bg-warning-primary p-5 ring-1 ring-utility-orange-200 ring-inset lg:flex-row lg:items-center lg:justify-between">
                         <div className="flex items-center gap-4">
-                            <IconTile icon={Receipt} color="pink" size="lg" />
+                            <IconTile icon={BellRinging01} color="orange" size="lg" />
                             <div className="flex flex-col gap-1">
-                                <p className="text-md font-semibold text-brand-secondary">{t("form.nextStep")}</p>
-                                <p className="text-md text-secondary">سجّل ما دُفع على هذه الحاوية (الكمرك، الغرامات، النقل، والأتعاب) ليظهر على حساب التاجر.</p>
+                                <p className="text-md font-semibold text-warning-primary">وصلت الحاوية بدون مصاريف</p>
+                                <p className="text-md text-secondary">سجّل ما دُفع عليها (الكمرك، الغرامات، النقل، والأتعاب) ليظهر على حساب التاجر.</p>
                             </div>
                         </div>
                         <AddChargesButton size="lg" className="shrink-0 max-lg:hidden" />
@@ -150,7 +149,7 @@ export default async function ContainerPage({ params, searchParams }: { params: 
 
                 <section aria-labelledby="steps-title" className="surface flex flex-col gap-5 p-5 md:p-6">
                     <CardTitle id="steps-title" icon={Route} color="orange" title="مراحل الحاوية" hint="اضغط على المرحلة التالية عندما تحصل" />
-                    <StatusSteps containerId={c.id} status={c.status} reachedOn={reachedDates(c)} today={today} isArchived={archived} />
+                    <StatusSteps containerId={c.id} status={c.status} reachedOn={reachedDates(c)} today={today} registeredOn={c.registeredOn} isArchived={archived} />
                 </section>
 
                 {c.isShared && (
@@ -165,12 +164,12 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                 )}
                 <ResplitAlert containerId={c.id} items={resplit} />
 
-                <ChargesSection charges={charges} money={money} isShared={c.isShared} canEdit={!archived} />
+                <ChargesSection charges={charges} money={money} isShared={c.isShared} canEdit={!archived} hasArrived={c.hasArrived} />
 
                 <ContainerInfo c={c} />
                 <ContainerHistory c={c} charges={charges} />
 
-                {!archived && (
+                {!archived && c.hasArrived && (
                     <div className="no-print fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5rem)] z-20 lg:hidden">
                         <AddChargesButton size="lg" className="w-full shadow-hero" />
                     </div>

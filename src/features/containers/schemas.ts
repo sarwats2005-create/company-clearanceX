@@ -4,7 +4,7 @@ import { z } from "zod";
 import { optionalDecimal, optionalText } from "@/features/settings/schemas";
 import { normalizeContainerNumber } from "@/lib/container-number";
 import { t } from "@/lib/i18n";
-import { normalizeDigits } from "@/lib/money";
+import { normalizeDigits, parseAmount } from "@/lib/money";
 import { isIsoDate } from "./status";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -85,8 +85,20 @@ export const containerInputSchema = z
         arrivedOn: optionalDate,
         deliveredOn: optionalDate,
         notes: optionalText(2000),
+        /**
+         * Optional sea freight while adding (owner, 2026-11-30): the only expense allowed before arrival.
+         * Empty amount = none. Ignored when editing.
+         */
+        seaFreight: z
+            .object({ amount: z.string().default(""), currency: z.enum(["IQD", "USD"]).default("USD"), partyId: z.string().nullish() })
+            .nullish(),
     })
     .superRefine((v, ctx) => {
+        if (v.seaFreight?.amount.trim()) {
+            const a = parseAmount(v.seaFreight.amount, v.seaFreight.currency);
+            if (a === null || Number(a) <= 0) ctx.addIssue({ code: "custom", path: ["seaFreight", "amount"], message: "اكتب المبلغ" });
+            if (!v.seaFreight.partyId || !UUID.test(v.seaFreight.partyId)) ctx.addIssue({ code: "custom", path: ["seaFreight", "partyId"], message: "اختر الشركة" });
+        }
         if (v.shares.length === 0) {
             ctx.addIssue({ code: "custom", path: ["shares", 0, "traderId"], message: "اختر التاجر" });
             return;
@@ -122,7 +134,7 @@ export type ContainerInput = z.input<typeof containerInputSchema>;
 export type ContainerData = z.output<typeof containerInputSchema>;
 
 export const statusChangeSchema = z.object({
-    to: z.enum(["confirmed", "on_the_way", "arrived", "delivered"], { error: "اختر المرحلة" }),
+    to: z.enum(["on_the_way", "arrived", "delivered"], { error: "اختر المرحلة" }),
     date: z.string({ error: "اختر التاريخ" }),
     note: optionalText(500),
 });

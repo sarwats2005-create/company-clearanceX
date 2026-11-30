@@ -48,6 +48,8 @@ describe("planStatusChange", () => {
     });
 
     it("lists the statuses in order", () => {
-        expect(STATUS_ORDER).toEqual(["confirmed", "on_the_way", "arrived", "delivered"]);
+        expect(STATUS_ORDER).toEqual(["on_the_way", "arrived", "delivered"]);
+        // Old "confirmed" containers can still move on, but nothing moves back to it.
+        expect(() => planStatusChange(at("arrived", "2026-11-14"), "confirmed", "2026-11-15", "سبب")).toThrow("اختر المرحلة");
     });
 });

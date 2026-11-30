@@ -2,9 +2,15 @@
 import type { ContainerStatus } from "@/db/schema";
 import { DomainError } from "@/lib/errors";
 
-export const STATUS_ORDER: readonly ContainerStatus[] = ["confirmed", "on_the_way", "arrived", "delivered"];
+/**
+ * The stages a container moves through (owner, 2026-11-30): registering puts it "في الطريق" at once, then the
+ * owner picks the arrival date ("موعد الوصول"), then delivery. "تم التسجيل" is a count of every container, not a
+ * stage, so "confirmed" is only kept for old history rows.
+ */
+export const STATUS_ORDER: readonly ContainerStatus[] = ["on_the_way", "arrived", "delivered"];
 
-export const statusIndex = (s: ContainerStatus) => STATUS_ORDER.indexOf(s);
+const ALL: readonly ContainerStatus[] = ["confirmed", ...STATUS_ORDER];
+export const statusIndex = (s: ContainerStatus) => ALL.indexOf(s);
 
 export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -30,7 +36,7 @@ export function planStatusChange(
 ): StatusPlan {
     const from = statusIndex(current.status);
     const target = statusIndex(to);
-    if (target < 0) throw new DomainError("اختر المرحلة", "to");
+    if (!STATUS_ORDER.includes(to)) throw new DomainError("اختر المرحلة", "to");
     if (target === from) throw new DomainError("الحاوية في هذه المرحلة مسبقاً", "to");
     if (!isIsoDate(date)) throw new DomainError("اختر التاريخ", "date");
 
@@ -43,7 +49,7 @@ export function planStatusChange(
     }
 
     const steps: StatusPlan["steps"] = [];
-    for (let i = from; i < target; i++) steps.push({ from: STATUS_ORDER[i], to: STATUS_ORDER[i + 1] });
+    for (let i = from; i < target; i++) steps.push({ from: ALL[i], to: ALL[i + 1] });
     const dates: StatusPlan["dates"] = {};
     if (from < statusIndex("arrived") && target >= statusIndex("arrived")) dates.arrivedOn = date;
     if (target === statusIndex("delivered")) dates.deliveredOn = date;

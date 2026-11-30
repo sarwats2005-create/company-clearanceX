@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle } from "@untitledui/icons";
+import { AlertTriangle, Check } from "@untitledui/icons";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AppDialog } from "@/components/app/app-dialog";
@@ -44,6 +44,7 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { balanceWords } from "./money-kinds";
 import { PaymentCoverage } from "./payment-coverage";
+import { cx } from "@/utils/cx";
 
 const CURRENCY_OPTIONS: { value: Currency; label: string }[] = [
     { value: "IQD", label: "دينار" },
@@ -70,7 +71,20 @@ const CURRENCY_NAME: Record<Currency, string> = { IQD: "بالدينار", USD: 
 const numInput = "num [direction:ltr] text-end";
 
 /** One form for the nine money actions (PRD §8.7). Fields appear only when that action needs them. */
-export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; options: MoneyFormOptions; today: string; prefill: Prefill }) {
+export function MoneyForm({
+    kind,
+    options,
+    reasons = [],
+    today,
+    prefill,
+}: {
+    kind: MoneyKind;
+    options: MoneyFormOptions;
+    /** Reasons the owner wrote most for this action, offered as one-tap chips. */
+    reasons?: string[];
+    today: string;
+    prefill: Prefill;
+}) {
     const router = useRouter();
     const [opts, setOpts] = useState(options);
     const [f, setF] = useState<MoneyFormState>(() => emptyForm(kind, options, today, prefill));
@@ -462,17 +476,42 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
                             hint={errors.date}
                         />
                     </div>
-                    <div data-invalid={errors.note ? "" : undefined}>
+                    <div data-invalid={errors.note ? "" : undefined} className="flex flex-col gap-3">
                         <Input
-                            label="البيان (سبب الحركة)"
-                            isRequired
+                            label={optionalLabel("البيان (سبب الحركة)")}
                             size="lg"
                             value={noteText(kind, f, extra)}
                             onChange={(v) => set({ note: v, noteTouched: true }, ["note"])}
                             placeholder="مثلاً: إيجار المكتب لشهر 11"
                             isInvalid={!!errors.note}
-                            hint={errors.note ?? "مطلوب. يظهر على الوصل"}
+                            hint={errors.note ?? "اختياري. إذا تركته فارغاً يكتبه التطبيق تلقائياً، ويظهر على الوصل"}
                         />
+                        {reasons.length > 0 && (
+                            <div className="flex flex-col gap-2">
+                                <span className="text-sm font-medium text-secondary">بيانات سابقة، اضغط لاختيار واحد:</span>
+                                <ul className="flex flex-wrap gap-2">
+                                    {reasons.map((r) => {
+                                        const on = noteText(kind, f, extra).trim() === r;
+                                        return (
+                                            <li key={r}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => set({ note: on ? "" : r, noteTouched: true }, ["note"])}
+                                                    aria-pressed={on}
+                                                    className={cx(
+                                                        "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full px-4 py-2 text-start text-md font-medium ring-1 outline-focus-ring transition duration-100 ease-linear ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97]",
+                                                        on ? "bg-brand-solid text-white ring-transparent" : "bg-primary text-secondary ring-primary hover:bg-primary_hover",
+                                                    )}
+                                                >
+                                                    {on && <Check className="size-4 shrink-0" aria-hidden="true" />}
+                                                    <span className="line-clamp-2">{r}</span>
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -516,7 +555,9 @@ export function MoneyForm({ kind, options, today, prefill }: { kind: MoneyKind; 
                             <dt className="text-tertiary">الوصل</dt>
                             <dd className="text-primary">{RECEIPT_WORD[kind]}</dd>
                             <dt className="text-tertiary">البيان</dt>
-                            <dd className="text-primary">{noteText(kind, f, extra).trim()}</dd>
+                            <dd className={noteText(kind, f, extra).trim() ? "text-primary" : "text-tertiary"}>
+                                {noteText(kind, f, extra).trim() || "يكتبه التطبيق تلقائياً"}
+                            </dd>
                             {kind === "receive_trader" &&
                                 f.passOn &&
                                 passesFor(f, extra)

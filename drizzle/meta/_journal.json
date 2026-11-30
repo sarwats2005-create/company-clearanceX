@@ -43,6 +43,13 @@
       "when": 1795899224212,
       "tag": "0005_remove_branch_wipe_test_data",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796038872846,
+      "tag": "0006_container_stages",
+      "breakpoints": true
     }
   ]
 }
