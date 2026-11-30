@@ -11,19 +11,7 @@ export interface TraderCounts {
     settled: number;
 }
 
-function Side({
-    icon: Icon,
-    label,
-    amounts,
-    count,
-    countWord,
-}: {
-    icon: FC<SVGProps<SVGSVGElement>>;
-    label: string;
-    amounts: Record<Currency, string>;
-    count: number;
-    countWord: string;
-}) {
+function Side({ icon: Icon, label, amounts, sub }: SummarySide) {
     const parts = (["USD", "IQD"] as Currency[]).filter((c) => Number(amounts[c]) !== 0);
     return (
         <div className="flex min-w-0 flex-col gap-3">
@@ -44,7 +32,7 @@ function Side({
             ) : (
                 <span className="text-display-xs font-bold text-white/70">لا شيء</span>
             )}
-            <span className="text-sm text-white/75">{count ? `${tradersText(count)} ${countWord}` : "لا أحد الآن"}</span>
+            <span className="text-sm text-white/75">{sub}</span>
         </div>
     );
 }
@@ -55,39 +43,94 @@ function Side({
  * settled, the way khata (shop ledger) apps put "you'll get / you'll give" and the debt spread on top.
  */
 export function TradersSummary({ owed, held, counts }: { owed: Record<Currency, string>; held: Record<Currency, string>; counts: TraderCounts }) {
-    const seg = [
-        { n: counts.owes, label: "عليهم دين", dot: "bg-utility-red-400" },
-        { n: counts.credit, label: "لهم رصيد", dot: "bg-utility-green-400" },
-        { n: counts.settled, label: "مسددون", dot: "bg-white/60" },
-    ];
     return (
-        <section aria-label="ملخص حسابات التجار" className="relative overflow-hidden rounded-[1.75rem] bg-hero p-5 text-white shadow-hero md:p-7">
+        <SummaryHero
+            label="ملخص حسابات التجار"
+            title="حسابات التجار"
+            count={tradersText(counts.all)}
+            sides={[
+                {
+                    icon: ArrowCircleDownLeft,
+                    label: "لنا عند التجار",
+                    amounts: owed,
+                    sub: counts.owes ? `${tradersText(counts.owes)} عليهم دين` : "لا أحد الآن",
+                },
+                {
+                    icon: ArrowCircleUpRight,
+                    label: "للتجار عندنا",
+                    amounts: held,
+                    sub: counts.credit ? `${tradersText(counts.credit)} لهم رصيد عندنا` : "لا أحد الآن",
+                },
+            ]}
+            bar={[
+                { value: counts.owes, label: "عليهم دين", text: formatNumber(counts.owes), dot: "bg-utility-red-400" },
+                { value: counts.credit, label: "لهم رصيد", text: formatNumber(counts.credit), dot: "bg-utility-green-400" },
+                { value: counts.settled, label: "مسددون", text: formatNumber(counts.settled), dot: "bg-white/60" },
+            ]}
+        />
+    );
+}
+
+export interface SummarySide {
+    icon: FC<SVGProps<SVGSVGElement>>;
+    label: string;
+    amounts: Record<Currency, string>;
+    sub: string;
+}
+export interface SummarySegment {
+    value: number;
+    label: string;
+    /** What the legend shows next to the label (a count, a percentage). */
+    text: string;
+    dot: string;
+}
+
+/**
+ * A loud summary card for an accounts list (traders, companies): two sides with big white figures, and one segmented bar
+ * with a legend. Shared so every list page opens the same way (owner, 2026-11-30).
+ */
+export function SummaryHero({
+    label,
+    title,
+    count,
+    sides,
+    bar,
+}: {
+    label: string;
+    title: string;
+    count?: string;
+    sides: [SummarySide, SummarySide];
+    bar: SummarySegment[];
+}) {
+    const total = bar.reduce((s, x) => s + x.value, 0);
+    return (
+        <section aria-label={label} className="relative overflow-hidden rounded-[1.75rem] bg-hero p-5 text-white shadow-hero md:p-7">
             <span aria-hidden="true" className="pointer-events-none absolute -end-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl" />
             <div className="relative flex flex-col gap-6">
                 <div className="flex items-baseline justify-between gap-3">
-                    <h2 className="text-lg font-semibold text-white">حسابات التجار</h2>
-                    <span className="text-md text-white/80">{tradersText(counts.all)}</span>
+                    <h2 className="text-lg font-semibold text-white">{title}</h2>
+                    {count && <span className="text-md text-white/80">{count}</span>}
                 </div>
                 <div className="grid gap-5 md:grid-cols-2 md:gap-0">
                     <div className="md:pe-6">
-                        <Side icon={ArrowCircleDownLeft} label="لنا عند التجار" amounts={owed} count={counts.owes} countWord="عليهم دين" />
+                        <Side {...sides[0]} />
                     </div>
                     <div className="border-t border-white/20 pt-5 md:border-s md:border-t-0 md:ps-6 md:pt-0">
-                        <Side icon={ArrowCircleUpRight} label="للتجار عندنا" amounts={held} count={counts.credit} countWord="لهم رصيد عندنا" />
+                        <Side {...sides[1]} />
                     </div>
                 </div>
-                {counts.all > 0 && (
+                {total > 0 && (
                     <div className="flex flex-col gap-2.5">
                         <div className="flex h-2.5 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
-                            {seg.map((s) =>
-                                s.n ? <span key={s.label} className={cx("h-full", s.dot)} style={{ width: `${(s.n / counts.all) * 100}%` }} /> : null,
+                            {bar.map((s) =>
+                                s.value ? <span key={s.label} className={cx("h-full", s.dot)} style={{ width: `${(s.value / total) * 100}%` }} /> : null,
                             )}
                         </div>
                         <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-white/85">
-                            {seg.map((s) => (
+                            {bar.map((s) => (
                                 <li key={s.label} className="inline-flex items-center gap-1.5">
                                     <span aria-hidden="true" className={cx("size-2.5 rounded-full", s.dot)} />
-                                    {s.label} <bdi className="num font-semibold text-white">{formatNumber(s.n)}</bdi>
+                                    {s.label} <bdi className="num font-semibold text-white">{s.text}</bdi>
                                 </li>
                             ))}
                         </ul>

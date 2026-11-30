@@ -116,3 +116,14 @@ UI/UX designs [Dribbble, Mobbin, Pinterest] … the two areas … look so boring
 ("you'll get / you'll give", debt spread, filters with counts) and Wise's currency cards: a gradient summary card with both
 totals and a bar of how many owe / have credit / are settled; status chips with counts; trader cards with a coloured first
 letter, status and containers pills, each currency in a tinted box, and the last payment date.
+
+## 2026-11-30: المالية, الحسابات and the home dashboard redesigned the same way
+
+Owner: "do what redesign work you did with customer page with financial page and «الحسابات» page the main dashboard … go
+through UI/UX design sources, analyze, study, take inspirations, learn from them then redesign". Also: "save it to your
+memory: going for resources finding similar UI designs and trying to create something similar and working with our design
+system", and "the two adding buttons sitting above each other … confusing" → only "+ جديد" is blue. Built (sources in
+`app-reviews.md` §7b): المالية = vaults as cards on a gradient with this month's in/out, an action hub, an activity feed by day;
+الحسابات = summary card with each company's share of what we owe, cards with open containers and our last payment; home =
+"يحتاج انتباهك" cards, "رحلة الحاويات" pipeline, one "ما لنا وما علينا" card with every company in a list.
+

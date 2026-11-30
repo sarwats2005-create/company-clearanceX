@@ -26,6 +26,10 @@ export interface PartyAccountRow {
     kind: PartyKind;
     phone: string | null;
     isActive: boolean;
+    /** Last time we paid them (null = never). */
+    lastPaidOn: string | null;
+    /** Containers still being worked on that carry an expense they paid. */
+    activeContainers: number;
     balance: Balances;
 }
 
@@ -49,6 +53,13 @@ const activeContainersSql = sql<number>`(
 const lastPaidSql = sql<string | null>`(
     select max(e.entry_date)::text from journal_entries e
      where e.type = 'receive_from_trader' and e.cancelled_at is null and e.meta ->> 'traderId' = "traders"."id"::text)`;
+
+const partyLastPaidSql = sql<string | null>`(
+    select max(e.entry_date)::text from journal_entries e
+     where e.type = 'pay_party' and e.cancelled_at is null and e.meta ->> 'partyId' = "parties"."id"::text)`;
+const partyContainersSql = sql<number>`(
+    select count(distinct c.id)::int from container_charges ch join containers c on c.id = ch.container_id
+     where ch.paid_by_party_id = "parties"."id" and ch.cancelled_at is null and c.archived_at is null and c.status <> 'delivered')`;
 
 const hasMoney = (b: Balances) => (["IQD", "USD"] as Currency[]).some((c) => balanceSide(b[c], c) !== "settled");
 
@@ -89,7 +100,15 @@ export async function listTraderAccounts(db: DbOrTx, f: { q?: string; debtsOnly?
 /** Parties except our own company, what we owe most first (US-18). Stopped parties show only while they hold a balance. */
 export async function listPartyAccounts(db: DbOrTx): Promise<PartyAccountRow[]> {
     const rows = await db
-        .select({ id: parties.id, name: parties.name, kind: parties.kind, phone: parties.phone, isActive: parties.isActive })
+        .select({
+            id: parties.id,
+            name: parties.name,
+            kind: parties.kind,
+            phone: parties.phone,
+            isActive: parties.isActive,
+            lastPaidOn: partyLastPaidSql,
+            activeContainers: partyContainersSql,
+        })
         .from(parties)
         .where(ne(parties.kind, "self"));
     const [balances, rate] = await Promise.all([
@@ -100,7 +119,9 @@ export async function listPartyAccounts(db: DbOrTx): Promise<PartyAccountRow[]> 
         ),
         rateOf(db),
     ]);
-    const out = rows.map((r) => ({ ...r, balance: balances.get(r.id)! })).filter((r) => r.isActive || hasMoney(r.balance));
+    const out = rows
+        .map((r) => ({ ...r, activeContainers: Number(r.activeContainers), balance: balances.get(r.id)! }))
+        .filter((r) => r.isActive || hasMoney(r.balance));
     const w = new Map(out.map((r) => [r.id, debtWeight(r.balance, rate)]));
     return out.sort((a, b) => w.get(a.id)! - w.get(b.id)! || a.name.localeCompare(b.name, "ar"));
 }

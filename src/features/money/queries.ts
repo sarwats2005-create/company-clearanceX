@@ -278,6 +278,30 @@ export async function topReasons(db: DbOrTx, kind: MoneyKind, limit = 6): Promis
     return rows.map((r) => r.note);
 }
 
+/**
+ * Cash that came into and went out of the owner's vaults since the first of this month, per currency. Moves between the
+ * vaults (exchange, transfer), cancelled receipts and their cancellations are left out, so it reads like a bank's
+ * "this month: in / out".
+ */
+export async function getMonthFlow(db: DbOrTx, today: string): Promise<{ in: Record<Currency, string>; out: Record<Currency, string> }> {
+    const from = `${today.slice(0, 7)}-01`;
+    const rows = await db.execute<{ currency: Currency; inflow: string; outflow: string }>(sql`
+        select l.currency, coalesce(sum(l.debit), 0)::text as inflow, coalesce(sum(l.credit), 0)::text as outflow
+          from journal_lines l
+          join accounts a on a.id = l.account_id and a.kind = 'vault'
+          join vaults v on v.id = a.ref_id and v.kind in ('main', 'usd')
+          join journal_entries e on e.id = l.entry_id
+         where e.entry_date >= ${from}::date and e.cancelled_at is null
+           and e.type not in ('exchange', 'transfer', 'reversal')
+         group by l.currency`);
+    const out = { in: { IQD: "0", USD: "0" }, out: { IQD: "0", USD: "0" } };
+    for (const r of rows.rows) {
+        out.in[r.currency] = r.inflow;
+        out.out[r.currency] = r.outflow;
+    }
+    return out;
+}
+
 /** Vault balances for the money landing page (main vault first, as created). */
 export async function listVaultBalances(db: DbOrTx) {
     const vs = await db

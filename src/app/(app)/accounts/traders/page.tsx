@@ -1,6 +1,6 @@
 import { User01 } from "@untitledui/icons";
 import type { Metadata } from "next";
-import { BalanceCards, sideOf } from "@/components/app/accounts/balance-cards";
+import { BalanceCards, lastPaidText, sideOf } from "@/components/app/accounts/balance-cards";
 import { NewTraderButton } from "@/components/app/accounts/new-trader-button";
 import { type TraderShow, TradersFilters } from "@/components/app/accounts/traders-filters";
 import { type TraderCounts, TradersSummary } from "@/components/app/accounts/traders-summary";
@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { type TraderAccountRow, listTraderAccounts } from "@/features/accounts/queries";
 import { getKindTotals } from "@/features/ledger/balances";
 import { requireSession } from "@/lib/auth";
-import { daysBetween, daysText, formatDate, todayISO, tradersText } from "@/lib/format";
+import { todayISO, tradersText } from "@/lib/format";
 
 export const metadata: Metadata = { title: "التجار" };
 
@@ -26,18 +26,6 @@ function countsOf(rows: TraderAccountRow[]): TraderCounts {
         else c.settled++;
     }
     return c;
-}
-
-function lastPaid(on: string | null, today: string) {
-    if (!on) return "لم يدفع أي دفعة بعد";
-    const d = daysBetween(on, today);
-    return (
-        <>
-            آخر دفعة <bdi className="num">{formatDate(on)}</bdi>
-            <span aria-hidden="true">·</span>
-            {d <= 0 ? "اليوم" : `قبل ${daysText(d)}`}
-        </>
-    );
 }
 
 /**
@@ -83,7 +71,7 @@ export default async function TradersAccountsPage({ searchParams }: { searchPara
                                 detail: r.city ?? undefined,
                                 activeContainers: r.activeContainers,
                                 balance: r.balance,
-                                footer: lastPaid(r.lastPaidOn, today),
+                                footer: lastPaidText(r.lastPaidOn, today),
                             }))}
                         />
                         <p className="text-sm text-tertiary">{tradersText(rows.length)}</p>

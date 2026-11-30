@@ -3,7 +3,7 @@ import { Building07, CheckCircle, ChevronLeft, Clock, Container } from "@untitle
 import Link from "next/link";
 import { IconTile } from "@/components/app/icon-tile";
 import type { Currency } from "@/db/schema";
-import { balanceSide, formatMoney } from "@/lib/format";
+import { balanceSide, daysBetween, daysText, formatDate, formatMoney } from "@/lib/format";
 import { cx } from "@/utils/cx";
 
 type Side = ReturnType<typeof balanceSide>;
@@ -146,6 +146,19 @@ export function BalanceCard({ item, kind }: { item: BalanceCardItem; kind: "trad
                 </span>
             )}
         </Link>
+    );
+}
+
+/** "آخر دفعة 07/11/2026 · قبل 23 يوماً" for a card's footer. */
+export function lastPaidText(on: string | null, today: string, what = "آخر دفعة") {
+    if (!on) return what === "آخر دفعة" ? "لم يدفع أي دفعة بعد" : "لم ندفع لهم بعد";
+    const d = daysBetween(on, today);
+    return (
+        <>
+            {what} <bdi className="num">{formatDate(on)}</bdi>
+            <span aria-hidden="true">·</span>
+            {d <= 0 ? "اليوم" : `قبل ${daysText(d)}`}
+        </>
     );
 }
 

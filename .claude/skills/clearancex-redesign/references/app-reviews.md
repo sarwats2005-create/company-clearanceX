@@ -58,6 +58,29 @@ read them as patterns, not measurements. Each section ends with **→ For Cleara
 
 Turn these into a check on every change: *Did the main job get fewer taps? Did anything the owner knows move? Is every number shown before it is saved? Is there always a clear next step?*
 
+## 7b. Design references studied for the 2026-11-30 redesigns (Mobbin, Dribbble)
+
+Looked at real screens (Mobbin images) and shot descriptions (Dribbble pages often return only a page shell):
+- **Revolut account summary**: balance card with pill actions ("Add money", "Transfer") and the latest transactions inside
+  the same card, plus a row of coloured **To Do** cards. → home "يحتاج انتباهك" cards with a big number each.
+- **Revolut Hub**: every action as a big colourful tile with a label, grouped in one place. → المالية "معاملة جديدة" hub
+  (4 tiles in one card with an in/out/between tag) instead of one half-empty card per action.
+- **Wise account home**: each currency in its own white card, then "All activity" grouped by date with round icons and the
+  amount at the end. → المالية: the two vaults as white cards on the gradient; "آخر المعاملات" as a feed grouped by اليوم /
+  أمس / date with + / − amounts.
+- **Khata apps (Khatabook, TALIKHATA)**: "you'll get / you'll give" summary and debt spread on top, filters with counts,
+  a coloured initial per customer. → التجار and الجهات summary cards; the companies bar shows each one's share of what we owe.
+- **Logistics dashboards (Dribbble)**: shipments as a pipeline of stages. → home "رحلة الحاويات" with arrows between stages.
+- Bank apps generally: "this month in / out". → المالية "دخل هذا الشهر / خرج هذا الشهر".
+
+Mobbin: [Revolut account summary](https://mobbin.com/explore/screens/bc307b66-4fae-4b0f-a3c1-282766d70ea3),
+[Revolut hub](https://mobbin.com/explore/screens/c9e3324d-70cf-453a-8766-36595eba5cba),
+[Wise account home](https://mobbin.com/explore/screens/b56addbb-a616-490b-8dda-41ff42b8c310),
+[PayPal payments home](https://mobbin.com/explore/screens/869cce7a-bbc0-4381-a74d-7dbf63685c94).
+Dribbble: [TALIKHATA](https://dribbble.com/shots/15527883-TALIKHATA),
+[Logistics dashboard](https://dribbble.com/shots/26538061-Logistics-Dashboard-Analytics-UI),
+[Finance dashboard day/night](https://dribbble.com/shots/26132968-Finance-Dashboard-UI-Adaptive-Day-Morning-Night-Modes).
+
 ## 8. Sources
 - Revolut: [Trustpilot](https://www.trustpilot.com/review/www.revolut.com), [Capterra](https://www.capterra.com/p/246352/Revolut-for-Business/reviews/), [Good Money Guide](https://goodmoneyguide.com/review/revolut/), [checkthat.ai summary](https://checkthat.ai/brands/revolut/reviews)
 - Wise: [App Store reviews](https://apps.apple.com/us/app/wise-global-money-transfer/id612261027?see-all=reviews), [Trustpilot](https://nz.trustpilot.com/review/wise.com), [Capterra](https://www.capterra.com/p/234269/Wise/reviews/), [GetApp](https://www.getapp.com/finance-accounting-software/a/wise-1/)
