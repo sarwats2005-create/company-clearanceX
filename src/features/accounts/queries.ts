@@ -15,6 +15,8 @@ export interface TraderAccountRow {
     phone: string | null;
     city: string | null;
     activeContainers: number;
+    /** Date of his last payment that wasn't cancelled (null = never paid). */
+    lastPaidOn: string | null;
     balance: Balances;
 }
 
@@ -44,6 +46,10 @@ const activeContainersSql = sql<number>`(
       join containers c on c.id = s.container_id
      where s.trader_id = "traders"."id" and c.archived_at is null and c.status <> 'delivered')`;
 
+const lastPaidSql = sql<string | null>`(
+    select max(e.entry_date)::text from journal_entries e
+     where e.type = 'receive_from_trader' and e.cancelled_at is null and e.meta ->> 'traderId' = "traders"."id"::text)`;
+
 const hasMoney = (b: Balances) => (["IQD", "USD"] as Currency[]).some((c) => balanceSide(b[c], c) !== "settled");
 
 async function rateOf(db: DbOrTx) {
@@ -55,7 +61,7 @@ export async function listTraderAccounts(db: DbOrTx, f: { q?: string; debtsOnly?
     const like = likePattern(f.q);
     const phone = compactPattern(f.q);
     const rows = await db
-        .select({ id: traders.id, name: traders.name, phone: traders.phone, city: traders.city, activeContainers: activeContainersSql })
+        .select({ id: traders.id, name: traders.name, phone: traders.phone, city: traders.city, activeContainers: activeContainersSql, lastPaidOn: lastPaidSql })
         .from(traders)
         .where(
             and(

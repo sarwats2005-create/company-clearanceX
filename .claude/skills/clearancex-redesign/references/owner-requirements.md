@@ -107,3 +107,12 @@ His answers: overpayment stays as credit and a company's refund is a deposit wit
 picks (China, Dubai, Taiwan, Turkey… managed in Settings → الجهات); all three reminders (ask right away, orange home card,
 "بدون مصاريف" tag); a big card per company on الحسابات and home; traders get their own page with a big card each.
 
+
+## 2026-11-30: Traders page redesign
+
+Owner (screenshot of التجار, the two total boxes and the trader cards marked): "REDESIGN THIS WHOLE PAGE … study the similar
+UI/UX designs [Dribbble, Mobbin, Pinterest] … the two areas … look so boring and unprofessional". Also: "إضافة سطر" →
+"إضافة مصاريف أخرى"; the personal إيداع / سحب card belongs on the vault page. Built from khata (shop ledger) apps' summary
+("you'll get / you'll give", debt spread, filters with counts) and Wise's currency cards: a gradient summary card with both
+totals and a bar of how many owe / have credit / are settled; status chips with counts; trader cards with a coloured first
+letter, status and containers pills, each currency in a tinted box, and the last payment date.

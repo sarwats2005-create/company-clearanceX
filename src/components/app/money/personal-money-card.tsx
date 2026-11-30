@@ -13,7 +13,7 @@ const KINDS = ["deposit", "withdraw"] as const;
  */
 export function PersonalMoneyCard({ vaultId, currency }: { vaultId: string; currency: Currency }) {
     return (
-        <section aria-labelledby="personal-title" className="surface flex flex-col gap-4 p-4 md:p-6">
+        <section aria-labelledby="personal-title" className="flex flex-col gap-4 surface p-4 md:p-6">
             <CardTitle id="personal-title" icon={User01} color="sky" title="أموالي الشخصية" hint="عندما تضع من مالك الخاص في القاصة أو تأخذ منها لنفسك" />
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {KINDS.map((k) => (

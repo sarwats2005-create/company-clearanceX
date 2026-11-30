@@ -1,81 +1,149 @@
-import type { FC, SVGProps } from "react";
-import { Building07, ChevronLeft, User01 } from "@untitledui/icons";
+import type { ReactNode } from "react";
+import { Building07, CheckCircle, ChevronLeft, Clock, Container } from "@untitledui/icons";
 import Link from "next/link";
-import { IconTile, type TileColor } from "@/components/app/icon-tile";
+import { IconTile } from "@/components/app/icon-tile";
 import type { Currency } from "@/db/schema";
 import { balanceSide, formatMoney } from "@/lib/format";
 import { cx } from "@/utils/cx";
 
 type Side = ReturnType<typeof balanceSide>;
+type Owing = Exclude<Side, "settled">;
 
 /** The owner's words for each side, per kind of account (owner, 2026-11-30: every balance shown loudly). */
-const WORDS: Record<"trader" | "party", Record<Exclude<Side, "settled">, string>> = {
+const WORDS: Record<"trader" | "party", Record<Owing, string>> = {
     trader: { owesUs: "عليه لنا", weOwe: "له عندنا" },
     party: { owesUs: "لنا عليهم", weOwe: "لهم علينا" },
 };
-const TONE: Record<Exclude<Side, "settled">, string> = { owesUs: "text-error-primary", weOwe: "text-success-primary" };
+const PILL: Record<"trader" | "party", Record<Side, string>> = {
+    trader: { owesUs: "عليه دين", weOwe: "له رصيد", settled: "مسدد" },
+    party: { owesUs: "يرجعون لنا", weOwe: "ندفع لهم", settled: "مسدد" },
+};
+const PILL_TONE: Record<Side, string> = {
+    owesUs: "bg-utility-red-50 text-utility-red-700 ring-utility-red-200",
+    weOwe: "bg-utility-green-50 text-utility-green-700 ring-utility-green-200",
+    settled: "bg-utility-gray-50 text-utility-gray-700 ring-utility-gray-200",
+};
+const INSET: Record<Owing, string> = { owesUs: "bg-error-primary", weOwe: "bg-success-primary" };
+const FIGURE: Record<Owing, string> = { owesUs: "text-error-primary", weOwe: "text-success-primary" };
+
+/** A steady colour per person, so each trader is recognised at a glance (like contacts in a phone). */
+const AVATAR = [
+    "from-utility-indigo-500 to-utility-indigo-700",
+    "from-utility-orange-500 to-utility-orange-700",
+    "from-utility-green-500 to-utility-green-700",
+    "from-utility-pink-500 to-utility-pink-700",
+    "from-utility-blue-500 to-utility-blue-700",
+    "from-utility-purple-500 to-utility-purple-700",
+    "from-utility-yellow-500 to-utility-yellow-700",
+];
+function avatarTone(name: string) {
+    let h = 0;
+    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return AVATAR[h % AVATAR.length];
+}
+/** The first letter of the name, like a phone's contacts (two Arabic letters side by side would join into a word). */
+const initials = (name: string) => name.trim().charAt(0);
 
 export interface BalanceCardItem {
     id: string;
     href: string;
     name: string;
-    /** Phone, city, kind… one quiet line. */
+    /** City, kind… one quiet line under the name. */
     detail?: string;
     balance: Record<Currency, string>;
+    /** Traders: containers still being worked on. */
+    activeContainers?: number;
+    /** Traders: "آخر دفعة" line at the bottom. */
+    footer?: ReactNode;
     isInactive?: boolean;
 }
 
 /** Overall side of a card: any debt to us wins, so a trader who owes is always red. */
-function sideOf(balance: Record<Currency, string>): Side {
+export function sideOf(balance: Record<Currency, string>): Side {
     const sides = (["USD", "IQD"] as Currency[]).map((c) => balanceSide(balance[c], c));
     if (sides.includes("owesUs")) return "owesUs";
     if (sides.includes("weOwe")) return "weOwe";
     return "settled";
 }
 
-/** One big balance card: name, then each currency's amount large, in the owner's words. */
+/**
+ * One account as a card (owner, 2026-11-30): who (a coloured initial for a trader, a building for a company), a status pill,
+ * then the balance in a tinted box per currency, big and in the owner's words, like Wise's currency cards and the
+ * khata (ledger) apps shop owners use. Settled accounts get a calm grey box with a tick instead of empty space.
+ */
 export function BalanceCard({ item, kind }: { item: BalanceCardItem; kind: "trader" | "party" }) {
     const side = sideOf(item.balance);
     const parts = (["USD", "IQD"] as Currency[]).filter((c) => balanceSide(item.balance[c], c) !== "settled");
-    const icon: FC<SVGProps<SVGSVGElement>> = kind === "trader" ? User01 : Building07;
-    const color: TileColor = side === "owesUs" ? "red" : side === "weOwe" ? "green" : "gray";
     return (
         <Link
             href={item.href}
             className={cx(
-                "group relative flex h-full min-w-0 flex-col gap-4 overflow-hidden surface p-4 outline-focus-ring transition-[box-shadow,transform] duration-150 ease-smooth hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.985] md:p-5",
+                "group flex h-full w-full min-w-0 flex-col gap-4 surface p-4 outline-focus-ring transition-[box-shadow,transform] duration-150 ease-smooth hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.985] md:p-5",
                 item.isInactive && "opacity-70",
             )}
         >
-            <span
-                aria-hidden="true"
-                className={cx(
-                    "absolute inset-x-0 top-0 h-1.5",
-                    side === "owesUs" ? "bg-error-solid" : side === "weOwe" ? "bg-success-solid" : "bg-border-secondary",
+            <span className="flex items-start gap-3">
+                {kind === "trader" ? (
+                    <span
+                        aria-hidden="true"
+                        className={cx(
+                            "inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-display-xs font-bold text-white shadow-sm",
+                            avatarTone(item.name),
+                        )}
+                    >
+                        {initials(item.name)}
+                    </span>
+                ) : (
+                    <IconTile icon={Building07} color={side === "owesUs" ? "red" : side === "weOwe" ? "green" : "gray"} size="lg" />
                 )}
-            />
-            <span className="flex items-center gap-3">
-                <IconTile icon={icon} color={color} size="md" />
-                <span className="flex min-w-0 flex-1 flex-col">
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="truncate text-lg font-semibold text-primary">{item.name}</span>
-                    {item.detail && <span className="truncate text-sm text-tertiary">{item.detail}</span>}
+                    <span className="flex flex-wrap items-center gap-1.5">
+                        <span
+                            className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium ring-1 ring-inset", PILL_TONE[side])}
+                        >
+                            {side === "settled" && <CheckCircle className="size-3.5" aria-hidden="true" />}
+                            {PILL[kind][side]}
+                        </span>
+                        {!!item.activeContainers && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-utility-orange-50 px-2.5 py-0.5 text-sm font-medium text-utility-orange-700 ring-1 ring-utility-orange-200 ring-inset">
+                                <Container className="size-3.5" aria-hidden="true" />
+                                <bdi className="num">{item.activeContainers}</bdi> قيد العمل
+                            </span>
+                        )}
+                        {item.detail && <span className="truncate text-sm text-tertiary">{item.detail}</span>}
+                    </span>
                 </span>
-                <ChevronLeft aria-hidden="true" className="size-5 shrink-0 text-fg-quaternary transition-transform duration-150 group-hover:-translate-x-0.5" />
+                <ChevronLeft
+                    aria-hidden="true"
+                    className="mt-1 size-5 shrink-0 text-fg-quaternary transition-transform duration-150 group-hover:-translate-x-0.5"
+                />
             </span>
+
             {parts.length ? (
                 <span className="flex flex-col gap-2">
                     {parts.map((c) => {
-                        const s = balanceSide(item.balance[c], c) as Exclude<Side, "settled">;
+                        const s = balanceSide(item.balance[c], c) as Owing;
                         return (
-                            <span key={c} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                                <span className="text-md text-secondary">{WORDS[kind][s]}</span>
-                                <bdi className={cx("num text-display-xs font-semibold", TONE[s])}>{formatMoney(item.balance[c].replace(/^-/, ""), c)}</bdi>
+                            <span key={c} className={cx("flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-2xl px-4 py-3", INSET[s])}>
+                                <span className="text-md font-medium text-secondary">{WORDS[kind][s]}</span>
+                                <bdi className={cx("num text-display-xs font-bold", FIGURE[s])}>{formatMoney(item.balance[c].replace(/^-/, ""), c)}</bdi>
                             </span>
                         );
                     })}
                 </span>
             ) : (
-                <span className="text-lg font-semibold text-quaternary">{kind === "trader" ? "مسدد · لا شيء عليه ولا له" : "مسدد · لا شيء لنا ولا علينا"}</span>
+                <span className="flex items-center gap-2 rounded-2xl bg-secondary px-4 py-3 text-md font-medium text-tertiary">
+                    <CheckCircle className="size-5 text-fg-success-secondary" aria-hidden="true" />
+                    {kind === "trader" ? "الحساب مسدد، لا شيء عليه ولا له" : "مسدد، لا شيء لنا ولا علينا"}
+                </span>
+            )}
+
+            {item.footer && (
+                <span className="mt-auto flex items-center gap-1.5 border-t border-secondary pt-3 text-sm text-tertiary">
+                    <Clock className="size-4 shrink-0" aria-hidden="true" />
+                    {item.footer}
+                </span>
             )}
         </Link>
     );
