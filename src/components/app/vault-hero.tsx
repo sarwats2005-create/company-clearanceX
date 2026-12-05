@@ -2,7 +2,9 @@ import type { FC, SVGProps } from "react";
 import { ChevronLeft, Safe } from "@untitledui/icons";
 import Link from "next/link";
 import type { Currency } from "@/db/schema";
-import { formatMoney } from "@/lib/format";
+import { AuroraBackdrop } from "@/components/app/effects/aurora-backdrop";
+import { MoneyCount } from "@/components/app/effects/money-count";
+import { ShineBorder } from "@/components/app/effects/shine-border";
 import { cx } from "@/utils/cx";
 
 type Icon = FC<SVGProps<SVGSVGElement>>;
@@ -61,7 +63,9 @@ export function VaultHero({
     );
 
     return (
-        <section aria-label={title} className={cx("rise-in relative overflow-hidden rounded-[1.75rem] bg-hero p-5 text-white shadow-hero md:p-7", className)}>
+        <ShineBorder className={cx("rise-in rounded-[1.9rem] shadow-hero", className)}>
+        <section aria-label={title} className="relative overflow-hidden rounded-[1.75rem] bg-hero p-5 text-white md:p-7">
+            <AuroraBackdrop opacity={0.45} />
             {/* Soft container-stripe pattern in the corner, purely decorative. */}
             <svg aria-hidden="true" viewBox="0 0 200 120" className="pointer-events-none absolute -end-6 -bottom-6 w-64 opacity-[0.09]">
                 <rect x="4" y="4" width="192" height="112" rx="10" fill="none" stroke="white" strokeWidth="6" />
@@ -95,7 +99,9 @@ export function VaultHero({
                         <div key={`${a.label}:${a.currency}`} className="flex flex-col gap-1">
                             <dt className="text-sm text-white/70">{a.label}</dt>
                             <dd className={cx("num text-display-sm font-semibold tracking-tight md:text-display-md", a.amount.startsWith("-") && "text-[rgb(254_202_202)]")}>
-                                <bdi>{formatMoney(a.amount, a.currency)}</bdi>
+                                <bdi>
+                                    <MoneyCount amount={a.amount} currency={a.currency} />
+                                </bdi>
                             </dd>
                         </div>
                     ))}
@@ -128,5 +134,6 @@ export function VaultHero({
                 )}
             </div>
         </section>
+        </ShineBorder>
     );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AuroraBackdrop } from "@/components/app/effects/aurora-backdrop";
 import { LogoMark } from "@/components/app/logo";
 import { getCompanyName } from "@/features/settings/queries";
 import { getSession } from "@/lib/auth";
@@ -15,6 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
     return (
         <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-hero px-4 py-12">
+            <AuroraBackdrop opacity={0.6} />
             <svg aria-hidden="true" viewBox="0 0 200 120" className="pointer-events-none absolute -start-16 -bottom-10 w-[32rem] opacity-[0.07]">
                 <rect x="4" y="4" width="192" height="112" rx="10" fill="none" stroke="white" strokeWidth="5" />
                 {[30, 60, 90, 120, 150].map((x) => (

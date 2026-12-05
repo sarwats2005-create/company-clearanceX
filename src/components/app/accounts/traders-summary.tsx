@@ -1,7 +1,10 @@
 import type { FC, SVGProps } from "react";
 import { ArrowCircleDownLeft, ArrowCircleUpRight } from "@untitledui/icons";
 import type { Currency } from "@/db/schema";
-import { formatMoney, formatNumber, tradersText } from "@/lib/format";
+import { AuroraBackdrop } from "@/components/app/effects/aurora-backdrop";
+import { MoneyCount } from "@/components/app/effects/money-count";
+import { ShineBorder } from "@/components/app/effects/shine-border";
+import { formatNumber, tradersText } from "@/lib/format";
 import { cx } from "@/utils/cx";
 
 export interface TraderCounts {
@@ -25,7 +28,7 @@ function Side({ icon: Icon, label, amounts, sub }: SummarySide) {
                 <span className="flex flex-col gap-0.5">
                     {parts.map((c) => (
                         <bdi key={c} className="num self-start text-display-xs font-bold text-white md:text-display-sm">
-                            {formatMoney(amounts[c].replace(/^-/, ""), c)}
+                            <MoneyCount amount={amounts[c].replace(/^-/, "")} currency={c} />
                         </bdi>
                     ))}
                 </span>
@@ -104,7 +107,9 @@ export function SummaryHero({
 }) {
     const total = bar.reduce((s, x) => s + x.value, 0);
     return (
-        <section aria-label={label} className="relative overflow-hidden rounded-[1.75rem] bg-hero p-5 text-white shadow-hero md:p-7">
+        <ShineBorder className="rounded-[1.9rem] shadow-hero">
+        <section aria-label={label} className="relative overflow-hidden rounded-[1.75rem] bg-hero p-5 text-white md:p-7">
+            <AuroraBackdrop opacity={0.4} />
             <span aria-hidden="true" className="pointer-events-none absolute -end-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl" />
             <div className="relative flex flex-col gap-6">
                 <div className="flex items-baseline justify-between gap-3">
@@ -138,5 +143,6 @@ export function SummaryHero({
                 )}
             </div>
         </section>
+        </ShineBorder>
     );
 }

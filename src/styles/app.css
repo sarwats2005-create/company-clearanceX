@@ -149,6 +149,32 @@ table th {
     animation: rise-in 360ms var(--ease-smooth) both;
 }
 
+/* React Bits effects (owner, 2026-12-05). A counting amount is hidden only for the instant before scripts decide,
+   and shows by itself after 1.2 s if they never run. */
+@keyframes money-reveal {
+    to {
+        opacity: 1;
+    }
+}
+.money-wait {
+    opacity: 0;
+    animation: money-reveal 1ms 1.2s forwards;
+}
+/* Cards that glide in show anyway after 1.5 s if scripts never start. */
+@keyframes glide-show {
+    to {
+        visibility: visible;
+    }
+}
+.glide-safe {
+    animation: glide-show 1ms 1.5s forwards;
+}
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
 /* A number box that got a letter: a short red shake (owner, 2026-12-05). Reduced motion keeps only the red. */
 @keyframes shake-x {
     0%,

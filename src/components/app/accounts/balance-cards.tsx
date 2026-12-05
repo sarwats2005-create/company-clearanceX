@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Building07, CheckCircle, ChevronLeft, Clock, Container } from "@untitledui/icons";
 import Link from "next/link";
+import { GlideIn } from "@/components/app/effects/glide-in";
 import { IconTile } from "@/components/app/icon-tile";
 import type { Currency } from "@/db/schema";
 import { balanceSide, daysBetween, daysText, formatDate, formatMoney } from "@/lib/format";
@@ -209,12 +210,12 @@ export function lastPaidText(on: string | null, today: string, what = "آخر د
 /** A grid of balance cards: 1 column on phones, 2 on tablets, 3 on computers. */
 export function BalanceCards({ items, kind, label }: { items: BalanceCardItem[]; kind: "trader" | "party"; label: string }) {
     return (
-        <ul aria-label={label} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <GlideIn role="list" aria-label={label} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {items.map((it) => (
-                <li key={it.id} className="flex">
+                <div role="listitem" key={it.id} className="flex">
                     <BalanceCard item={it} kind={kind} />
-                </li>
+                </div>
             ))}
-        </ul>
+        </GlideIn>
     );
 }

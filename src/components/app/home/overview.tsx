@@ -15,6 +15,7 @@ import {
     TrendUp01,
 } from "@untitledui/icons";
 import Link from "next/link";
+import { GlideIn } from "@/components/app/effects/glide-in";
 import { AmountsLine } from "@/components/app/accounts/balance-band";
 import { CardTitle, IconTile, type TileColor } from "@/components/app/icon-tile";
 import { STATUS_META } from "@/components/app/status-dot";
@@ -145,9 +146,9 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                         <BellRinging01 className="size-5 text-fg-warning-secondary" aria-hidden="true" />
                         يحتاج انتباهك
                     </h2>
-                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <GlideIn role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {alerts.map((a) => (
-                            <li key={a.key} className="flex">
+                            <div role="listitem" key={a.key} className="flex">
                                 <Link
                                     href={a.href}
                                     className={cx(
@@ -165,9 +166,9 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                                         <ChevronLeft className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5" aria-hidden="true" />
                                     </span>
                                 </Link>
-                            </li>
+                            </div>
                         ))}
-                    </ul>
+                    </GlideIn>
                 </section>
             )}
 

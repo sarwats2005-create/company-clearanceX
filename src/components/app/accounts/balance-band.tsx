@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MoneyCount } from "@/components/app/effects/money-count";
 import type { Currency } from "@/db/schema";
 import { balanceSide, formatMoney } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -49,7 +50,7 @@ export function AmountsLine({ amounts, tone }: { amounts: Record<Currency, strin
         <span className={cx("flex flex-wrap gap-x-4", tone)}>
             {parts.map((c) => (
                 <bdi key={c} className="num whitespace-nowrap">
-                    {formatMoney(amounts[c].replace(/^-/, ""), c)}
+                    <MoneyCount amount={amounts[c].replace(/^-/, "")} currency={c} />
                 </bdi>
             ))}
         </span>
