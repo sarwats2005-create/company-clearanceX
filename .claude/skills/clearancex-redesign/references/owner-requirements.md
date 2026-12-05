@@ -144,3 +144,4 @@ hand its number to its replacement only); `reviseEntry` + `editMoney` + `editCha
 سجل التعديلات, تخصيص الوصل); «تعديل الوصل» page; number boxes refuse letters with a red shake and "اكتب أرقاماً فقط".
 
 - **2026-12-05, money colours:** money owed TO us (traders owe us, "لنا") is GREEN; money WE owe (to parties/companies, "علينا"/"لهم") is RED. Applies to every balance card, pill, figure and summary bar.
+- **2026-12-05, trader cards:** a trader's credit with us ("له رصيد" / "له عندنا") is GREY, not red (it is his money waiting, not a debt). "Make the cards of customers louder": trader cards now have a green top edge and green-tinted card when he owes us, a bigger coloured initial and name, and what he owes in a solid green box with big white numbers.
