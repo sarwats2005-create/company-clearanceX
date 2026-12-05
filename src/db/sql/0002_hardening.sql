@@ -44,6 +44,7 @@ SELECT cc_add_check('containers', 'cc_containers_quantity_ck', 'quantity >= 0');
 SELECT cc_add_check('container_shares', 'cc_container_shares_values_ck', '(share_value IS NULL OR share_value >= 0) AND (cartons IS NULL OR cartons >= 0) AND (weight_kg IS NULL OR weight_kg >= 0)');
 -- Logos are small images only (no scripts, no huge blobs).
 SELECT cc_add_check('shipping_lines', 'cc_shipping_lines_logo_ck', $c$logo IS NULL OR (length(logo) <= 300000 AND logo ~ '^data:image/(png|jpeg|webp);base64,')$c$);
+SELECT cc_add_check('company_settings', 'cc_company_settings_logo_ck', $c$logo IS NULL OR (length(logo) <= 300000 AND logo ~ '^data:image/(png|jpeg|webp);base64,')$c$);
 -- Logins.
 SELECT cc_add_check('users', 'cc_users_username_ck', 'length(username) BETWEEN 1 AND 100');
 SELECT cc_add_check('users', 'cc_users_password_hash_ck', $c$password_hash LIKE 'scrypt$%'$c$);

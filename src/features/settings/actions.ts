@@ -98,7 +98,7 @@ export async function updateReceiptSequenceAction(kind: ReceiptKind, input: { pr
     });
 }
 
-export async function updateCompanyAction(input: { name: string; phone: string; address: string; receiptFooter: string }) {
+export async function updateCompanyAction(input: { name: string; nameEn: string; phone: string; address: string; receiptFooter: string; logo?: string | null }) {
     return runAction(async () => {
         const s = await requireSession();
         await withTx((tx) => service.updateCompany(tx, input, s.userId));

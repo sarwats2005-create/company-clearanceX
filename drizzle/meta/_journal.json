@@ -50,6 +50,13 @@
       "when": 1796038872846,
       "tag": "0006_container_stages",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796451308184,
+      "tag": "0007_company_logo",
+      "breakpoints": true
     }
   ]
 }

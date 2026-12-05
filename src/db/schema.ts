@@ -247,6 +247,10 @@ export const expenseCategories = pgTable("expense_categories", {
 export const companySettings = pgTable("company_settings", {
     id: integer("id").primaryKey().default(1),
     name: text("name").notNull().default("شركة التخليص"),
+    /** The company's name in English, printed on the left of receipts (Iraqi bilingual letterhead). */
+    nameEn: text("name_en"),
+    /** The company's logo as a small data: URL (PNG/JPEG/WebP), printed on receipts and statements. */
+    logo: text("logo"),
     phone: text("phone"),
     address: text("address"),
     receiptFooter: text("receipt_footer"),

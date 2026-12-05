@@ -1,99 +1,189 @@
-import { LogoMark } from "@/components/app/logo";
+import { CompanyLogo } from "@/components/app/company-logo";
+import type { ReceiptKind } from "@/db/schema";
 import type { ReceiptView } from "@/features/money/queries";
 import { formatDate, formatMoney } from "@/lib/format";
 import { cx } from "@/utils/cx";
 
+const TITLE_EN: Record<ReceiptKind, string> = { in: "Receipt Voucher", out: "Payment Voucher", exchange: "Exchange Voucher", transfer: "Transfer Voucher" };
+const CURRENCY_WORD = { IQD: "دينار عراقي", USD: "دولار أمريكي" } as const;
+
+/** A small boxed field of the title row: "رقم الوصل / No." above its value. */
+function Box({ ar, en, children, className }: { ar: string; en: string; children: React.ReactNode; className?: string }) {
+    return (
+        <div className={cx("flex flex-col items-center justify-center gap-0.5 border-2 border-current px-3 py-1.5 text-center", className)}>
+            <span className="flex w-full items-baseline justify-between gap-2 text-xs font-semibold">
+                <span>{ar}</span>
+                <span dir="ltr" className="font-medium tracking-wide uppercase">
+                    {en}
+                </span>
+            </span>
+            {children}
+        </div>
+    );
+}
+
 /**
- * The receipt as printed (PRD §6.5): company and number at the top, the labelled lines, the amount
- * in figures and in words, two signature lines, and a large "ملغى" watermark when cancelled.
- * Used by the on-screen preview and by /print/receipt/[id], so both always match.
+ * The receipt as printed (PRD §6.5), redesigned 2026-12-05 to look like an Iraqi company's printed voucher book
+ * (دفتر وصولات): a double ruled frame; a bilingual letterhead with the Arabic name on the right, the English name on the
+ * left and the uploaded logo in the middle; a title band with the number (in red, like a printed book) and the date in
+ * boxes; the details on dotted fill-in lines; the amount in a ruled box in figures and in words ("فقط … لا غير"); and
+ * signature and stamp places. Used by the on-screen preview, the WhatsApp picture and /print/receipt/[id].
  */
 export function ReceiptDocument({ r, className, id }: { r: ReceiptView; className?: string; id?: string }) {
-    const contact = [r.company.phone, r.company.address].filter(Boolean).join(" · ");
+    const c = r.company;
+    const titleEn = r.isCancellation ? "Cancellation Voucher" : TITLE_EN[r.receiptKind];
+    const showContainer = r.containerNumber && !r.lines.some(([, v]) => v.includes(r.containerNumber!));
     return (
         <article
             id={id}
             aria-label={`${r.title} ${r.receiptNo}`}
-            className={cx("receipt relative isolate flex flex-col gap-5 overflow-hidden bg-white p-6 text-primary sm:p-8", className)}
+            className={cx("receipt @container relative isolate overflow-hidden bg-white p-3 text-primary sm:p-4", className)}
         >
             {r.cancelledAt && (
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 -z-10 flex [transform:rotate(-24deg)] items-center justify-center text-[7rem] leading-none font-semibold text-error-primary/15 select-none"
+                    className="pointer-events-none absolute inset-0 z-10 flex [transform:rotate(-24deg)] items-center justify-center text-[7rem] leading-none font-black text-error-primary/20 select-none"
                 >
                     ملغى
                 </span>
             )}
 
-            <header className="flex items-start justify-between gap-4 border-b border-primary pb-4">
-                <div className="flex min-w-0 items-start gap-3">
-                    <LogoMark className="size-10" />
-                    <div className="min-w-0">
-                        <p className="text-lg font-semibold">{r.company.name}</p>
-                        {contact && <p className="text-sm text-tertiary">{contact}</p>}
-                    </div>
-                </div>
-                <div className="shrink-0 rounded-lg border border-primary px-3 py-1.5 text-center">
-                    <p className="text-sm font-semibold">{r.title}</p>
-                    <p className="num text-lg font-semibold">
-                        <bdi>{r.receiptNo}</bdi>
-                    </p>
-                </div>
-            </header>
-
-            <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2.5 text-md">
-                <dt className="text-tertiary">التاريخ</dt>
-                <dd>
-                    <bdi className="num">{formatDate(r.date)}</bdi>
-                </dd>
-                {r.lines.map(([label, value], i) => (
-                    <div key={`${label}-${i}`} className="contents">
-                        <dt className="text-tertiary">{label}</dt>
-                        <dd className="min-w-0 break-words">
-                            <bdi>{value}</bdi>
-                        </dd>
-                    </div>
-                ))}
-                {r.containerNumber && !r.lines.some(([, v]) => v.includes(r.containerNumber!)) && (
-                    <>
-                        <dt className="text-tertiary">الحاوية</dt>
-                        <dd>
-                            <bdi className="cn">{r.containerNumber}</bdi>
-                        </dd>
-                    </>
-                )}
-            </dl>
-
-            <div className="flex flex-col gap-1 rounded-lg border border-primary px-4 py-3">
-                <p className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <span className="text-tertiary">المبلغ</span>
-                    <bdi className="num text-display-xs font-semibold">{formatMoney(r.amount, r.currency)}</bdi>
-                </p>
-                <p className="text-md">
-                    <span className="text-tertiary">فقط: </span>
-                    {r.words}
-                </p>
-            </div>
-
-            {r.cancelledAt && (
-                <p className="text-sm font-semibold text-error-primary">
-                    ملغى{r.cancelReason ? ` · السبب: ${r.cancelReason}` : ""}
-                    {r.cancelledBy?.receiptNo && (
-                        <>
-                            {" · وصل الإلغاء "}
-                            <bdi className="num">{r.cancelledBy.receiptNo}</bdi>
-                        </>
-                    )}
-                </p>
+            {/* The logo faintly behind the details, like the watermark of a printed voucher book. */}
+            {c.logo && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                    src={c.logo}
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-64 -translate-x-1/2 -translate-y-1/3 object-contain opacity-[0.06] select-none"
+                />
             )}
 
-            <footer className="mt-4 flex flex-col gap-4">
-                <div className="grid grid-cols-2 gap-8 pt-6 text-sm text-tertiary">
-                    <p className="border-t border-dashed border-primary pt-2">توقيع المستلم</p>
-                    <p className="border-t border-dashed border-primary pt-2">توقيع المسلِّم</p>
+            {/* The double ruled frame of a printed voucher. */}
+            <div className="flex flex-col border-[5px] border-double border-current">
+                <header className="flex flex-col items-center gap-3 px-4 pt-4 pb-3 text-center @lg:grid @lg:grid-cols-[1fr_auto_1fr] @lg:gap-5 @lg:px-6 @lg:text-start">
+                    <div className="flex min-w-0 flex-col gap-1 @lg:text-start">
+                        <p className="text-lg leading-tight font-extrabold @lg:text-xl">{c.name}</p>
+                        {c.address && <p className="text-xs leading-snug @lg:text-sm">{c.address}</p>}
+                        {c.phone && (
+                            <p className="text-xs @lg:text-sm">
+                                هاتف: <bdi className="num">{c.phone}</bdi>
+                            </p>
+                        )}
+                    </div>
+                    <div className="order-first flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-current bg-white p-1.5 @lg:order-none @lg:size-20">
+                        <CompanyLogo logo={c.logo} name={c.name} className="size-full rounded-full" />
+                    </div>
+                    <div dir="ltr" className="flex min-w-0 flex-col gap-0.5 text-center @lg:gap-1 @lg:text-left">
+                        {c.nameEn ? (
+                            <p className="text-md leading-tight font-extrabold tracking-wide uppercase @lg:text-lg">{c.nameEn}</p>
+                        ) : (
+                            <p className="text-md leading-tight font-extrabold @lg:text-lg" dir="rtl">
+                                {c.name}
+                            </p>
+                        )}
+                        {c.phone && <p className="num text-xs @lg:text-sm">Tel: {c.phone}</p>}
+                        <p className="text-xs tracking-wide @lg:text-sm">IRAQ</p>
+                    </div>
+                </header>
+
+                {/* A thick and a thin rule under the letterhead, in the brand colour. */}
+                <div aria-hidden="true" className="mx-4 flex flex-col gap-0.5 @lg:mx-6">
+                    <span className="h-1 bg-brand-solid" />
+                    <span className="h-px bg-brand-solid" />
                 </div>
-                {r.company.footer && <p className="text-center text-xs text-quaternary">{r.company.footer}</p>}
-            </footer>
+
+                <div className="grid grid-cols-2 items-stretch gap-2 px-4 pt-4 @lg:grid-cols-[1fr_auto_1fr] @lg:gap-4 @lg:px-6">
+                    <Box ar="رقم الوصل" en="No.">
+                        <bdi className="num text-lg font-black text-error-primary @lg:text-xl">{r.receiptNo}</bdi>
+                    </Box>
+                    <div className="order-first col-span-2 flex flex-col items-center justify-center bg-brand-solid px-4 py-2 text-white @lg:order-none @lg:col-span-1 @lg:px-6">
+                        <span className="text-lg leading-tight font-extrabold @lg:text-xl">{r.title}</span>
+                        <span dir="ltr" className="text-xs font-semibold tracking-widest uppercase">
+                            {titleEn}
+                        </span>
+                    </div>
+                    <Box ar="التاريخ" en="Date">
+                        <bdi className="num text-md font-bold @lg:text-lg">{formatDate(r.date)}</bdi>
+                    </Box>
+                </div>
+
+                {/* The details on dotted fill-in lines, like the printed book. */}
+                <dl className="flex flex-col gap-0.5 px-4 pt-4 @lg:px-6">
+                    {r.lines.map(([label, value], i) => (
+                        <div key={`${label}-${i}`} className="flex items-end gap-2 py-1.5">
+                            <dt className="shrink-0 text-sm font-bold @lg:text-md">{label}:</dt>
+                            <dd className="min-w-0 flex-1 border-b-2 border-dotted border-current/50 pb-0.5 text-sm break-words @lg:text-md">
+                                <bdi>{value}</bdi>
+                            </dd>
+                        </div>
+                    ))}
+                    {showContainer && (
+                        <div className="flex items-end gap-2 py-1.5">
+                            <dt className="shrink-0 text-sm font-bold @lg:text-md">الحاوية:</dt>
+                            <dd className="min-w-0 flex-1 border-b-2 border-dotted border-current/50 pb-0.5">
+                                <bdi className="cn">{r.containerNumber}</bdi>
+                            </dd>
+                        </div>
+                    )}
+                </dl>
+
+                {/* The amount: a ruled box in figures, then in words. */}
+                <div className="mx-4 mt-4 border-2 border-current @lg:mx-6">
+                    <div className="grid grid-cols-[auto_1fr]">
+                        <span className="flex items-center border-e-2 border-current bg-brand-solid px-3 py-2 text-sm font-bold text-white @lg:px-4">
+                            المبلغ
+                        </span>
+                        <span className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2 @lg:px-4">
+                            <bdi className="num text-display-xs leading-tight font-black">{formatMoney(r.amount, r.currency)}</bdi>
+                            <span className="text-sm font-semibold">{CURRENCY_WORD[r.currency]}</span>
+                        </span>
+                    </div>
+                    <div className="grid grid-cols-[auto_1fr] border-t-2 border-current">
+                        <span className="flex items-center border-e-2 border-current px-3 py-2 text-sm font-bold @lg:px-4">فقط</span>
+                        <span className="px-3 py-2 text-sm font-semibold @lg:px-4 @lg:text-md">
+                            {/لا غير\s*$/.test(r.words) ? r.words : `${r.words} لا غير`}
+                        </span>
+                    </div>
+                </div>
+
+                {r.cancelledAt && (
+                    <p className="border-error-primary mx-4 mt-3 border-2 px-3 py-2 text-sm font-bold text-error-primary @lg:mx-6">
+                        ملغى{r.cancelReason ? ` · السبب: ${r.cancelReason}` : ""}
+                        {r.cancelledBy?.receiptNo && (
+                            <>
+                                {" · وصل الإلغاء "}
+                                <bdi className="num">{r.cancelledBy.receiptNo}</bdi>
+                            </>
+                        )}
+                    </p>
+                )}
+
+                {/* Signatures and the company stamp. */}
+                <div className="grid grid-cols-3 items-end gap-3 px-4 pt-8 pb-4 text-center text-sm font-semibold @lg:gap-6 @lg:px-6">
+                    <div className="flex flex-col gap-1">
+                        <span className="h-10 border-b-2 border-current" />
+                        <span>توقيع المستلم</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                        <span className="flex size-20 items-center justify-center rounded-full border-2 border-dashed border-current/60 text-xs font-medium text-tertiary">
+                            الختم
+                        </span>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <span className="h-10 border-b-2 border-current" />
+                        <span>توقيع المسلِّم</span>
+                    </div>
+                </div>
+
+                <footer className="flex flex-col items-center gap-1 border-t-2 border-current bg-secondary px-4 py-2 text-center text-xs font-medium @lg:px-6">
+                    {c.footer && <p>{c.footer}</p>}
+                    <p className="text-tertiary">
+                        {c.name}
+                        {c.address ? ` · ${c.address}` : ""}
+                    </p>
+                </footer>
+            </div>
         </article>
     );
 }

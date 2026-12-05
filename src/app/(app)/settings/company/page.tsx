@@ -9,8 +9,10 @@ export default async function Page() {
     await requireSession();
     const s = await getCompanySettings();
     return (
-        <SectionShell title="معلومات الشركة" description="تظهر على الوصولات وكشوف الحساب المطبوعة.">
-            <CompanyForm initial={{ name: s.name, phone: s.phone ?? "", address: s.address ?? "", receiptFooter: s.receiptFooter ?? "" }} />
+        <SectionShell title="معلومات الشركة" description="الاسم والشعار والهاتف والعنوان. تظهر على كل الوصولات وكشوف الحساب المطبوعة.">
+            <CompanyForm
+                initial={{ name: s.name, nameEn: s.nameEn ?? "", phone: s.phone ?? "", address: s.address ?? "", receiptFooter: s.receiptFooter ?? "", logo: s.logo }}
+            />
         </SectionShell>
     );
 }

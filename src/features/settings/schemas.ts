@@ -107,8 +107,17 @@ export const receiptSequenceSchema = z.object({
     nextNumber: z.coerce.number({ error: "اكتب رقماً صحيحاً" }).int("اكتب رقماً صحيحاً").min(1, "اكتب رقماً صحيحاً").max(999_999, "الحد الأقصى 999999"),
 });
 
+/** A small uploaded picture as a data: URL (PNG/JPEG/WebP). The database checks the same rule (0002_hardening.sql). */
+const logoDataUrl = z
+    .string()
+    .max(300_000, "الصورة كبيرة جداً. اختر صورة أصغر")
+    .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, "اختر صورة PNG أو JPG");
+
 export const companySchema = z.object({
     name: requiredText(100),
+    nameEn: optionalText(100),
+    /** null removes the logo; left out keeps it. */
+    logo: logoDataUrl.nullable().optional(),
     phone: optionalText(60),
     address: optionalText(200),
     receiptFooter: optionalText(300),

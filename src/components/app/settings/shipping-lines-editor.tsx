@@ -8,6 +8,7 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { saveShippingLineBrandAction } from "@/features/settings/actions";
 import { useAction } from "@/hooks/use-action";
+import { imageToDataUrl } from "@/lib/image-to-data-url";
 import { SimpleListEditor } from "./simple-list-editor";
 
 interface Line {
@@ -16,17 +17,6 @@ interface Line {
     isActive: boolean;
     logo: string | null;
     website: string | null;
-}
-
-/** Shrinks any picked image to at most 160px (PNG keeps transparency), so a logo stays a few KB. */
-async function toSmallDataUrl(file: File): Promise<string> {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 160 / Math.max(bmp.width, bmp.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bmp.width * scale));
-    canvas.height = Math.max(1, Math.round(bmp.height * scale));
-    canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/png");
 }
 
 /** Shipping lines in Settings: each with its logo; "الشعار" uploads a picture or sets the line's website. */
@@ -93,7 +83,7 @@ export function ShippingLinesEditor({ items }: { items: Line[] }) {
                                         if (!f) return;
                                         setReading(true);
                                         try {
-                                            setLogo(await toSmallDataUrl(f));
+                                            setLogo(await imageToDataUrl(f, 160));
                                         } finally {
                                             setReading(false);
                                         }

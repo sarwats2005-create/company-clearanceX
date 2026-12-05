@@ -104,6 +104,16 @@ export async function listJournal(db: DbOrTx, f: JournalFilter): Promise<{ rows:
     };
 }
 
+/** What every printed paper shows at the top: the owner's company as set in Settings → معلومات الشركة. */
+export interface CompanyIdentity {
+    name: string;
+    nameEn: string | null;
+    logo: string | null;
+    phone: string | null;
+    address: string | null;
+    footer: string | null;
+}
+
 export interface ReceiptView {
     id: string;
     receiptNo: string;
@@ -116,7 +126,7 @@ export interface ReceiptView {
     currency: Currency;
     words: string;
     lines: ReceiptLine[];
-    company: { name: string; phone: string | null; address: string | null; footer: string | null };
+    company: CompanyIdentity;
     /** The trader's or party's phone, for WhatsApp. */
     phone: string | null;
     containerId: string | null;
@@ -186,7 +196,14 @@ export async function getReceipt(db: DbOrTx, entryId: string): Promise<ReceiptVi
         currency: e.currency,
         words: toArabicWords(e.amount, e.currency),
         lines,
-        company: { name: settings.name, phone: settings.phone, address: settings.address, footer: settings.receiptFooter },
+        company: {
+            name: settings.name,
+            nameEn: settings.nameEn,
+            logo: settings.logo,
+            phone: settings.phone,
+            address: settings.address,
+            footer: settings.receiptFooter,
+        },
         phone,
         containerId: e.containerId,
         containerNumber: container,
