@@ -29,29 +29,36 @@ const PILL_TONE: Record<"trader" | "party", Record<Side, string>> = {
     trader: { owesUs: GREEN_PILL, weOwe: GRAY_PILL, settled: GRAY_PILL },
     party: { owesUs: GREEN_PILL, weOwe: RED_PILL, settled: GRAY_PILL },
 };
+/**
+ * Loud cards (owner, 2026-12-05: "make the cards of customers louder", then "the same red box for company cards"):
+ * money to collect sits in a solid green box and money we must pay in a solid red one, like a bank card, with big
+ * white numbers. A trader's credit with us stays a calm grey box.
+ */
+const GREEN_BOX = "bg-linear-to-br from-utility-green-500 to-utility-green-700 shadow-sm";
+const RED_BOX = "bg-linear-to-br from-utility-red-500 to-utility-red-700 shadow-sm";
+const GRAY_BOX = "bg-utility-neutral-100 ring-1 ring-utility-neutral-200 ring-inset";
 const INSET: Record<"trader" | "party", Record<Owing, string>> = {
-    // Traders (owner, 2026-12-05: "make the cards of customers louder"): a solid green box like a bank card for what he owes us.
-    trader: {
-        owesUs: "bg-linear-to-br from-utility-green-500 to-utility-green-700 shadow-sm",
-        weOwe: "bg-utility-neutral-100 ring-1 ring-utility-neutral-200 ring-inset",
-    },
-    party: { owesUs: "bg-success-primary", weOwe: "bg-error-primary" },
+    trader: { owesUs: GREEN_BOX, weOwe: GRAY_BOX },
+    party: { owesUs: GREEN_BOX, weOwe: RED_BOX },
 };
-const INSET_LABEL: Record<"trader" | "party", Record<Owing, string>> = {
-    trader: { owesUs: "text-white/90", weOwe: "text-utility-neutral-700" },
-    party: { owesUs: "text-secondary", weOwe: "text-secondary" },
+const LOUD: Record<"trader" | "party", Record<Owing, boolean>> = {
+    trader: { owesUs: true, weOwe: false },
+    party: { owesUs: true, weOwe: true },
 };
-const FIGURE: Record<"trader" | "party", Record<Owing, string>> = {
-    trader: { owesUs: "text-white text-display-sm", weOwe: "text-utility-neutral-700 text-display-xs" },
-    party: { owesUs: "text-success-primary text-display-xs", weOwe: "text-error-primary text-display-xs" },
+const QUIET_LABEL = "text-utility-neutral-700";
+const QUIET_FIGURE = "text-utility-neutral-700 text-display-xs";
+/** The card itself carries its side's colour: a tinted card and a coloured top edge. */
+const GREEN_CARD = "bg-linear-to-b from-utility-green-50 to-bg-primary ring-1 ring-utility-green-200 ring-inset";
+const RED_CARD = "bg-linear-to-b from-utility-red-50 to-bg-primary ring-1 ring-utility-red-200 ring-inset";
+const PLAIN_CARD = "ring-1 ring-secondary ring-inset";
+const CARD: Record<"trader" | "party", Record<Side, string>> = {
+    trader: { owesUs: GREEN_CARD, weOwe: PLAIN_CARD, settled: PLAIN_CARD },
+    party: { owesUs: GREEN_CARD, weOwe: RED_CARD, settled: PLAIN_CARD },
 };
-/** The trader card itself carries its side's colour: a green-tinted card and edge when he owes us, plain otherwise. */
-const TRADER_CARD: Record<Side, string> = {
-    owesUs: "bg-linear-to-b from-utility-green-50 to-bg-primary ring-1 ring-utility-green-200 ring-inset",
-    weOwe: "ring-1 ring-secondary ring-inset",
-    settled: "ring-1 ring-secondary ring-inset",
+const EDGE: Record<"trader" | "party", Record<Side, string>> = {
+    trader: { owesUs: "bg-utility-green-500", weOwe: "bg-utility-neutral-300", settled: "bg-utility-neutral-300" },
+    party: { owesUs: "bg-utility-green-500", weOwe: "bg-utility-red-500", settled: "bg-utility-neutral-300" },
 };
-const TRADER_EDGE: Record<Side, string> = { owesUs: "bg-utility-green-500", weOwe: "bg-utility-neutral-300", settled: "bg-utility-neutral-300" };
 
 /** A steady colour per person, so each trader is recognised at a glance (like contacts in a phone). */
 const AVATAR = [
@@ -107,11 +114,11 @@ export function BalanceCard({ item, kind }: { item: BalanceCardItem; kind: "trad
             href={item.href}
             className={cx(
                 "group relative flex h-full w-full min-w-0 flex-col gap-4 overflow-hidden surface p-4 outline-focus-ring transition-[box-shadow,transform] duration-150 ease-smooth hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.985] md:p-5",
-                trader && TRADER_CARD[side],
+                CARD[kind][side],
                 item.isInactive && "opacity-70",
             )}
         >
-            {trader && <span aria-hidden="true" className={cx("absolute inset-x-0 top-0 h-1.5", TRADER_EDGE[side])} />}
+            <span aria-hidden="true" className={cx("absolute inset-x-0 top-0 h-1.5", EDGE[kind][side])} />
             <span className="flex items-start gap-3">
                 {kind === "trader" ? (
                     <span
@@ -159,12 +166,12 @@ export function BalanceCard({ item, kind }: { item: BalanceCardItem; kind: "trad
                                 key={c}
                                 className={cx(
                                     "flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-2xl px-4",
-                                    trader && s === "owesUs" ? "py-4" : "py-3",
+                                    LOUD[kind][s] ? "py-4" : "py-3",
                                     INSET[kind][s],
                                 )}
                             >
-                                <span className={cx("text-md font-medium", INSET_LABEL[kind][s])}>{WORDS[kind][s]}</span>
-                                <bdi className={cx("num font-bold", FIGURE[kind][s])}>{formatMoney(item.balance[c].replace(/^-/, ""), c)}</bdi>
+                                <span className={cx("text-md font-medium", LOUD[kind][s] ? "text-white/90" : QUIET_LABEL)}>{WORDS[kind][s]}</span>
+                                <bdi className={cx("num font-bold", LOUD[kind][s] ? "text-display-sm text-white" : QUIET_FIGURE)}>{formatMoney(item.balance[c].replace(/^-/, ""), c)}</bdi>
                             </span>
                         );
                     })}
