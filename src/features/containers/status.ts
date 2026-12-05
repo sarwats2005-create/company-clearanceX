@@ -3,14 +3,15 @@ import type { ContainerStatus } from "@/db/schema";
 import { DomainError } from "@/lib/errors";
 
 /**
- * The stages a container moves through (owner, 2026-11-30, 2026-12-05): تم التسجيل (it is "في الطريق" at once) →
- * وصول إلى أم قصر → خروج من أم قصر → تم التسليم, each with its date. "تم التسجيل" is a count of every container, not a
- * stage, so "confirmed" is only kept for old history rows.
+ * Exactly three stages (owner, 2026-12-05, second pass): تم التسجيل (shown as "في الطريق" in lists) → خروج من أم قصر
+ * (expenses open) → تم التسليم (only with expenses and every trader paid up, see delivery.ts), each with its date.
+ * "confirmed" and "arrived" (وصول إلى أم قصر) are only kept for old history rows.
  */
-export const STATUS_ORDER: readonly ContainerStatus[] = ["on_the_way", "arrived", "exited", "delivered"];
+export const STATUS_ORDER: readonly ContainerStatus[] = ["on_the_way", "exited", "delivered"];
 
-const ALL: readonly ContainerStatus[] = ["confirmed", ...STATUS_ORDER];
-export const statusIndex = (s: ContainerStatus) => ALL.indexOf(s);
+/** Old stages rank where they used to sit, so history and old rows still sort sensibly. */
+const RANK: Record<ContainerStatus, number> = { confirmed: 0, on_the_way: 1, arrived: 1.5, exited: 2, delivered: 3 };
+export const statusIndex = (s: ContainerStatus) => RANK[s];
 
 export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -43,20 +44,21 @@ export function planStatusChange(
     if (target < from) {
         if (!note?.trim()) throw new DomainError("اكتب سبب الرجوع إلى مرحلة سابقة", "note");
         const dates: StatusPlan["dates"] = {};
-        if (target < statusIndex("arrived")) dates.arrivedOn = null;
+        // An old arrival date (وصول إلى أم قصر, retired 2026-12-05) goes with the stages after it.
+        if (target < statusIndex("exited")) dates.arrivedOn = null;
         if (target < statusIndex("exited")) dates.exitedOn = null;
         if (target < statusIndex("delivered")) dates.deliveredOn = null;
         return { steps: [{ from: current.status, to }], isBackward: true, dates };
     }
 
     const steps: StatusPlan["steps"] = [];
-    for (let i = from; i < target; i++) steps.push({ from: ALL[i], to: ALL[i + 1] });
+    const path = [current.status, ...STATUS_ORDER.filter((s) => statusIndex(s) > from && statusIndex(s) <= target)];
+    for (let i = 0; i < path.length - 1; i++) steps.push({ from: path[i], to: path[i + 1] });
     const dates: StatusPlan["dates"] = {};
-    if (from < statusIndex("arrived") && target >= statusIndex("arrived")) dates.arrivedOn = date;
     if (from < statusIndex("exited") && target >= statusIndex("exited")) dates.exitedOn = date;
     if (target === statusIndex("delivered")) dates.deliveredOn = date;
     return { steps, isBackward: false, dates };
 }
 
-/** Reached Umm Qasr (arrived, exited or delivered): the container's expenses are open. */
-export const hasArrived = (s: ContainerStatus) => statusIndex(s) >= statusIndex("arrived");
+/** Out of Umm Qasr (exited or delivered): the container's expenses are open (owner, 2026-12-05). */
+export const expensesOpen = (s: ContainerStatus) => statusIndex(s) >= statusIndex("exited");

@@ -53,15 +53,15 @@ describe("home: counts per status (PRD §8.3)", () => {
         await make("MSCU1234565");
         await make("TGHU1111111", { status: "on_the_way", expectedArrivalOn: daysAgo(2) }); // late on the way
         await make("TGHU2222222", { status: "on_the_way", expectedArrivalOn: todayISO() });
-        await make("TGHU3333333", { status: "arrived", arrivedOn: daysAgo(10) }); // late in Umm Qasr (7 days default)
-        await make("TGHU4444444", { status: "arrived", arrivedOn: daysAgo(1) });
+        await make("TGHU3333333", { status: "exited", exitedOn: daysAgo(10) }); // out of Umm Qasr, not delivered after 7 days (default)
+        await make("TGHU4444444", { status: "exited", exitedOn: daysAgo(1) });
         await make("TGHU5555555", { status: "delivered", arrivedOn: monthStart(), deliveredOn: monthStart() });
         await make("TGHU6666666", { status: "delivered", arrivedOn: daysAgo(60), deliveredOn: daysAgo(40) });
         await make("TGHU7777777", { archivedAt: new Date() });
 
         const c = await containerCounts(db);
-        // تم التسجيل counts every container, cancelled too; the 4 arrived/delivered ones have no expenses yet.
-        expect(c).toMatchObject({ registered: 9, needsCharges: 4, onTheWay: 4, arrived: 2, deliveredThisMonth: 1, arrivedLate: 1, onTheWayLate: 1, warningDays: 7 });
+        // تم التسجيل counts every container, cancelled too; the 4 exited/delivered ones have no expenses yet.
+        expect(c).toMatchObject({ registered: 9, needsCharges: 4, onTheWay: 4, exited: 2, deliveredThisMonth: 1, exitedLate: 1, onTheWayLate: 1, warningDays: 7 });
     });
 
     it("lists current containers: not delivered, plus delivered in the last 7 days", async () => {

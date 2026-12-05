@@ -162,7 +162,6 @@ export function sectionCounts(v: FormValues, defaults: { companyPartyId: string 
     ];
     const goods = [s0?.goods.trim(), s0?.cartons.trim(), s0?.weightKg.trim(), v.destination.trim()];
     const dates = [v.registeredOn, v.expectedArrivalOn, v.notes.trim()];
-    if (status === "arrived" || status === "exited" || status === "delivered") dates.push(v.arrivedOn);
     if (status === "exited" || status === "delivered") dates.push(v.exitedOn);
     if (status === "delivered") dates.push(v.deliveredOn);
     const count = (xs: unknown[]) => ({ filled: xs.filter(Boolean).length, total: xs.length });

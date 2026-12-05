@@ -48,7 +48,7 @@ export default async function PrintContainerPage({ params, searchParams }: { par
         ["رقم البوليصة (B/L)", c.billOfLadingNumber ? <bdi className="num">{c.billOfLadingNumber}</bdi> : null],
         ["البضاعة", goods || null],
         ["تاريخ التسجيل", <bdi className="num">{formatDate(c.registeredOn)}</bdi>],
-        ["تاريخ الوصول", c.arrivedOn ? <bdi className="num">{formatDate(c.arrivedOn)}</bdi> : null],
+        ["تاريخ الخروج من أم قصر", c.exitedOn ? <bdi className="num">{formatDate(c.exitedOn)}</bdi> : null],
         ["تاريخ التسليم", c.deliveredOn ? <bdi className="num">{formatDate(c.deliveredOn)}</bdi> : null],
     ];
 

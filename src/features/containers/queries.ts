@@ -16,7 +16,7 @@ import {
     users,
 } from "@/db/schema";
 import { compact } from "@/db/search";
-import { hasArrived } from "@/features/containers/status";
+import { expensesOpen } from "@/features/containers/status";
 import { getSettingsRow } from "@/features/settings/service";
 import { isIso6346, normalizeContainerNumber } from "@/lib/container-number";
 import { daysBetween, todayISO } from "@/lib/format";
@@ -56,6 +56,7 @@ export interface ContainerRow {
     registeredOn: string;
     expectedArrivalOn: string | null;
     arrivedOn: string | null;
+    exitedOn: string | null;
     deliveredOn: string | null;
     shippingLineName: string;
     shippingLineLogo: string | null;
@@ -84,10 +85,10 @@ const totalsSql = sql<Partial<
 > | null>`(select json_object_agg(x.currency, x.total) from (select c2.currency, sum(c2.amount)::text as total from container_charges c2 where c2.container_id = ${containers.id} and c2.cancelled_at is null and c2.superseded_by is null group by c2.currency) x)`;
 
 /**
- * Arrived (or delivered) and still without its expenses: no live charge other than the sea freight that may be
+ * Out of Umm Qasr (or delivered) and still without its expenses: no live charge other than the sea freight that may be
  * entered on the way. Drives the "بدون مصاريف" tag, the home card and the reminder (owner, 2026-11-30).
  */
-export const needsChargesSql = sql<boolean>`("containers"."status" in ('arrived', 'exited', 'delivered') and not exists (select 1 from container_charges nc join charge_types nt on nt.id = nc.charge_type_id where nc.container_id = "containers"."id" and nc.cancelled_at is null and nc.superseded_by is null and not nt.before_arrival))`;
+export const needsChargesSql = sql<boolean>`("containers"."status" in ('exited', 'delivered') and not exists (select 1 from container_charges nc join charge_types nt on nt.id = nc.charge_type_id where nc.container_id = "containers"."id" and nc.cancelled_at is null and nc.superseded_by is null and not nt.before_arrival))`;
 
 /** One trader's part of each container's live charges, from the split allocations. */
 function traderTotalsSql(traderId: string) {
@@ -96,9 +97,9 @@ function traderTotalsSql(traderId: string) {
     > | null>`(select json_object_agg(x.currency, x.total) from (select c2.currency, sum(a.amount)::text as total from container_charges c2 join container_charge_allocations a on a.charge_id = c2.id where c2.container_id = ${containers.id} and c2.cancelled_at is null and c2.superseded_by is null and a.trader_id = ${traderId} group by c2.currency) x)`;
 }
 
-/** Arrived and waiting more than N days, or on the way past the expected arrival (PRD §8.3). */
+/** Out of Umm Qasr and not delivered after N days, or on the way past the expected arrival (PRD §8.3, owner 2026-12-05). */
 function lateSql(today: string, warningDays: number) {
-    return sql<boolean>`((${containers.status} = 'arrived' and ${containers.arrivedOn} < (${today}::date - ${warningDays}::int)) or (${containers.status} = 'on_the_way' and ${containers.expectedArrivalOn} < ${today}::date))`;
+    return sql<boolean>`((${containers.status} = 'exited' and ${containers.exitedOn} < (${today}::date - ${warningDays}::int)) or (${containers.status} = 'on_the_way' and ${containers.expectedArrivalOn} < ${today}::date))`;
 }
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -151,7 +152,7 @@ export async function listContainers(db: DbOrTx, f: ContainerFilters): Promise<{
                 return [dirFn(containers.status), desc(containers.createdAt)];
             case "arrived":
                 return [
-                    f.dir === "asc" ? sql`${containers.arrivedOn} asc nulls last` : sql`${containers.arrivedOn} desc nulls last`,
+                    f.dir === "asc" ? sql`${containers.exitedOn} asc nulls last` : sql`${containers.exitedOn} desc nulls last`,
                     desc(containers.createdAt),
                 ];
             default:
@@ -169,6 +170,7 @@ export async function listContainers(db: DbOrTx, f: ContainerFilters): Promise<{
                 registeredOn: containers.registeredOn,
                 expectedArrivalOn: containers.expectedArrivalOn,
                 arrivedOn: containers.arrivedOn,
+                exitedOn: containers.exitedOn,
                 deliveredOn: containers.deliveredOn,
                 billOfLadingNumber: containers.billOfLadingNumber,
                 shippingLineName: shippingLines.name,
@@ -217,10 +219,9 @@ export async function containerCounts(db: DbOrTx) {
         .select({
             needsCharges: sql<number>`count(*) filter (where ${needsChargesSql})::int`,
             onTheWay: sql<number>`count(*) filter (where ${containers.status} = 'on_the_way')::int`,
-            arrived: sql<number>`count(*) filter (where ${containers.status} = 'arrived')::int`,
             exited: sql<number>`count(*) filter (where ${containers.status} = 'exited')::int`,
             deliveredThisMonth: sql<number>`count(*) filter (where ${containers.status} = 'delivered' and ${containers.deliveredOn} >= ${monthStart}::date)::int`,
-            arrivedLate: sql<number>`count(*) filter (where ${containers.status} = 'arrived' and ${containers.arrivedOn} < (${today}::date - ${settings.arrivedWarningDays}::int))::int`,
+            exitedLate: sql<number>`count(*) filter (where ${containers.status} = 'exited' and ${containers.exitedOn} < (${today}::date - ${settings.arrivedWarningDays}::int))::int`,
             onTheWayLate: sql<number>`count(*) filter (where ${containers.status} = 'on_the_way' and ${containers.expectedArrivalOn} < ${today}::date)::int`,
             all: sql<number>`count(*)::int`,
         })
@@ -301,7 +302,7 @@ export async function getContainer(db: DbOrTx, id: string) {
         history,
         activeCharges,
         needsCharges: Boolean(needsCharges),
-        hasArrived: hasArrived(c.container.status),
+        expensesOpen: expensesOpen(c.container.status),
     };
 }
 export type ContainerDetail = NonNullable<Awaited<ReturnType<typeof getContainer>>>;

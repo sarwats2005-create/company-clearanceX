@@ -25,7 +25,7 @@ export default async function NewContainerPage({ searchParams }: { searchParams:
                 title="حاوية جديدة"
                 icon={Container}
                 iconColor="orange"
-                description="رقم الحاوية، خط الشحن، والتاجر. بعد الحفظ تكون الحاوية «في الطريق». المصاريف تُدخل بعد وصولها إلى أم قصر."
+                description="رقم الحاوية، خط الشحن، والتاجر. بعد الحفظ تكون الحاوية «في الطريق». المصاريف تُدخل بعد خروجها من أم قصر."
             />
             <ContainerForm mode="create" initial={initial} options={options} today={today} />
         </>

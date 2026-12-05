@@ -181,10 +181,10 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
             )
         ).id;
     const charge = (containerId: string, date: string, rows: ChargeRowInput[]) => addCharges(db, { containerId, date, rows, allowNegative: true }, ownerId);
-    // A container is "في الطريق" from the moment it is registered; expenses open on its arrival date.
-    const arrive = (id: string, arrivedOn: string) => changeStatus(db, id, { to: "arrived", date: arrivedOn }, ownerId);
+    // A container is "في الطريق" from the moment it is registered; expenses open when it exits Umm Qasr.
+    const arrive = (id: string, exitedOn: string) => changeStatus(db, id, { to: "exited", date: exitedOn }, ownerId);
     const deliver = (id: string, arrivedOn: string, deliveredOn: string) =>
-        changeStatus(db, id, { to: "delivered", date: maxDate(deliveredOn, arrivedOn) }, ownerId);
+        changeStatus(db, id, { to: "delivered", date: maxDate(deliveredOn, arrivedOn) }, ownerId, { skipDeliveryCheck: true });
 
     // ── 1. The owner's own money: opening cash ──────────────────────────────────────────────────────────
     const opening = addDays(today, -100);
@@ -246,12 +246,10 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
         // A shipping-line fine the owner paid himself from the dollar vault.
         if (i % 3 === 0) portRows.push({ chargeTypeId: type("غرامة شركة الشحن"), amount: "450", currency: "USD", paidByPartyId: self.id, vaultId: usd.id });
         await charge(id, arrivedOn, portRows);
-        // Two have already left Umm Qasr (خروج من أم قصر) on their way to the trader.
-        if (i === 18 || i === 19) await changeStatus(db, id, { to: "exited", date: maxDate(addDays(arrivedOn, 2), arrivedOn) }, ownerId);
 
         if (stage === "delivered") {
             const deliveredOn = i < 26 ? maxDate(monthStart, addDays(today, -(i - 22) * 2)) : addDays(today, -(35 + (i - 26) * 8));
-            await changeStatus(db, id, { to: "delivered", date: maxDate(deliveredOn, arrivedOn) }, ownerId);
+            await changeStatus(db, id, { to: "delivered", date: maxDate(deliveredOn, arrivedOn) }, ownerId, { skipDeliveryCheck: true });
         }
     }
 

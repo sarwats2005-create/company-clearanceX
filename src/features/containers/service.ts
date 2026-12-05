@@ -8,6 +8,7 @@ import { DomainError } from "@/lib/errors";
 import { todayISO } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { type ContainerData, type ContainerInput, type StatusChangeInput, containerInputSchema, statusChangeSchema } from "./schemas";
+import { assertCanDeliver, getDeliveryCheck } from "./delivery";
 import { planStatusChange, statusIndex } from "./status";
 
 export type { ContainerInput, StatusChangeInput };
@@ -110,7 +111,7 @@ export async function updateContainer(tx: DbOrTx, id: string, input: ContainerIn
 
     const idx = statusIndex(before.status);
     const registeredOn = data.registeredOn ?? before.registeredOn;
-    const arrivedOn = idx >= statusIndex("arrived") ? (data.arrivedOn ?? before.arrivedOn) : null;
+    const arrivedOn = before.arrivedOn;
     const exitedOn = idx >= statusIndex("exited") ? (data.exitedOn ?? before.exitedOn) : null;
     const deliveredOn = idx >= statusIndex("delivered") ? (data.deliveredOn ?? before.deliveredOn) : null;
 
@@ -130,11 +131,19 @@ export async function updateContainer(tx: DbOrTx, id: string, input: ContainerIn
 }
 
 /** Forward (skips allowed), or backward with a reason (PRD §5.1). */
-export async function changeStatus(tx: DbOrTx, id: string, input: StatusChangeInput, userId: string): Promise<void> {
+export async function changeStatus(
+    tx: DbOrTx,
+    id: string,
+    input: StatusChangeInput,
+    userId: string,
+    /** Demo data only (src/db/demo.ts) delivers before payments exist; server actions never pass this. */
+    opts: { skipDeliveryCheck?: boolean } = {},
+): Promise<void> {
     const { to, date, note } = statusChangeSchema.parse(input);
     const before = await lockContainer(tx, id);
     if (before.archivedAt) throw new DomainError("هذه الحاوية ملغاة");
     const plan = planStatusChange(before, to, date, note);
+    if (to === "delivered" && !opts.skipDeliveryCheck) assertCanDeliver(await getDeliveryCheck(tx, id));
 
     await tx.insert(containerStatusHistory).values(
         plan.steps.map((s, i) => ({

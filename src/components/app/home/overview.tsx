@@ -1,5 +1,5 @@
 import {
-    Anchor,
+    Truck01,
     ArrowCircleDown,
     ArrowCircleUp,
     BellRinging01,
@@ -84,9 +84,8 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
     const statuses: { status: StageKey; label: string; count: number }[] = [
         { status: "registered", label: "تم التسجيل (كل الحاويات)", count: c.registered },
         { status: "on_the_way", label: t("statusShort.on_the_way"), count: c.onTheWay },
-        { status: "arrived", label: "في أم قصر", count: c.arrived },
-        { status: "exited", label: "خرجت من أم قصر", count: c.exited },
-        { status: "delivered", label: "سُلّمت هذا الشهر", count: c.deliveredThisMonth },
+        { status: "exited", label: t("statusShort.exited"), count: c.exited },
+        { status: "delivered", label: "تم التسليم هذا الشهر", count: c.deliveredThisMonth },
     ];
     const amounts: HeroAmount[] = [
         money.main && { label: `${money.main.name} · دينار`, amount: money.main.balance.IQD, currency: "IQD" as const },
@@ -96,22 +95,22 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
         c.needsCharges > 0 && {
             key: "no_charges",
             count: c.needsCharges,
-            text: "وصلت بدون مصاريف",
+            text: "خرجت من أم قصر بدون مصاريف",
             action: "أدخل المصاريف",
             href: `/containers${listQuery({ needsCharges: true })}`,
             icon: Receipt,
             color: "pink" as const,
             tone: "bg-utility-pink-50 ring-utility-pink-200",
         },
-        c.arrivedLate > 0 && {
-            key: "arrived",
-            count: c.arrivedLate,
-            text: `في أم قصر منذ أكثر من ${c.warningDays === 2 ? "يومين" : daysText(c.warningDays)}`,
+        c.exitedLate > 0 && {
+            key: "exited",
+            count: c.exitedLate,
+            text: `خرجت من أم قصر ولم تُسلَّم منذ أكثر من ${c.warningDays === 2 ? "يومين" : daysText(c.warningDays)}`,
             action: "عرض",
-            href: `/containers${listQuery({ statuses: ["arrived"], lateOnly: true })}`,
-            icon: Anchor,
-            color: "blue" as const,
-            tone: "bg-utility-blue-50 ring-utility-blue-200",
+            href: `/containers${listQuery({ statuses: ["exited"], lateOnly: true })}`,
+            icon: Truck01,
+            color: "indigo" as const,
+            tone: "bg-utility-indigo-50 ring-utility-indigo-200",
         },
         c.onTheWayLate > 0 && {
             key: "on_the_way",

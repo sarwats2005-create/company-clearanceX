@@ -14,15 +14,13 @@ import { HomeEmpty } from "./home-empty";
 const CHIP_LABEL: Record<HomeFilter, string> = {
     all: "الكل",
     on_the_way: t("statusShort.on_the_way"),
-    arrived: t("statusShort.arrived"),
     exited: t("statusShort.exited"),
-    delivered: "سُلّمت هذا الشهر",
+    delivered: "تم التسليم هذا الشهر",
 };
 
 const EMPTY_TEXT: Record<HomeFilter, string> = {
     all: "لا توجد حاويات حالية. كل الحاويات سُلّمت قبل أكثر من أسبوع.",
     on_the_way: "لا توجد حاويات في الطريق الآن.",
-    arrived: "لا توجد حاويات في أم قصر الآن.",
     exited: "لا توجد حاويات خرجت من أم قصر ولم تُسلَّم بعد.",
     delivered: "لم تُسلَّم أي حاوية هذا الشهر بعد.",
 };

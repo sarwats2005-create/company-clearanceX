@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Anchor, ChevronDown, Edit05, Receipt } from "@untitledui/icons";
+import { AlertTriangle, ChevronDown, Edit05, Receipt, Truck01 } from "@untitledui/icons";
 import { AppDialog } from "@/components/app/app-dialog";
 import { BalanceText } from "@/components/app/balance-text";
 import { AddChargesButton, useChargesSheet } from "@/components/app/charges-sheet";
@@ -49,7 +49,7 @@ export function ChargesSection({
     money,
     isShared,
     canEdit,
-    hasArrived = true,
+    expensesOpen = true,
     sheet = null,
 }: {
     charges: ContainerChargeRow[];
@@ -57,7 +57,7 @@ export function ChargesSection({
     isShared: boolean;
     canEdit: boolean;
     /** Expenses open when the container reaches Umm Qasr (owner, 2026-12-05). */
-    hasArrived?: boolean;
+    expensesOpen?: boolean;
     /** Types, companies and vaults, for «تعديل». */
     sheet?: ChargeSheetData | null;
 }) {
@@ -76,17 +76,17 @@ export function ChargesSection({
                 color="pink"
                 title="المصاريف"
                 actions={
-                    canEdit && hasArrived && active.length > 0 ? (
+                    canEdit && expensesOpen && active.length > 0 ? (
                         <AddChargesButton size="md" color="secondary" className="max-lg:hidden">
                             إضافة مصاريف أخرى
                         </AddChargesButton>
                     ) : undefined
                 }
             />
-            {!hasArrived && (
-                <p className="flex items-center gap-2 rounded-2xl bg-utility-blue-50 px-4 py-3 text-md text-utility-blue-700">
-                    <Anchor className="size-5 shrink-0" aria-hidden="true" />
-                    المصاريف تُفتح بعد «وصول إلى أم قصر». اضغط «موعد الوصول إلى أم قصر» في مراحل الحاوية.
+            {!expensesOpen && (
+                <p className="flex items-center gap-2 rounded-2xl bg-utility-indigo-50 px-4 py-3 text-md text-utility-indigo-700">
+                    <Truck01 className="size-5 shrink-0" aria-hidden="true" />
+                    المصاريف تُفتح بعد «خروج من أم قصر». اضغط «خروج من أم قصر» في مراحل الحاوية.
                 </p>
             )}
 
@@ -101,7 +101,7 @@ export function ChargesSection({
                                 charge={c}
                                 isShared={isShared}
                                 onCancel={canEdit ? (replace) => setCancel({ charge: c, replace }) : undefined}
-                                onEdit={canEdit && sheet && hasArrived ? () => setEditing(c) : undefined}
+                                onEdit={canEdit && sheet && expensesOpen ? () => setEditing(c) : undefined}
                             />
                         ))}
                     </ul>

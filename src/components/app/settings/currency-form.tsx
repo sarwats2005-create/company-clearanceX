@@ -35,7 +35,7 @@ export function CurrencyForm({ initial, rateUpdated }: { initial: { defaultUsdIq
             <div className="flex flex-col gap-5 border-t border-secondary pt-6">
                 <h3 className="text-md font-semibold text-primary">التنبيهات</h3>
                 <Input
-                    label="نبّهني إذا بقيت الحاوية في أم قصر أكثر من (يوم)"
+                    label="نبّهني إذا خرجت الحاوية من أم قصر ولم تُسلَّم بعد أكثر من (يوم)"
                     size="lg"
                     inputMode="numeric"
                     value={v.arrivedWarningDays}

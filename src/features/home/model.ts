@@ -4,7 +4,7 @@ import type { ContainerFilters } from "@/features/containers/queries";
 import { containersText, daysText } from "@/lib/format";
 
 export const HOME_PAGE_SIZE = 25;
-export const HOME_FILTERS = ["all", "on_the_way", "arrived", "exited", "delivered"] as const;
+export const HOME_FILTERS = ["all", "on_the_way", "exited", "delivered"] as const;
 export type HomeFilter = (typeof HOME_FILTERS)[number];
 export interface HomeParams {
     filter: HomeFilter;
@@ -38,9 +38,9 @@ export function homeQuery(p: HomeParams): string {
     return s ? `/?${s}` : "/";
 }
 
-/** "3 حاويات في أم قصر منذ أكثر من 7 أيام" (after من the dual is يومين). */
-export function lateArrivedText(count: number, warningDays: number): string {
-    return `${containersText(count)} في أم قصر منذ أكثر من ${warningDays === 2 ? "يومين" : daysText(warningDays)}`;
+/** "3 حاويات خرجت من أم قصر ولم تُسلَّم منذ أكثر من 7 أيام" (after من the dual is يومين). */
+export function lateExitedText(count: number, warningDays: number): string {
+    return `${containersText(count)} خرجت من أم قصر ولم تُسلَّم منذ أكثر من ${warningDays === 2 ? "يومين" : daysText(warningDays)}`;
 }
 
 export function lateOnTheWayText(count: number): string {
