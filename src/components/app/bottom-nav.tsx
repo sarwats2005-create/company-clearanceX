@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { DotsGrid } from "@untitledui/icons";
+import { AnimatedGrid } from "@/components/app/animated-icons";
 import { usePathname } from "next/navigation";
 import { SlideoutMenu } from "@/components/application/slideout-menus/slideout-menu";
 import { IconTile } from "@/components/app/icon-tile";
@@ -33,7 +33,7 @@ export function BottomNav({ moreFooter }: { moreFooter?: ReactNode }) {
             <IconTile icon={item.icon} color={item.color} size="sm" />
         ) : (
             <span aria-hidden="true" className="inline-flex size-8 items-center justify-center">
-                {item ? <item.icon className="size-6 text-fg-tertiary" strokeWidth={1.75} /> : <DotsGrid className="size-6 text-fg-tertiary" strokeWidth={1.75} />}
+                {item ? <item.icon className="size-6 text-fg-tertiary" strokeWidth={1.75} /> : <AnimatedGrid className="size-6 text-fg-tertiary" strokeWidth={1.75} />}
             </span>
         );
 
@@ -58,7 +58,7 @@ export function BottomNav({ moreFooter }: { moreFooter?: ReactNode }) {
                     <li className="flex flex-1">
                         <button type="button" onClick={() => setMoreOpen(true)} className={itemClass(moreActive)}>
                             {moreActive ? (
-                                <IconTile icon={DotsGrid} color="gray" size="sm" />
+                                <IconTile icon={AnimatedGrid} color="gray" size="sm" />
                             ) : (
                                 iconBox(false, null)
                             )}

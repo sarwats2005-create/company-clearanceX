@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "@untitledui/icons";
+import { AnimatedPlus } from "@/components/app/animated-icons";
 import { EmptyState } from "@/components/application/empty-state/empty-state";
 import { Button } from "@/components/base/buttons/button";
 import { t } from "@/lib/i18n";
@@ -18,7 +18,7 @@ export function HomeEmpty() {
                 <EmptyState.Description>ابدأ بإضافة أول حاوية. تحتاج فقط رقم الحاوية وخط الشحن والتاجر.</EmptyState.Description>
             </EmptyState.Content>
             <EmptyState.Footer>
-                <Button size="lg" iconLeading={Plus} href="/containers/new">
+                <Button size="lg" iconLeading={AnimatedPlus} href="/containers/new">
                     {t("action.newContainer")}
                 </Button>
             </EmptyState.Footer>

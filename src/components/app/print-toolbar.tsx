@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Printer } from "@untitledui/icons";
+import { AnimatedPrinter } from "@/components/app/animated-icons";
 import { Button } from "@/components/base/buttons/button";
 
 /**
@@ -25,7 +25,7 @@ export function PrintToolbar({ autoPrint, backHref, backLabel }: { autoPrint: bo
             <Button size="md" color="link-gray" href={backHref}>
                 {backLabel}
             </Button>
-            <Button size="md" iconLeading={Printer} onClick={() => window.print()}>
+            <Button size="md" iconLeading={AnimatedPrinter} onClick={() => window.print()}>
                 طباعة
             </Button>
         </div>

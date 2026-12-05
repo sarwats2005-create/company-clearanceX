@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "@untitledui/icons";
+import { AnimatedPlus } from "@/components/app/animated-icons";
 import { Button as AriaButton } from "react-aria-components";
 import { IconTile } from "@/components/app/icon-tile";
 import { NEW_ITEMS } from "@/components/app/nav-items";
@@ -19,7 +19,7 @@ export function NewMenu({ compact = false }: { compact?: boolean }) {
                     compact && "px-3",
                 )}
             >
-                <Plus className="size-5" strokeWidth={2.25} />
+                <AnimatedPlus className="size-5" strokeWidth={2.25} />
                 {t("nav.new")}
             </AriaButton>
             <Dropdown.Popover className="w-72 rounded-2xl py-1.5 shadow-xl">

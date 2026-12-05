@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, ChevronDown, Edit05, Receipt, Truck01 } from "@untitledui/icons";
+import { AlertTriangle, ChevronDown, Receipt, Truck01 } from "@untitledui/icons";
+import { AnimatedEdit } from "@/components/app/animated-icons";
 import { AppDialog } from "@/components/app/app-dialog";
 import { BalanceText } from "@/components/app/balance-text";
 import { AddChargesButton, useChargesSheet } from "@/components/app/charges-sheet";
@@ -181,7 +182,7 @@ function ChargeItem({
                 {off && c.cancelReason && <p className="text-sm text-tertiary">سبب الإلغاء: {c.cancelReason}</p>}
             </div>
             {onEdit && (
-                <Button size="sm" color="secondary" iconLeading={Edit05} onClick={onEdit} className="shrink-0">
+                <Button size="sm" color="secondary" iconLeading={AnimatedEdit} onClick={onEdit} className="shrink-0">
                     تعديل
                 </Button>
             )}

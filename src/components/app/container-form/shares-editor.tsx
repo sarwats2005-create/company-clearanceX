@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash01 } from "@untitledui/icons";
+import { AnimatedDelete, AnimatedPlus } from "@/components/app/animated-icons";
 import { EntityCombobox, type EntityOption } from "@/components/app/entity-combobox";
 import { optionalLabel } from "@/components/app/field-label";
 import { IconButton } from "@/components/app/icon-button";
@@ -50,7 +50,7 @@ export function SharesEditor({ unit, onUnitChange, rows, onRowsChange, traders, 
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-tertiary tabular-nums">التاجر {i + 1}</span>
                             {rows.length > 2 && (
-                                <IconButton icon={Trash01} label="حذف هذا التاجر من الحاوية" tone="danger" onPress={() => onRowsChange(rows.filter((r) => r.key !== row.key))} />
+                                <IconButton icon={AnimatedDelete} label="حذف هذا التاجر من الحاوية" tone="danger" onPress={() => onRowsChange(rows.filter((r) => r.key !== row.key))} />
                             )}
                         </div>
                         <div className="grid gap-x-4 gap-y-5 md:grid-cols-[1fr_minmax(0,12rem)]">
@@ -127,7 +127,7 @@ export function SharesEditor({ unit, onUnitChange, rows, onRowsChange, traders, 
             </ol>
             {errors.shares && <p className="text-sm text-error-primary">{errors.shares}</p>}
 
-            <Button color="secondary" size="lg" iconLeading={Plus} className="self-start" onClick={() => onRowsChange([...rows, emptyShare()])}>
+            <Button color="secondary" size="lg" iconLeading={AnimatedPlus} className="self-start" onClick={() => onRowsChange([...rows, emptyShare()])}>
                 {t("form.addTrader")}
             </Button>
 

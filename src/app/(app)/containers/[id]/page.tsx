@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, BellRinging01, ClockRewind, Edit05, InfoCircle, Receipt, Route, Users01 } from "@untitledui/icons";
+import { ArrowLeft, ArrowRight, BellRinging01, ClockRewind, InfoCircle, Receipt, Route, Users01 } from "@untitledui/icons";
+import { AnimatedEdit } from "@/components/app/animated-icons";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -123,7 +124,7 @@ export default async function ContainerPage({ params }: { params: Promise<{ id: 
                         {!archived && (
                             <div className="no-print flex flex-wrap items-center gap-2">
                                 <WhatsAppShareButton text={shareText(c, money.total)} targetId="container-card" fileName={`الحاوية ${c.containerNumber}`} />
-                                <Button size="lg" color="secondary" iconLeading={<Edit05 data-icon aria-hidden="true" />} href={`/containers/${c.id}/edit`}>
+                                <Button size="lg" color="secondary" iconLeading={AnimatedEdit} href={`/containers/${c.id}/edit`}>
                                     {t("action.edit")}
                                 </Button>
                                 <ContainerMenu containerId={c.id} containerNumber={c.containerNumber} canArchive={c.activeCharges === 0} />

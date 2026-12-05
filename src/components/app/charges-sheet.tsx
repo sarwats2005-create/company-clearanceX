@@ -1,7 +1,8 @@
 "use client";
 
 import { type ReactNode, createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Plus, Receipt, Settings01, Star01, Trash01 } from "@untitledui/icons";
+import { AlertTriangle, Plus, Receipt, Settings01, Star01 } from "@untitledui/icons";
+import { AnimatedDelete, AnimatedPlus } from "@/components/app/animated-icons";
 import { useRouter } from "next/navigation";
 import { Button as AriaButton } from "react-aria-components";
 import { toast } from "sonner";
@@ -124,7 +125,7 @@ export function AddChargesButton({
     const { open, canAdd } = useChargesSheet();
     if (!canAdd) return null;
     return (
-        <Button size={size} color={color} iconLeading={Plus} onClick={() => open()} className={className}>
+        <Button size={size} color={color} iconLeading={AnimatedPlus} onClick={() => open()} className={className}>
             {children ?? t("action.addCharges")}
         </Button>
     );
@@ -558,7 +559,7 @@ function ChargeRowEditor({
                         <Star01 className={cx("size-5", type.isDefaultLine && "fill-current")} aria-hidden="true" />
                         {type.isDefaultLine ? "افتراضي" : "اجعله افتراضياً"}
                     </AriaButton>
-                    <IconButton icon={Trash01} label={`إزالة سطر ${type.name}`} tone="danger" onPress={onRemove} />
+                    <IconButton icon={AnimatedDelete} label={`إزالة سطر ${type.name}`} tone="danger" onPress={onRemove} />
                 </div>
             </div>
 

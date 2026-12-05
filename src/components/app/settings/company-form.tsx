@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Building07, Eye, Trash01, Upload01 } from "@untitledui/icons";
+import { Building07, Eye, Upload01 } from "@untitledui/icons";
+import { AnimatedDelete } from "@/components/app/animated-icons";
 import { CardTitle } from "@/components/app/icon-tile";
 import { ReceiptDocument } from "@/components/app/money/receipt-document";
 import { Button } from "@/components/base/buttons/button";
@@ -117,7 +118,7 @@ export function CompanyForm({ initial }: { initial: Values }) {
                                 {v.logo ? "تغيير الشعار" : "رفع الشعار"}
                             </Button>
                             {v.logo && (
-                                <Button size="md" color="tertiary-destructive" iconLeading={Trash01} onClick={() => setV((s) => ({ ...s, logo: null }))}>
+                                <Button size="md" color="tertiary-destructive" iconLeading={AnimatedDelete} onClick={() => setV((s) => ({ ...s, logo: null }))}>
                                     إزالة الشعار
                                 </Button>
                             )}

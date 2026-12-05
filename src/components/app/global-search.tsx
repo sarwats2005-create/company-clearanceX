@@ -1,7 +1,8 @@
 "use client";
 
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Building07, ClockRewind, Container, Receipt, SearchLg, User01, XClose } from "@untitledui/icons";
+import { Building07, ClockRewind, Container, Receipt, User01, XClose } from "@untitledui/icons";
+import { AnimatedSearch } from "@/components/app/animated-icons";
 import { useRouter } from "next/navigation";
 import { useHotkeys } from "react-hotkeys-hook";
 import { BalanceText } from "@/components/app/balance-text";
@@ -175,7 +176,7 @@ export function GlobalSearch({ variant }: { variant: "bar" | "icon" }) {
                 onClick={() => setOpen(true)}
                 className="flex h-12 w-full max-w-xl cursor-pointer items-center gap-2.5 rounded-2xl bg-primary px-4 text-md text-placeholder shadow-card ring-1 ring-secondary outline-focus-ring transition-[background-color] duration-150 ease-smooth ring-inset hover:bg-primary_hover focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-                <SearchLg className="size-5 shrink-0 text-fg-quaternary" aria-hidden="true" />
+                <AnimatedSearch className="size-5 shrink-0 text-fg-quaternary" />
                 <span className="flex-1 truncate text-start">ابحث برقم الحاوية أو اسم التاجر أو رقم الوصل</span>
                 <kbd className="hidden rounded-md px-1.5 py-0.5 font-sans text-xs text-quaternary ring-1 ring-secondary ring-inset xl:inline">Ctrl K</kbd>
             </button>
@@ -186,7 +187,7 @@ export function GlobalSearch({ variant }: { variant: "bar" | "icon" }) {
                 onClick={() => setOpen(true)}
                 className="inline-flex size-11 cursor-pointer items-center justify-center rounded-xl bg-primary shadow-xs ring-1 ring-secondary outline-focus-ring transition-[background-color,transform] duration-150 ease-smooth ring-inset hover:bg-primary_hover focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97]"
             >
-                <SearchLg className="size-5 text-fg-quaternary" aria-hidden="true" />
+                <AnimatedSearch className="size-5 text-fg-quaternary" />
             </button>
         );
 
@@ -201,7 +202,7 @@ export function GlobalSearch({ variant }: { variant: "bar" | "icon" }) {
                     <Dialog aria-label="البحث">
                         <div className="flex max-h-[inherit] flex-col">
                             <div className="flex items-center gap-3 border-b border-secondary px-4 sm:px-5">
-                                <SearchLg className="size-5 shrink-0 text-fg-quaternary" aria-hidden="true" />
+                                <AnimatedSearch className="size-5 shrink-0 text-fg-quaternary" />
                                 <input
                                     autoFocus
                                     role="combobox"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LogOut01 } from "@untitledui/icons";
+import { AnimatedLogout } from "@/components/app/animated-icons";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { logoutAction } from "@/features/auth/actions";
@@ -56,7 +56,7 @@ export function AccountForm({ name, username }: { name: string; username: string
                 </div>
             </form>
             <form action={logoutAction} className="border-t border-secondary pt-6">
-                <Button type="submit" color="secondary-destructive" size="lg" iconLeading={LogOut01}>
+                <Button type="submit" color="secondary-destructive" size="lg" iconLeading={AnimatedLogout}>
                     تسجيل الخروج
                 </Button>
             </form>

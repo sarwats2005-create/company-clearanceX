@@ -1,4 +1,5 @@
-import { Container, Plus } from "@untitledui/icons";
+import { Container } from "@untitledui/icons";
+import { AnimatedPlus } from "@/components/app/animated-icons";
 import { ContainersList } from "@/components/app/containers/containers-list";
 import { FilterChipLink } from "@/components/app/filter-chip";
 import { CardTitle } from "@/components/app/icon-tile";
@@ -40,7 +41,7 @@ export async function CurrentContainers({ params }: { params: HomeParams }) {
                 title="الحاويات الحالية"
                 hint={total ? containersText(total) : "لا شيء هنا"}
                 actions={
-                    <Button size="lg" color="secondary" iconLeading={<Plus data-icon aria-hidden="true" />} href="/containers/new">
+                    <Button size="lg" color="secondary" iconLeading={AnimatedPlus} href="/containers/new">
                         {t("action.newContainer")}
                     </Button>
                 }

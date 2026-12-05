@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Check, ClockRewind, Database01, InfoCircle, Lock01, ReverseLeft, Save01, Trash01 } from "@untitledui/icons";
+import { AlertTriangle, Check, ClockRewind, Database01, InfoCircle, Lock01, ReverseLeft, Save01 } from "@untitledui/icons";
+import { AnimatedDelete, AnimatedSave } from "@/components/app/animated-icons";
 import { Label as AriaLabel, Radio as AriaRadio, RadioGroup as AriaRadioGroup } from "react-aria-components";
 import { AppDialog } from "@/components/app/app-dialog";
 import { CardTitle, IconTile } from "@/components/app/icon-tile";
@@ -111,7 +112,7 @@ export function RestorePointsPanel({
                     <div className="flex-1">
                         <Input label="اسم النقطة (اختياري)" placeholder="مثلاً: قبل جرد آخر الشهر" size="lg" value={label} onChange={setLabel} maxLength={80} />
                     </div>
-                    <Button type="submit" size="xl" iconLeading={Save01} isLoading={save.pending} showTextWhileLoading>
+                    <Button type="submit" size="xl" iconLeading={AnimatedSave} isLoading={save.pending} showTextWhileLoading>
                         حفظ نقطة استرجاع
                     </Button>
                 </form>
@@ -166,7 +167,7 @@ export function RestorePointsPanel({
                                             استرجاع
                                         </Button>
                                         {canDelete && (
-                                            <Button size="md" color="tertiary-destructive" iconLeading={Trash01} onClick={() => setDeleting(p)}>
+                                            <Button size="md" color="tertiary-destructive" iconLeading={AnimatedDelete} onClick={() => setDeleting(p)}>
                                                 حذف
                                             </Button>
                                         )}
@@ -245,7 +246,7 @@ export function RestorePointsPanel({
                         <Button
                             size="lg"
                             color="primary-destructive"
-                            iconLeading={Trash01}
+                            iconLeading={AnimatedDelete}
                             isLoading={remove.pending}
                             onClick={() => deleting && remove.run(deleting.id)}
                         >
