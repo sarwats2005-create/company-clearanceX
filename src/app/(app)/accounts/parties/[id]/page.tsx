@@ -27,13 +27,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 const IN_WORDS: Record<Currency, string> = { USD: "بالدولار", IQD: "بالدينار" };
 
-/** Party headline (PRD §6.2): "المستحق لهم علينا" (we owe them, green) or "المستحق لنا عليهم" (red). */
+/** Party headline (PRD §6.2): "المستحق لهم علينا" (we owe them, red) or "المستحق لنا عليهم" (green). */
 function partyItem(amount: string, c: Currency) {
     const side = balanceSide(amount, c);
     if (side === "settled") return { label: IN_WORDS[c], value: <span className="text-quaternary">مسدد</span> };
     return {
         label: `${side === "weOwe" ? "المستحق لهم علينا" : "المستحق لنا عليهم"} ${IN_WORDS[c]}`,
-        value: <bdi className={cx("num", side === "weOwe" ? "text-success-primary" : "text-error-primary")}>{formatMoney(amount.replace(/^-/, ""), c)}</bdi>,
+        value: <bdi className={cx("num", side === "weOwe" ? "text-error-primary" : "text-success-primary")}>{formatMoney(amount.replace(/^-/, ""), c)}</bdi>,
     };
 }
 

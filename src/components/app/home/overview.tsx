@@ -31,7 +31,7 @@ import { cx } from "@/utils/cx";
 const CARD_LINK =
     "surface group relative flex w-full min-w-0 flex-col gap-3 p-4 outline-focus-ring transition-[box-shadow,transform] duration-150 ease-smooth hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.985] md:p-5";
 
-/** A company's balance in its own words: "لهم 3,600,000 د.ع" (we owe them, green) or "لنا …" (red). */
+/** A company's balance in its own words: "لهم 3,600,000 د.ع" (we owe them, red) or "لنا …" (green). */
 function PartyAmounts({ balance, className }: { balance: Record<Currency, string>; className?: string }) {
     const parts = (["USD", "IQD"] as Currency[]).filter((c) => balanceSide(balance[c], c) !== "settled");
     if (!parts.length) return <span className={cx("shrink-0 text-md text-quaternary", className)}>مسدد</span>;
@@ -40,7 +40,7 @@ function PartyAmounts({ balance, className }: { balance: Record<Currency, string
             {parts.map((c) => {
                 const weOwe = balanceSide(balance[c], c) === "weOwe";
                 return (
-                    <span key={c} className={cx("text-md font-bold whitespace-nowrap", weOwe ? "text-success-primary" : "text-error-primary")}>
+                    <span key={c} className={cx("text-md font-bold whitespace-nowrap", weOwe ? "text-error-primary" : "text-success-primary")}>
                         {weOwe ? "لهم" : "لنا"} <bdi className="num">{formatMoney(balance[c].replace(/^-/, ""), c)}</bdi>
                     </span>
                 );
@@ -192,10 +192,10 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                 <div className="grid gap-3 md:grid-cols-2">
                     <Link
                         href="/accounts/traders?show=owes"
-                        className="group flex flex-col gap-2 rounded-2xl bg-error-primary p-4 ring-1 ring-utility-red-200 outline-focus-ring transition-transform duration-150 ease-smooth ring-inset focus-visible:outline-2 active:scale-[0.98] md:p-5"
+                        className="group flex flex-col gap-2 rounded-2xl bg-success-primary p-4 ring-1 ring-utility-green-200 outline-focus-ring transition-transform duration-150 ease-smooth ring-inset focus-visible:outline-2 active:scale-[0.98] md:p-5"
                     >
                         <span className="flex items-center gap-2 text-md font-semibold text-secondary">
-                            <TrendUp01 className="size-5 text-fg-error-secondary" aria-hidden="true" />
+                            <TrendUp01 className="size-5 text-fg-success-secondary" aria-hidden="true" />
                             لنا عند التجار
                             <ChevronLeft
                                 className="ms-auto size-5 text-fg-quaternary transition-transform duration-150 group-hover:-translate-x-0.5"
@@ -203,16 +203,16 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                             />
                         </span>
                         <span className="text-display-xs font-bold">
-                            <AmountsLine amounts={money.tradersOweUs} tone="text-error-primary" />
+                            <AmountsLine amounts={money.tradersOweUs} tone="text-success-primary" />
                         </span>
                         <span className="text-sm text-tertiary">ما يجب أن يدفعه التجار لنا</span>
                     </Link>
                     <Link
                         href="/accounts/parties"
-                        className="group flex flex-col gap-2 rounded-2xl bg-success-primary p-4 ring-1 ring-utility-green-200 outline-focus-ring transition-transform duration-150 ease-smooth ring-inset focus-visible:outline-2 active:scale-[0.98] md:p-5"
+                        className="group flex flex-col gap-2 rounded-2xl bg-error-primary p-4 ring-1 ring-utility-red-200 outline-focus-ring transition-transform duration-150 ease-smooth ring-inset focus-visible:outline-2 active:scale-[0.98] md:p-5"
                     >
                         <span className="flex items-center gap-2 text-md font-semibold text-secondary">
-                            <TrendDown01 className="size-5 text-fg-success-secondary" aria-hidden="true" />
+                            <TrendDown01 className="size-5 text-fg-error-secondary" aria-hidden="true" />
                             علينا للجهات
                             <ChevronLeft
                                 className="ms-auto size-5 text-fg-quaternary transition-transform duration-150 group-hover:-translate-x-0.5"
@@ -220,7 +220,7 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                             />
                         </span>
                         <span className="text-display-xs font-bold">
-                            <AmountsLine amounts={money.weOweParties} tone="text-success-primary" />
+                            <AmountsLine amounts={money.weOweParties} tone="text-error-primary" />
                         </span>
                         <span className="text-sm text-tertiary">ما يجب أن ندفعه للشركات والشركاء</span>
                     </Link>

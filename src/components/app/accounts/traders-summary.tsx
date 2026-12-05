@@ -63,8 +63,8 @@ export function TradersSummary({ owed, held, counts }: { owed: Record<Currency, 
                 },
             ]}
             bar={[
-                { value: counts.owes, label: "عليهم دين", text: formatNumber(counts.owes), dot: "bg-utility-red-400" },
-                { value: counts.credit, label: "لهم رصيد", text: formatNumber(counts.credit), dot: "bg-utility-green-400" },
+                { value: counts.owes, label: "عليهم دين", text: formatNumber(counts.owes), dot: "bg-utility-green-400" },
+                { value: counts.credit, label: "لهم رصيد", text: formatNumber(counts.credit), dot: "bg-utility-red-400" },
                 { value: counts.settled, label: "مسددون", text: formatNumber(counts.settled), dot: "bg-white/60" },
             ]}
         />

@@ -28,9 +28,9 @@ export function BalanceBand({ items, title }: { items: BandItem[]; title: string
     );
 }
 
-const TONE = { owesUs: "text-error-primary", weOwe: "text-success-primary", settled: "text-quaternary" } as const;
+const TONE = { owesUs: "text-success-primary", weOwe: "text-error-primary", settled: "text-quaternary" } as const;
 
-/** One currency as a big figure: "عليه 2,400 $" (red) / "له 100 $" (green) / "مسدد". */
+/** One currency as a big figure: "عليه 2,400 $" (green, ours to collect) / "له 100 $" (red, ours to pay) / "مسدد". */
 export function SideFigure({ amount, currency }: { amount: string; currency: Currency }) {
     const side = balanceSide(amount, currency);
     if (side === "settled") return <span className={TONE.settled}>{t("balance.settled")}</span>;

@@ -142,3 +142,5 @@ look settings and edit history; expense edits can change everything; the vault l
 Built: migration 0008 (stage `exited`, entry type `revision`, `superseded_by` on entries and charges, trigger lets an edited entry
 hand its number to its replacement only); `reviseEntry` + `editMoney` + `editCharge`; `/money/receipts` (tabs, totals, edit buttons,
 سجل التعديلات, تخصيص الوصل); «تعديل الوصل» page; number boxes refuse letters with a red shake and "اكتب أرقاماً فقط".
+
+- **2026-12-05, money colours:** money owed TO us (traders owe us, "لنا") is GREEN; money WE owe (to parties/companies, "علينا"/"لهم") is RED. Applies to every balance card, pill, figure and summary bar.

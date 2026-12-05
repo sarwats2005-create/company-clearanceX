@@ -19,12 +19,12 @@ const PILL: Record<"trader" | "party", Record<Side, string>> = {
     party: { owesUs: "يرجعون لنا", weOwe: "ندفع لهم", settled: "مسدد" },
 };
 const PILL_TONE: Record<Side, string> = {
-    owesUs: "bg-utility-red-50 text-utility-red-700 ring-utility-red-200",
-    weOwe: "bg-utility-green-50 text-utility-green-700 ring-utility-green-200",
+    owesUs: "bg-utility-green-50 text-utility-green-700 ring-utility-green-200",
+    weOwe: "bg-utility-red-50 text-utility-red-700 ring-utility-red-200",
     settled: "bg-utility-gray-50 text-utility-gray-700 ring-utility-gray-200",
 };
-const INSET: Record<Owing, string> = { owesUs: "bg-error-primary", weOwe: "bg-success-primary" };
-const FIGURE: Record<Owing, string> = { owesUs: "text-error-primary", weOwe: "text-success-primary" };
+const INSET: Record<Owing, string> = { owesUs: "bg-success-primary", weOwe: "bg-error-primary" };
+const FIGURE: Record<Owing, string> = { owesUs: "text-success-primary", weOwe: "text-error-primary" };
 
 /** A steady colour per person, so each trader is recognised at a glance (like contacts in a phone). */
 const AVATAR = [
@@ -58,7 +58,7 @@ export interface BalanceCardItem {
     isInactive?: boolean;
 }
 
-/** Overall side of a card: any debt to us wins, so a trader who owes is always red. */
+/** Overall side of a card: any debt to us wins, so a trader who owes is always green (ours to collect). */
 export function sideOf(balance: Record<Currency, string>): Side {
     const sides = (["USD", "IQD"] as Currency[]).map((c) => balanceSide(balance[c], c));
     if (sides.includes("owesUs")) return "owesUs";
@@ -94,7 +94,7 @@ export function BalanceCard({ item, kind }: { item: BalanceCardItem; kind: "trad
                         {initials(item.name)}
                     </span>
                 ) : (
-                    <IconTile icon={Building07} color={side === "owesUs" ? "red" : side === "weOwe" ? "green" : "gray"} size="lg" />
+                    <IconTile icon={Building07} color={side === "owesUs" ? "green" : side === "weOwe" ? "red" : "gray"} size="lg" />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="truncate text-lg font-semibold text-primary">{item.name}</span>
