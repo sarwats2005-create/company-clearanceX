@@ -83,22 +83,11 @@ export const containerInputSchema = z
         registeredOn: optionalDate,
         expectedArrivalOn: optionalDate,
         arrivedOn: optionalDate,
+        exitedOn: optionalDate,
         deliveredOn: optionalDate,
         notes: optionalText(2000),
-        /**
-         * Optional sea freight while adding (owner, 2026-11-30): the only expense allowed before arrival.
-         * Empty amount = none. Ignored when editing.
-         */
-        seaFreight: z
-            .object({ amount: z.string().default(""), currency: z.enum(["IQD", "USD"]).default("USD"), partyId: z.string().nullish() })
-            .nullish(),
     })
     .superRefine((v, ctx) => {
-        if (v.seaFreight?.amount.trim()) {
-            const a = parseAmount(v.seaFreight.amount, v.seaFreight.currency);
-            if (a === null || Number(a) <= 0) ctx.addIssue({ code: "custom", path: ["seaFreight", "amount"], message: "اكتب المبلغ" });
-            if (!v.seaFreight.partyId || !UUID.test(v.seaFreight.partyId)) ctx.addIssue({ code: "custom", path: ["seaFreight", "partyId"], message: "اختر الشركة" });
-        }
         if (v.shares.length === 0) {
             ctx.addIssue({ code: "custom", path: ["shares", 0, "traderId"], message: "اختر التاجر" });
             return;
@@ -119,13 +108,15 @@ export const containerInputSchema = z
         if (v.splitUnit === "equal") return;
         let sum = new Decimal(0);
         rows.forEach((s, i) => {
-            if (!s.shareValue || new Decimal(s.shareValue).lte(0)) ctx.addIssue({ code: "custom", path: ["shares", i, "shareValue"], message: t("error.shareZero") });
+            if (!s.shareValue || new Decimal(s.shareValue).lte(0))
+                ctx.addIssue({ code: "custom", path: ["shares", i, "shareValue"], message: t("error.shareZero") });
             else sum = sum.plus(s.shareValue);
         });
         if (v.splitUnit === "percent" && !sum.eq(100)) ctx.addIssue({ code: "custom", path: ["shares"], message: t("error.percentTotal") });
     })
     .transform((v) => {
-        if (v.isShared) return { ...v, splitUnit: v.splitUnit ?? null, shares: v.splitUnit === "equal" ? v.shares.map((s) => ({ ...s, shareValue: null })) : v.shares };
+        if (v.isShared)
+            return { ...v, splitUnit: v.splitUnit ?? null, shares: v.splitUnit === "equal" ? v.shares.map((s) => ({ ...s, shareValue: null })) : v.shares };
         // A normal container is one share of 100% (PRD §5.3): one trader, no share value, no unit.
         return { ...v, splitUnit: null, shares: [{ ...v.shares[0], shareValue: null }] };
     });
@@ -134,14 +125,18 @@ export type ContainerInput = z.input<typeof containerInputSchema>;
 export type ContainerData = z.output<typeof containerInputSchema>;
 
 export const statusChangeSchema = z.object({
-    to: z.enum(["on_the_way", "arrived", "delivered"], { error: "اختر المرحلة" }),
+    to: z.enum(["on_the_way", "arrived", "exited", "delivered"], { error: "اختر المرحلة" }),
     date: z.string({ error: "اختر التاريخ" }),
     note: optionalText(500),
 });
 export type StatusChangeInput = z.input<typeof statusChangeSchema>;
 
 export const traderSchema = z.object({
-    name: z.string({ error: t("error.required") }).trim().min(1, t("error.required")).max(100, "الحد الأقصى 100 حرفاً"),
+    name: z
+        .string({ error: t("error.required") })
+        .trim()
+        .min(1, t("error.required"))
+        .max(100, "الحد الأقصى 100 حرفاً"),
     phone: optionalText(30),
 });
 export type TraderInput = z.input<typeof traderSchema>;

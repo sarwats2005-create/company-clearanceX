@@ -27,12 +27,9 @@ export interface FormValues {
     registeredOn: string | null;
     expectedArrivalOn: string | null;
     arrivedOn: string | null;
+    exitedOn: string | null;
     deliveredOn: string | null;
     notes: string;
-    /** Optional sea freight while adding (owner, 2026-11-30). Empty amount = none. */
-    seaFreightAmount: string;
-    seaFreightCurrency: "IQD" | "USD";
-    seaFreightPartyId: string | null;
 }
 
 let seq = 0;
@@ -40,7 +37,12 @@ export const newRowKey = () => `r${Date.now().toString(36)}${(seq++).toString(36
 
 export const emptyShare = (traderId: string | null = null): ShareRow => ({ key: newRowKey(), traderId, shareValue: "", goods: "", cartons: "", weightKg: "" });
 
-export function emptyValues(defaults: { shippingLineId: string | null; portOfLoadingId: string | null; companyPartyId: string | null; registeredOn: string }): FormValues {
+export function emptyValues(defaults: {
+    shippingLineId: string | null;
+    portOfLoadingId: string | null;
+    companyPartyId: string | null;
+    registeredOn: string;
+}): FormValues {
     return {
         containerNumber: "",
         shippingLineId: defaults.shippingLineId,
@@ -57,11 +59,9 @@ export function emptyValues(defaults: { shippingLineId: string | null; portOfLoa
         registeredOn: defaults.registeredOn,
         expectedArrivalOn: null,
         arrivedOn: null,
+        exitedOn: null,
         deliveredOn: null,
         notes: "",
-        seaFreightAmount: "",
-        seaFreightCurrency: "USD",
-        seaFreightPartyId: null,
     };
 }
 
@@ -89,9 +89,9 @@ export function toInput(v: FormValues): ContainerInput {
         registeredOn: v.registeredOn,
         expectedArrivalOn: v.expectedArrivalOn,
         arrivedOn: v.arrivedOn,
+        exitedOn: v.exitedOn,
         deliveredOn: v.deliveredOn,
         notes: v.notes,
-        seaFreight: v.seaFreightAmount.trim() ? { amount: v.seaFreightAmount, currency: v.seaFreightCurrency, partyId: v.seaFreightPartyId } : null,
     };
 }
 
@@ -114,6 +114,7 @@ export function fromContainer(c: {
     registeredOn: string;
     expectedArrivalOn: string | null;
     arrivedOn: string | null;
+    exitedOn: string | null;
     deliveredOn: string | null;
     notes: string | null;
 }): FormValues {
@@ -140,11 +141,9 @@ export function fromContainer(c: {
         registeredOn: c.registeredOn,
         expectedArrivalOn: c.expectedArrivalOn,
         arrivedOn: c.arrivedOn,
+        exitedOn: c.exitedOn,
         deliveredOn: c.deliveredOn,
         notes: c.notes ?? "",
-        seaFreightAmount: "",
-        seaFreightCurrency: "USD",
-        seaFreightPartyId: null,
     };
 }
 
@@ -153,10 +152,18 @@ export type SectionKey = "shipment" | "goods" | "dates";
 /** Filled = different from the starting default (so a fresh form reads "0 من 6"). */
 export function sectionCounts(v: FormValues, defaults: { companyPartyId: string | null }, status: ContainerStatus | null) {
     const s0 = v.shares[0];
-    const shipment = [v.portOfLoadingId, v.billOfLadingNumber.trim(), v.containerSizeId, v.quantity.trim() && v.quantity.trim() !== "1", v.faxNumber.trim(), v.companyPartyId && v.companyPartyId !== defaults.companyPartyId];
+    const shipment = [
+        v.portOfLoadingId,
+        v.billOfLadingNumber.trim(),
+        v.containerSizeId,
+        v.quantity.trim() && v.quantity.trim() !== "1",
+        v.faxNumber.trim(),
+        v.companyPartyId && v.companyPartyId !== defaults.companyPartyId,
+    ];
     const goods = [s0?.goods.trim(), s0?.cartons.trim(), s0?.weightKg.trim(), v.destination.trim()];
     const dates = [v.registeredOn, v.expectedArrivalOn, v.notes.trim()];
-    if (status === "arrived" || status === "delivered") dates.push(v.arrivedOn);
+    if (status === "arrived" || status === "exited" || status === "delivered") dates.push(v.arrivedOn);
+    if (status === "exited" || status === "delivered") dates.push(v.exitedOn);
     if (status === "delivered") dates.push(v.deliveredOn);
     const count = (xs: unknown[]) => ({ filled: xs.filter(Boolean).length, total: xs.length });
     return { shipment: count(shipment), goods: count(goods), dates: count(dates) };
@@ -166,6 +173,6 @@ export function sectionCounts(v: FormValues, defaults: { companyPartyId: string 
 export function sectionOf(key: string): SectionKey | null {
     if (["portOfLoadingId", "billOfLadingNumber", "containerSizeId", "quantity", "faxNumber", "companyPartyId"].includes(key)) return "shipment";
     if (["destination"].includes(key) || /^shares\.0\.(goods|cartons|weightKg)$/.test(key)) return "goods";
-    if (["registeredOn", "expectedArrivalOn", "arrivedOn", "deliveredOn", "notes"].includes(key)) return "dates";
+    if (["registeredOn", "expectedArrivalOn", "arrivedOn", "exitedOn", "deliveredOn", "notes"].includes(key)) return "dates";
     return null;
 }

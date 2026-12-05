@@ -17,10 +17,6 @@ export default async function NewContainerPage({ searchParams }: { searchParams:
     const today = todayISO();
     const { trader } = await searchParams;
     const initial = emptyValues({ ...options.defaults, registeredOn: today });
-    if (options.seaFreight) {
-        initial.seaFreightCurrency = options.seaFreight.currency;
-        initial.seaFreightPartyId = options.seaFreight.partyId;
-    }
     if (typeof trader === "string" && options.traders.some((t) => t.id === trader)) initial.shares = [emptyShare(trader)];
     return (
         <>
@@ -29,7 +25,7 @@ export default async function NewContainerPage({ searchParams }: { searchParams:
                 title="حاوية جديدة"
                 icon={Container}
                 iconColor="orange"
-                description="رقم الحاوية، خط الشحن، والتاجر. بعد الحفظ تكون الحاوية «في الطريق» مباشرة."
+                description="رقم الحاوية، خط الشحن، والتاجر. بعد الحفظ تكون الحاوية «في الطريق». المصاريف تُدخل بعد وصولها إلى أم قصر."
             />
             <ContainerForm mode="create" initial={initial} options={options} today={today} />
         </>

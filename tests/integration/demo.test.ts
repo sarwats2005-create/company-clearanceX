@@ -69,22 +69,24 @@ describe("pnpm db:demo (PRD §12)", () => {
         expect(await tb("باسم جاسم")).toBe("900000");
         // Paid in dollars for a dinar debt.
         expect(await tb("نبيل عدنان")).toBe("0");
-        // Cancelled receipt, cancelled charge, and the 250,000 he overpaid kept as his credit.
+        // A cancelled receipt, an edited fine, and the 250,000 he overpaid kept as his credit.
         expect(await tb("فراس يوسف")).toBe("-250000");
 
-        // A cancelled receipt and a cancelled charge exist, and every movement has a reason.
-        expect(await db.$count(journalEntries, eq(journalEntries.type, "reversal"))).toBe(2);
+        // A cancelled receipt, an edited fine and an edited rent receipt exist, and every movement has a reason.
+        expect(await db.$count(journalEntries, eq(journalEntries.type, "reversal"))).toBe(1);
+        expect(await db.$count(journalEntries, eq(journalEntries.type, "revision"))).toBe(2);
         const noReason = await db.execute(
             sql`select 1 from journal_entries where receipt_no is not null and type not in ('container_charge', 'reversal') and coalesce(meta->>'note', '') = ''`,
         );
         expect(noReason.rows).toEqual([]);
-        // Hand-overs, a dollar payment for a dinar debt, an exchange, office expenses, deposits and a withdrawal.
+        // Companies paid by hand, a dollar payment for a dinar debt, an exchange, office expenses, deposits and a withdrawal.
         // Paying a trader and receiving from a company are no longer used (owner, 2026-11-30).
         const types = (await db.selectDistinct({ t: journalEntries.type }).from(journalEntries)).map((r) => r.t);
         for (const t of ["receive_from_trader", "pay_party", "deposit", "withdraw", "exchange", "general_expense", "reversal"] as const)
             expect(types).toContain(t);
+        // No payment hands money to a company on its own anymore (owner, 2026-12-05).
         const handed = await db.execute(sql`select 1 from journal_entries where meta ? 'passes'`);
-        expect(handed.rows.length).toBeGreaterThan(3);
+        expect(handed.rows).toEqual([]);
         for (const t of ["receive_from_party", "pay_trader"] as const) expect(types).not.toContain(t);
         const fx = await db.execute(sql`select 1 from journal_entries where type = 'receive_from_trader' and fx_rate is not null`);
         expect(fx.rows.length).toBe(1);

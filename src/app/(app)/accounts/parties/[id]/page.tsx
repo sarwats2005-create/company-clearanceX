@@ -53,7 +53,7 @@ export default async function PartyAccountPage({ params, searchParams }: { param
             <PageHeader
                 icon={Building07}
                 iconColor="teal"
-                eyebrow={<ParentLink href="/accounts/parties">حسابات الجهات</ParentLink>}
+                eyebrow={<ParentLink href="/accounts/parties">جهات خارجية</ParentLink>}
                 title={party.name}
                 description={
                     <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">

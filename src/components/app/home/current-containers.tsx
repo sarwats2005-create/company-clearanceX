@@ -1,7 +1,7 @@
 import { Container, Plus } from "@untitledui/icons";
-import { CardTitle } from "@/components/app/icon-tile";
 import { ContainersList } from "@/components/app/containers/containers-list";
 import { FilterChipLink } from "@/components/app/filter-chip";
+import { CardTitle } from "@/components/app/icon-tile";
 import { Button } from "@/components/base/buttons/button";
 import { db } from "@/db";
 import { listContainers } from "@/features/containers/queries";
@@ -15,6 +15,7 @@ const CHIP_LABEL: Record<HomeFilter, string> = {
     all: "الكل",
     on_the_way: t("statusShort.on_the_way"),
     arrived: t("statusShort.arrived"),
+    exited: t("statusShort.exited"),
     delivered: "سُلّمت هذا الشهر",
 };
 
@@ -22,6 +23,7 @@ const EMPTY_TEXT: Record<HomeFilter, string> = {
     all: "لا توجد حاويات حالية. كل الحاويات سُلّمت قبل أكثر من أسبوع.",
     on_the_way: "لا توجد حاويات في الطريق الآن.",
     arrived: "لا توجد حاويات في أم قصر الآن.",
+    exited: "لا توجد حاويات خرجت من أم قصر ولم تُسلَّم بعد.",
     delivered: "لم تُسلَّم أي حاوية هذا الشهر بعد.",
 };
 
@@ -32,7 +34,7 @@ export async function CurrentContainers({ params }: { params: HomeParams }) {
     const pages = Math.max(Math.ceil(total / pageSize), 1);
 
     return (
-        <section aria-labelledby="current-title" className="surface flex flex-col gap-4 p-4 md:p-6">
+        <section aria-labelledby="current-title" className="flex flex-col gap-4 surface p-4 md:p-6">
             <CardTitle
                 id="current-title"
                 icon={Container}

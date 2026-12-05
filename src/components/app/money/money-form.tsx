@@ -16,7 +16,7 @@ import { Input } from "@/components/base/input/input";
 import { Toggle } from "@/components/base/toggle/toggle";
 import type { Currency } from "@/db/schema";
 import type { VaultShortfall } from "@/features/ledger/vault-check";
-import { checkMoneyAction, postMoneyAction, traderDebtsAction } from "@/features/money/actions";
+import { checkMoneyAction, editMoneyAction, postMoneyAction, traderDebtsAction } from "@/features/money/actions";
 import {
     type FormErrors,
     type MoneyFormOptions,
@@ -25,14 +25,14 @@ import {
     type Prefill,
     debtSide,
     emptyForm,
-    noteText,
-    passesFor,
-    paymentPlanFor,
     formSentence,
     fullAmount,
+    noteText,
     onAmountChange,
     onDebtChange,
     onRateChange,
+    passesFor,
+    paymentPlanFor,
     toMoneyInput,
     validateForm,
     vaultFor,
@@ -42,9 +42,9 @@ import { type MoneyKind, type PayReason, otherCurrency } from "@/features/money/
 import { useAction } from "@/hooks/use-action";
 import { formatDate, formatMoney } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { cx } from "@/utils/cx";
 import { balanceWords } from "./money-kinds";
 import { PaymentCoverage } from "./payment-coverage";
-import { cx } from "@/utils/cx";
 
 const CURRENCY_OPTIONS: { value: Currency; label: string }[] = [
     { value: "IQD", label: "دينار" },
@@ -77,6 +77,8 @@ export function MoneyForm({
     reasons = [],
     today,
     prefill,
+    initial,
+    edit,
 }: {
     kind: MoneyKind;
     options: MoneyFormOptions;
@@ -84,10 +86,13 @@ export function MoneyForm({
     reasons?: string[];
     today: string;
     prefill: Prefill;
+    /** «تعديل الوصل»: the receipt's values, and the receipt being edited (owner, 2026-12-05). */
+    initial?: Partial<MoneyFormState>;
+    edit?: { entryId: string; receiptNo: string };
 }) {
     const router = useRouter();
     const [opts, setOpts] = useState(options);
-    const [f, setF] = useState<MoneyFormState>(() => emptyForm(kind, options, today, prefill));
+    const [f, setF] = useState<MoneyFormState>(() => ({ ...emptyForm(kind, options, today, prefill), ...initial }));
     const [errors, setErrors] = useState<FormErrors>({});
     const [confirm, setConfirm] = useState<{ sentence: string; shortfalls: VaultShortfall[] } | null>(null);
     const [addCategory, setAddCategory] = useState<string | null>(null);
@@ -110,10 +115,15 @@ export function MoneyForm({
     const extra: PaymentExtra = { debts, plan, traderName: opts.traders.find((x) => x.id === f.traderId)?.name };
 
     const check = useAction(checkMoneyAction);
-    const save = useAction(postMoneyAction, {
+    const saveNew = useAction(postMoneyAction, {
         success: (d) => t("toast.receiptSaved", { number: d.receiptNo }),
         onSuccess: (d) => router.push(`/money/receipts/${d.entryId}`),
     });
+    const saveEdit = useAction((input: Parameters<typeof postMoneyAction>[0]) => editMoneyAction(edit?.entryId ?? "", input), {
+        success: (d) => `تم تعديل الوصل ${d.receiptNo}. القاصة تحدّثت`,
+        onSuccess: (d) => router.push(`/money/receipts/${d.entryId}`),
+    });
+    const save = edit ? saveEdit : saveNew;
 
     const update = (next: MoneyFormState, touched: string[]) => {
         setF(next);
@@ -234,7 +244,7 @@ export function MoneyForm({
         <>
             <form
                 noValidate
-                className="surface flex w-full max-w-[42rem] flex-col gap-6 p-5 pb-32 md:p-7 lg:pb-7"
+                className="flex w-full max-w-[42rem] flex-col gap-6 surface p-5 pb-32 md:p-7 lg:pb-7"
                 onSubmit={(e) => {
                     e.preventDefault();
                     onSave();
@@ -500,7 +510,9 @@ export function MoneyForm({
                                                     aria-pressed={on}
                                                     className={cx(
                                                         "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full px-4 py-2 text-start text-md font-medium ring-1 outline-focus-ring transition duration-100 ease-linear ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97]",
-                                                        on ? "bg-brand-solid text-white ring-transparent" : "bg-primary text-secondary ring-primary hover:bg-primary_hover",
+                                                        on
+                                                            ? "bg-brand-solid text-white ring-transparent"
+                                                            : "bg-primary text-secondary ring-primary hover:bg-primary_hover",
                                                     )}
                                                 >
                                                     {on && <Check className="size-4 shrink-0" aria-hidden="true" />}
@@ -515,10 +527,10 @@ export function MoneyForm({
                     </div>
                 </div>
 
-                <div className="glass no-print fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5rem)] z-10 rounded-3xl p-3 shadow-hero lg:static lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
+                <div className="no-print fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5rem)] z-10 rounded-3xl glass p-3 shadow-hero lg:static lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-start">
                         <Button type="submit" size="lg" className="sm:min-w-48" isLoading={check.pending} showTextWhileLoading>
-                            حفظ وإصدار الوصل
+                            {edit ? "حفظ التعديل" : "حفظ وإصدار الوصل"}
                         </Button>
                         <Button size="lg" color="tertiary" href="/money" className="max-sm:hidden">
                             {t("action.cancel")}
@@ -562,9 +574,7 @@ export function MoneyForm({
                                 f.passOn &&
                                 passesFor(f, extra)
                                     .filter((p) => Number(p.amount.replace(/[^\d.]/g, "")) > 0)
-                                    .map((p) => (
-                                        <ConfirmPass key={p.partyId} name={p.partyName} amount={p.amount} currency={debtCurrency} />
-                                    ))}
+                                    .map((p) => <ConfirmPass key={p.partyId} name={p.partyName} amount={p.amount} currency={debtCurrency} />)}
                         </dl>
                         {confirm.shortfalls.length > 0 && (
                             <div

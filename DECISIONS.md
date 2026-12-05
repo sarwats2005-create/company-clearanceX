@@ -132,3 +132,14 @@ existing ones). "تم التسجيل" is a count of all containers, archived too
 `needsChargesSql` (arrived/delivered with no other live charge) drives the reminder card, list tag and filter. Traders got their
 own nav item and card page; الحسابات opens on the companies.
 
+## Edits keep the receipt number; stages and expense rules (2026-12-05)
+
+Money rows stay immutable. An edit (`reviseEntry`) posts a hidden `revision` entry that takes the old lines back on the old date,
+marks the old entry `superseded_by` the new id and frees its receipt number; the new entry is posted with that id and number. The
+trigger `cc_entries_only_cancel` allows only that hand-over (number → NULL once, with `superseded_by`). Statements, month totals,
+debts and lists skip superseded entries and `revision` entries; history lives in `audit_log` (action `update`) and on the
+container. Charges edit the same way (`container_charges.superseded_by`). Each charge type is allowed once per live container
+(`usedTypes`), only after arrival (`hasArrived`: arrived, exited, delivered). Hand-overs (`passes`) are refused: payments go
+whole into the vault. Stage `exited` (خروج من أم قصر, `exited_on`) sits between arrived and delivered. Number inputs
+(`inputMode` decimal/numeric) refuse letters in the base `Input` with a red shake.
+

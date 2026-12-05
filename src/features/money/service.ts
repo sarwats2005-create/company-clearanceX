@@ -9,6 +9,7 @@ import { getBalance } from "@/features/ledger/balances";
 import { postEntry } from "@/features/ledger/post-entry";
 import * as postings from "@/features/ledger/postings";
 import { reverseEntry } from "@/features/ledger/reverse-entry";
+import { reviseEntry } from "@/features/ledger/revise-entry";
 import type { LedgerLine } from "@/features/ledger/types";
 import { type VaultOutflow, type VaultShortfall, vaultShortfalls } from "@/features/ledger/vault-check";
 import { DomainError } from "@/lib/errors";
@@ -16,9 +17,9 @@ import { formatMoney, todayISO } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { roundTo } from "@/lib/money";
 import { getTraderDebts } from "./debts";
-import { planPayment } from "./payment-plan";
 import { ENTRY_TYPE_OF, type MoneyMeta, PAY_REASON_LABEL, rateOf } from "./describe";
-import { type MoneyData, type MoneyInput, OWNER_VAULT_KINDS, moneySchema, otherCurrency } from "./schemas";
+import { planPayment } from "./payment-plan";
+import { type MoneyData, type MoneyInput, type MoneyKind, OWNER_VAULT_KINDS, moneySchema, otherCurrency } from "./schemas";
 
 export type { MoneyInput };
 
@@ -84,12 +85,17 @@ async function resolve(tx: DbOrTx, d: MoneyData): Promise<Resolved> {
             const debts = await getTraderDebts(tx, tr.id, debtCurrency);
             const plan = planPayment(debts.buckets, debts.paidBefore, debtAmount);
             // Hand-overs: only to companies we owe, never more than we owe them.
+            // Owner, 2026-12-05: every payment goes whole into the main vault; companies are paid later, by hand.
+            if (d.passes.length) throw new DomainError("كل دفعة تدخل القاصة كاملة. ادفع للجهة لاحقاً من «دفع لجهة»", "passes");
             const passes: { partyId: string; partyName: string; amount: string }[] = [];
             for (const x of d.passes) {
                 const p = await partyFor(tx, x.partyId);
                 const owed = new Decimal(await getBalance(tx, { kind: "party", refId: p.id }, debtCurrency)).neg();
                 if (new Decimal(x.amount).gt(owed))
-                    throw new DomainError(`المبلغ المسلَّم إلى ${p.name} أكبر مما لها علينا (${formatMoney(Decimal.max(owed, 0).toString(), debtCurrency)})`, "passes");
+                    throw new DomainError(
+                        `المبلغ المسلَّم إلى ${p.name} أكبر مما لها علينا (${formatMoney(Decimal.max(owed, 0).toString(), debtCurrency)})`,
+                        "passes",
+                    );
                 passes.push({ partyId: p.id, partyName: p.name, amount: x.amount });
             }
             const passed = passes.reduce((s, x) => s.plus(x.amount), new Decimal(0));
@@ -293,6 +299,65 @@ export async function postMoney(tx: DbOrTx, input: MoneyInput, userId: string): 
         userId,
     });
     return { entryId, receiptNo: receiptNo! };
+}
+
+/** The money kind of a receipt, from its entry type (the forms' names). */
+const KIND_OF_TYPE: Partial<Record<string, MoneyKind>> = Object.fromEntries(Object.entries(ENTRY_TYPE_OF).map(([k, v]) => [v, k as MoneyKind]));
+
+/**
+ * Edits a receipt (owner, 2026-12-05: "edit in place, keep history"). The receipt keeps its number; the old version's money
+ * is taken back (reviseEntry) and the new one posted, so the vault and the trader's or company's balance follow. Who
+ * changed it, when, and the old and new values go to the history. Same kind only; a cancelled or old-kind receipt can't
+ * be edited.
+ */
+export async function editMoney(tx: DbOrTx, entryId: string, input: MoneyInput, userId: string): Promise<{ entryId: string; receiptNo: string }> {
+    const [old] = await tx.select().from(journalEntries).where(eq(journalEntries.id, entryId));
+    if (!old || !old.receiptNo) throw new DomainError("لم يُعثر على الوصل");
+    if (old.cancelledAt) throw new DomainError("هذا الوصل ملغى، لا يمكن تعديله");
+    if (old.supersededBy) throw new DomainError("هذا الوصل عُدّل مسبقاً. افتح النسخة الحالية");
+    if (old.type === "container_charge") throw new DomainError("هذا الوصل مصروف حاوية. عدّله من صفحة الحاوية");
+    const kind = KIND_OF_TYPE[old.type];
+    if (!kind || old.type === "reversal" || old.type === "revision") throw new DomainError("هذا الوصل لا يُعدَّل. ألغِه وسجّل غيره");
+    if (input.kind !== kind) throw new DomainError("لا يمكن تغيير نوع الوصل عند التعديل");
+    const d = moneySchema.parse(input);
+    // Take the old version back first, so debts and vault checks see the money without it.
+    const { newEntryId, receiptNo } = await reviseEntry(tx, old.id, userId);
+    const r = await resolve(tx, d);
+    if (!r.meta.note) r.meta = { ...r.meta, note: autoReason(d, r), autoNote: true };
+    if (!d.allowNegative && (await vaultShortfalls(tx, outflowsOf(d))).length) throw new DomainError(t("warn.negativeVault"), "allowNegative");
+    await postEntry(tx, {
+        id: newEntryId,
+        receiptNo,
+        type: ENTRY_TYPE_OF[d.kind],
+        date: d.date,
+        receiptKind: RECEIPT_KIND[d.kind],
+        description: r.description,
+        counterpartyLabel: r.counterpartyLabel,
+        amount: r.amount,
+        currency: r.currency,
+        fxRate: r.fxRate,
+        meta: { ...r.meta, editedFrom: old.id, editedAt: new Date().toISOString() },
+        containerTags: r.containerTags,
+        userId,
+        lines: r.lines,
+    });
+    await audit(tx, {
+        table: "journal_entries",
+        recordId: newEntryId,
+        action: "update",
+        before: {
+            entryId: old.id,
+            receiptNo,
+            date: old.entryDate,
+            amount: old.amount,
+            currency: old.currency,
+            counterparty: old.counterpartyLabel,
+            note: (old.meta as MoneyMeta).note ?? null,
+        },
+        after: { receiptNo, date: d.date, amount: r.amount, currency: r.currency, counterparty: r.counterpartyLabel, note: r.meta.note ?? null },
+        userId,
+    });
+    return { entryId: newEntryId, receiptNo: receiptNo! };
 }
 
 /** Vaults this action would take below zero (empty when none). */

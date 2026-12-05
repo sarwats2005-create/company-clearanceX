@@ -2,17 +2,17 @@
 
 import { type ReactNode, createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Plus, Receipt, Settings01, Star01, Trash01 } from "@untitledui/icons";
-import { Button as AriaButton } from "react-aria-components";
 import { useRouter } from "next/navigation";
+import { Button as AriaButton } from "react-aria-components";
 import { toast } from "sonner";
 import { AppDialog } from "@/components/app/app-dialog";
 import { DateField } from "@/components/app/date-field";
 import { optionalLabel } from "@/components/app/field-label";
 import { IconButton } from "@/components/app/icon-button";
 import { IconTile } from "@/components/app/icon-tile";
-import { StepBar } from "@/components/app/step-bar";
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { SelectField } from "@/components/app/select-field";
+import { StepBar } from "@/components/app/step-bar";
 import { SlideoutMenu } from "@/components/application/slideout-menus/slideout-menu";
 import { Button } from "@/components/base/buttons/button";
 import { Dropdown } from "@/components/base/dropdown/dropdown";
@@ -60,7 +60,17 @@ export const useChargesSheet = () => useContext(SheetContext);
  * Holds the sheet for one container; any AddChargesButton below opens it. `data` is null for a cancelled container.
  * `startInFlow`: the container was just added, so the sheet opens by itself as step 2 of adding a container.
  */
-export function ChargesSheetProvider({ data, today, startInFlow = false, children }: { data: ChargeSheetData | null; today: string; startInFlow?: boolean; children: ReactNode }) {
+export function ChargesSheetProvider({
+    data,
+    today,
+    startInFlow = false,
+    children,
+}: {
+    data: ChargeSheetData | null;
+    today: string;
+    startInFlow?: boolean;
+    children: ReactNode;
+}) {
     const router = useRouter();
     const [state, setState] = useState<{ isOpen: boolean; key: number; prefill: ChargePrefill | null; flow: boolean }>({
         isOpen: false,
@@ -76,7 +86,10 @@ export function ChargesSheetProvider({ data, today, startInFlow = false, childre
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [startInFlow]);
     const value = useMemo(
-        () => ({ open: (prefill?: ChargePrefill) => setState((s) => ({ isOpen: true, key: s.key + 1, prefill: prefill ?? null, flow: false })), canAdd: !!data }),
+        () => ({
+            open: (prefill?: ChargePrefill) => setState((s) => ({ isOpen: true, key: s.key + 1, prefill: prefill ?? null, flow: false })),
+            canAdd: !!data,
+        }),
         [data],
     );
     return (
@@ -143,7 +156,10 @@ function ChargesSheet({
     const [rows, setRows] = useState<Record<string, SheetRow>>(() => {
         const type = prefill && initialData.chargeTypes.find((x) => x.id === prefill.chargeTypeId);
         if (type) return { [type.id]: { ...newRow(type, initialData), ...prefill!.row } };
-        return Object.fromEntries(initialData.chargeTypes.filter((x) => x.isDefaultLine).map((x) => [x.id, newRow(x, initialData)]));
+        // Default lines, minus the types this container already has (each type once, owner 2026-12-05).
+        return Object.fromEntries(
+            initialData.chargeTypes.filter((x) => x.isDefaultLine && !initialData.usedTypeIds.includes(x.id)).map((x) => [x.id, newRow(x, initialData)]),
+        );
     });
     const [added, setAdded] = useState<string[]>(() => Object.keys(rows));
     const [dirty, setDirty] = useState(false);
@@ -154,11 +170,12 @@ function ChargesSheet({
     // Lines stay in the order they were added; a new line goes to the bottom.
     const order = added.filter((id) => rows[id] && types.some((x) => x.id === id));
     const summary = sheetSummary(data, order, rows);
-    const available = types.filter((x) => !rows[x.id]);
+    const used = new Set(data.usedTypeIds);
+    const available = types.filter((x) => !rows[x.id] && !used.has(x.id));
+    const usedTypes = types.filter((x) => used.has(x.id));
 
     const save = useAction(addChargesAction, {
-        success: (r) =>
-            (flow ? "تم! أُضيفت الحاوية ومصاريفها" : "تم حفظ المصاريف") + (r.receiptNos.length ? ` · رقم الوصل ${r.receiptNos.join("، ")}` : ""),
+        success: (r) => (flow ? "تم! أُضيفت الحاوية ومصاريفها" : "تم حفظ المصاريف") + (r.receiptNos.length ? ` · رقم الوصل ${r.receiptNos.join("، ")}` : ""),
         onSuccess: () => {
             setConfirm(null);
             onClose();
@@ -286,7 +303,9 @@ function ChargesSheet({
                     <div className="flex items-center gap-3">
                         <IconTile icon={Receipt} color="pink" size="lg" />
                         <div className="flex min-w-0 flex-col">
-                            <h2 className="text-lg font-semibold text-primary">{flow ? "الخطوة 2: مصاريف الحاوية" : "إضافة مصاريف"}</h2>
+                            <h2 className="text-lg font-semibold text-primary">
+                                {flow ? "الخطوة 2: مصاريف الحاوية" : used.size ? "إضافة مصاريف أخرى" : "مصاريف الحاوية"}
+                            </h2>
                             <p className="text-md text-tertiary">
                                 على الحاوية <bdi className="cn">{c.containerNumber}</bdi>
                                 {c.isShared ? ` · مشتركة بين ${c.shares.map((s) => s.name).join(" و ")}` : c.shares[0] ? ` · ${c.shares[0].name}` : ""}
@@ -331,6 +350,7 @@ function ChargesSheet({
 
                         <AddLineMenu
                             types={available}
+                            used={usedTypes}
                             parties={data.parties}
                             onAdd={(id) => {
                                 setDirty(true);
@@ -527,7 +547,7 @@ function ChargeRowEditor({
                         aria-label={type.isDefaultLine ? `«${type.name}» سطر افتراضي. اضغط لإلغاء ذلك` : `اجعل «${type.name}» سطراً افتراضياً`}
                         className={({ isFocusVisible }) =>
                             cx(
-                                "inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold ring-1 transition-[background-color,color,transform] duration-150 ease-smooth ring-inset data-pressed:scale-[0.96] disabled:cursor-wait disabled:opacity-60",
+                                "inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold ring-1 transition-[background-color,color,transform] duration-150 ease-smooth ring-inset disabled:cursor-wait disabled:opacity-60 data-pressed:scale-[0.96]",
                                 type.isDefaultLine
                                     ? "bg-utility-yellow-50 text-utility-yellow-700 ring-utility-yellow-200"
                                     : "bg-primary text-tertiary ring-secondary hover:bg-primary_hover hover:text-secondary",
@@ -693,10 +713,13 @@ function ChargeRowEditor({
  */
 function AddLineMenu({
     types,
+    used,
     parties,
     onAdd,
 }: {
     types: ChargeSheetData["chargeTypes"];
+    /** Already on this container: shown greyed out with «مسجّل», never added twice. */
+    used: ChargeSheetData["chargeTypes"];
     parties: ChargeSheetData["parties"];
     onAdd: (id: string) => void;
 }) {
@@ -705,21 +728,24 @@ function AddLineMenu({
         <div className="flex flex-col gap-2">
             <Dropdown.Root>
                 <AriaButton
-                    isDisabled={!types.length}
+                    isDisabled={!types.length && !used.length}
                     className={({ isFocusVisible }) =>
                         cx(
-                            "flex min-h-16 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/40 bg-brand-primary_alt text-md font-semibold text-brand-secondary transition-[background-color,transform] duration-150 ease-smooth hover:bg-brand-primary data-pressed:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50",
+                            "flex min-h-16 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/40 bg-brand-primary_alt text-md font-semibold text-brand-secondary transition-[background-color,transform] duration-150 ease-smooth hover:bg-brand-primary disabled:cursor-not-allowed disabled:opacity-50 data-pressed:scale-[0.99]",
                             isFocusVisible && "outline-2 outline-offset-2 outline-focus-ring",
                         )
                     }
                 >
-                    <span aria-hidden="true" className="inline-flex size-8 items-center justify-center rounded-full bg-brand-gradient text-white shadow-button-brand">
+                    <span
+                        aria-hidden="true"
+                        className="inline-flex size-8 items-center justify-center rounded-full bg-brand-gradient text-white shadow-button-brand"
+                    >
                         <Plus className="size-5" strokeWidth={2.5} />
                     </span>
                     {types.length ? "إضافة مصاريف أخرى" : "أُضيفت كل أنواع المصاريف"}
                 </AriaButton>
                 <Dropdown.Popover className="max-h-[60vh] w-[min(22rem,calc(100vw-2rem))] rounded-2xl py-1.5 shadow-xl" placement="top">
-                    <Dropdown.Menu aria-label="أنواع المصاريف" onAction={(key) => onAdd(String(key))}>
+                    <Dropdown.Menu aria-label="أنواع المصاريف" disabledKeys={used.map((x) => x.id)} onAction={(key) => onAdd(String(key))}>
                         {types.map((x) => (
                             <Dropdown.Item key={x.id} id={x.id} textValue={x.name} className="group outline-none" unstyled>
                                 <span className="mx-1.5 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-100 group-data-focused:bg-primary_hover group-data-hovered:bg-primary_hover">
@@ -737,6 +763,17 @@ function AddLineMenu({
                                         </span>
                                     </span>
                                     {x.isDefaultLine && <Star01 className="size-4 shrink-0 fill-current text-utility-yellow-500" aria-label="افتراضي" />}
+                                </span>
+                            </Dropdown.Item>
+                        ))}
+                        {used.map((x) => (
+                            <Dropdown.Item key={x.id} id={x.id} textValue={x.name} className="outline-none" unstyled>
+                                <span className="mx-1.5 flex min-h-14 cursor-not-allowed items-center gap-3 rounded-xl px-2.5 py-2 opacity-60">
+                                    <IconTile icon={Receipt} color="gray" size="sm" />
+                                    <span className="flex min-w-0 flex-1 flex-col">
+                                        <span className="text-md font-medium text-tertiary line-through">{x.name}</span>
+                                        <span className="text-sm text-tertiary">مسجّل على هذه الحاوية · غيّره بـ«تعديل»</span>
+                                    </span>
                                 </span>
                             </Dropdown.Item>
                         ))}

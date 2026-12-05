@@ -1,7 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Anchor, ArrowLeft, Calendar, CheckCircle, Container, Globe02, Package } from "@untitledui/icons";
+import { AlertCircle, Anchor, ArrowLeft, Calendar, CheckCircle, Container, Package } from "@untitledui/icons";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AppDialog } from "@/components/app/app-dialog";
@@ -37,7 +37,6 @@ export interface ContainerFormOptions {
     traders: { id: string; name: string; phone: string | null }[];
     defaults: { companyPartyId: string | null; shippingLineId: string | null; portOfLoadingId: string | null };
     suggestions: { goods: string[]; destinations: string[] };
-    seaFreight: { name: string; currency: "IQD" | "USD"; partyId: string | null } | null;
 }
 
 interface ContainerFormProps {
@@ -80,10 +79,9 @@ const FIELD_ORDER = [
         "registeredOn",
         "expectedArrivalOn",
         "arrivedOn",
+        "exitedOn",
         "deliveredOn",
         "notes",
-        "seaFreight.amount",
-        "seaFreight.partyId",
     ]),
 ];
 
@@ -101,8 +99,6 @@ const FIELD_NAME: Record<string, string> = {
     registeredOn: "تاريخ التسجيل",
     expectedArrivalOn: "تاريخ الوصول المتوقع",
     notes: "الملاحظة",
-    "seaFreight.amount": "أجور النقل البحري",
-    "seaFreight.partyId": "شركة النقل البحري",
 };
 const fieldName = (key: string) => FIELD_NAME[key] ?? (/^shares\.(\d+)/.test(key) ? `التاجر ${Number(key.split(".")[1]) + 1}` : "حقل");
 
@@ -308,8 +304,6 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                 companyPartyId: options.defaults.companyPartyId,
                 registeredOn: values.registeredOn ?? today,
             }),
-            seaFreightCurrency: values.seaFreightCurrency,
-            seaFreightPartyId: values.seaFreightPartyId,
         };
         hiddenShares.current = [];
         setValues(next);
@@ -593,58 +587,6 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                         </FormSection>
                     )}
 
-                    {!isEdit && options.seaFreight && (
-                        <FormSection
-                            id="sec-sea"
-                            step="✚"
-                            title={options.seaFreight.name}
-                            icon={Globe02}
-                            color="sky"
-                            filled={values.seaFreightAmount.trim() ? 1 : 0}
-                            total={1}
-                            isOpen
-                        >
-                            <p className="text-md text-tertiary">إذا عرفت أجور النقل البحري الآن اكتبها هنا. باقي المصاريف تُدخل بعد وصول الحاوية.</p>
-                            <div className="grid gap-x-4 gap-y-5 md:grid-cols-[1fr_auto]">
-                                <div data-field="seaFreight.amount">
-                                    <Input
-                                        label={optionalLabel("المبلغ")}
-                                        size="lg"
-                                        inputMode="decimal"
-                                        inputClassName="num [direction:ltr] text-end"
-                                        placeholder="0"
-                                        value={values.seaFreightAmount}
-                                        onChange={(v) => set("seaFreightAmount", v)}
-                                        isInvalid={!!errors["seaFreight.amount"]}
-                                        hint={errors["seaFreight.amount"]}
-                                    />
-                                </div>
-                                <SegmentedControl
-                                    label="العملة"
-                                    value={values.seaFreightCurrency}
-                                    onChange={(c) => set("seaFreightCurrency", c)}
-                                    options={[
-                                        { value: "USD" as const, label: "دولار" },
-                                        { value: "IQD" as const, label: "دينار" },
-                                    ]}
-                                />
-                            </div>
-                            {values.seaFreightAmount.trim() && (
-                                <div data-field="seaFreight.partyId">
-                                    <SelectField
-                                        label="الشركة التي دفعتها (الصين، دبي، تايوان، تركيا…)"
-                                        aria-label="الشركة التي دفعت أجور النقل البحري"
-                                        items={options.parties.filter((p) => p.isActive).map((p) => ({ id: p.id, label: p.name }))}
-                                        value={values.seaFreightPartyId}
-                                        onChange={(id) => set("seaFreightPartyId", id)}
-                                        isInvalid={!!errors["seaFreight.partyId"]}
-                                        hint={errors["seaFreight.partyId"] ?? "تضيف الشركات وتعدّلها من الإعدادات ← الجهات"}
-                                    />
-                                </div>
-                            )}
-                        </FormSection>
-                    )}
-
                     <FormSection
                         id="sec-shipment"
                         step="2"
@@ -847,17 +789,28 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                                 />
                             </div>
                         </div>
-                        {(status === "arrived" || status === "delivered") && (
+                        {(status === "arrived" || status === "exited" || status === "delivered") && (
                             <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
                                 <div data-field="arrivedOn">
                                     <DateField
-                                        label="تاريخ الوصول"
+                                        label="تاريخ الوصول إلى أم قصر"
                                         value={values.arrivedOn}
                                         onChange={(v) => set("arrivedOn", v)}
                                         isInvalid={!!errors.arrivedOn}
                                         hint={errors.arrivedOn}
                                     />
                                 </div>
+                                {(status === "exited" || status === "delivered") && (
+                                    <div data-field="exitedOn">
+                                        <DateField
+                                            label="تاريخ الخروج من أم قصر"
+                                            value={values.exitedOn}
+                                            onChange={(v) => set("exitedOn", v)}
+                                            isInvalid={!!errors.exitedOn}
+                                            hint={errors.exitedOn}
+                                        />
+                                    </div>
+                                )}
                                 {status === "delivered" && (
                                     <div data-field="deliveredOn">
                                         <DateField
@@ -884,10 +837,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                     </FormSection>
                 </div>
 
-                <aside
-                    aria-label="ملخص الحاوية"
-                    className="surface sticky top-6 hidden w-80 shrink-0 flex-col gap-4 p-6 xl:flex"
-                >
+                <aside aria-label="ملخص الحاوية" className="sticky top-6 hidden w-80 shrink-0 flex-col gap-4 surface p-6 xl:flex">
                     <h2 className="text-md font-semibold text-primary">ملخص الحاوية</h2>
                     <dl className="flex flex-col gap-2.5 text-sm">
                         <SummaryRow label="الرقم" value={check?.normalized || normalizeContainerNumber(values.containerNumber)} ok={numberOk} mono />
@@ -922,7 +872,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                 </aside>
             </fieldset>
 
-            <div className="glass no-print sticky bottom-0 z-10 -mx-4 border-t border-white/70 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(11_31_92/0.2)] md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
+            <div className="no-print sticky bottom-0 z-10 -mx-4 border-t border-white/70 glass px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(11_31_92/0.2)] md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
                 <div className="w-full max-w-[720px]">{actions}</div>
             </div>
 

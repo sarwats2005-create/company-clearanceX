@@ -35,6 +35,7 @@ function reachedDates(c: ContainerDetail): Partial<Record<ContainerStatus, strin
     const out: Partial<Record<ContainerStatus, string>> = {};
     for (const h of c.history) out[h.toStatus] = h.changedOn;
     if (c.arrivedOn) out.arrived = c.arrivedOn;
+    if (c.exitedOn) out.exited = c.exitedOn;
     if (c.deliveredOn) out.delivered = c.deliveredOn;
     return out;
 }
@@ -80,14 +81,17 @@ export default async function ContainerPage({ params }: { params: Promise<{ id: 
     return (
         <ChargesSheetProvider data={sheetData} today={today}>
             <div className="flex flex-col gap-6 max-lg:pb-20">
-                <a href="/containers" className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md text-sm text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2">
+                <a
+                    href="/containers"
+                    className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md text-sm text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2"
+                >
                     <ArrowRight className="size-4" aria-hidden="true" />
                     الحاويات
                 </a>
 
                 {/* This card is also the picture sent on WhatsApp. */}
-                <header id="container-card" className="surface rise-in relative flex flex-col gap-5 overflow-hidden p-5 md:p-6">
-                    <span aria-hidden="true" className="bg-brand-gradient absolute inset-x-0 top-0 h-1.5" />
+                <header id="container-card" className="rise-in relative flex flex-col gap-5 overflow-hidden surface p-5 md:p-6">
+                    <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5 bg-brand-gradient" />
                     <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                         <div className="flex min-w-0 items-start gap-4">
                             <ShippingLineLogo line={{ name: c.shippingLineName, logo: c.shippingLineLogo, website: c.shippingLineWebsite }} size="xl" />
@@ -147,9 +151,16 @@ export default async function ContainerPage({ params }: { params: Promise<{ id: 
                     </div>
                 )}
 
-                <section aria-labelledby="steps-title" className="surface flex flex-col gap-5 p-5 md:p-6">
+                <section aria-labelledby="steps-title" className="flex flex-col gap-5 surface p-5 md:p-6">
                     <CardTitle id="steps-title" icon={Route} color="orange" title="مراحل الحاوية" hint="اضغط على المرحلة التالية عندما تحصل" />
-                    <StatusSteps containerId={c.id} status={c.status} reachedOn={reachedDates(c)} today={today} registeredOn={c.registeredOn} isArchived={archived} />
+                    <StatusSteps
+                        containerId={c.id}
+                        status={c.status}
+                        reachedOn={reachedDates(c)}
+                        today={today}
+                        registeredOn={c.registeredOn}
+                        isArchived={archived}
+                    />
                 </section>
 
                 {c.isShared && (
@@ -164,7 +175,7 @@ export default async function ContainerPage({ params }: { params: Promise<{ id: 
                 )}
                 <ResplitAlert containerId={c.id} items={resplit} />
 
-                <ChargesSection charges={charges} money={money} isShared={c.isShared} canEdit={!archived} hasArrived={c.hasArrived} />
+                <ChargesSection charges={charges} money={money} isShared={c.isShared} canEdit={!archived} hasArrived={c.hasArrived} sheet={sheetData} />
 
                 <ContainerInfo c={c} />
                 <ContainerHistory c={c} charges={charges} />
@@ -193,7 +204,7 @@ function InfoRow({ label, children, ltr }: { label: string; children: React.Reac
 function ContainerInfo({ c }: { c: ContainerDetail }) {
     const single = !c.isShared ? c.shares[0] : null;
     return (
-        <section aria-labelledby="info-title" className="surface flex flex-col gap-3 p-5 md:p-6">
+        <section aria-labelledby="info-title" className="flex flex-col gap-3 surface p-5 md:p-6">
             <CardTitle id="info-title" icon={InfoCircle} color="blue" title="معلومات الحاوية" />
             <dl className="grid divide-y divide-secondary md:grid-cols-2 md:gap-x-10 md:divide-y-0 md:[&>div]:border-b md:[&>div]:border-secondary">
                 <InfoRow label="رقم الحاوية" ltr>
@@ -225,7 +236,8 @@ function ContainerInfo({ c }: { c: ContainerDetail }) {
                     <bdi className="num">{formatDate(c.registeredOn)}</bdi>
                 </InfoRow>
                 <InfoRow label="تاريخ الوصول المتوقع">{c.expectedArrivalOn ? <bdi className="num">{formatDate(c.expectedArrivalOn)}</bdi> : null}</InfoRow>
-                <InfoRow label="تاريخ الوصول">{c.arrivedOn ? <bdi className="num">{formatDate(c.arrivedOn)}</bdi> : null}</InfoRow>
+                <InfoRow label="تاريخ الوصول إلى أم قصر">{c.arrivedOn ? <bdi className="num">{formatDate(c.arrivedOn)}</bdi> : null}</InfoRow>
+                <InfoRow label="تاريخ الخروج من أم قصر">{c.exitedOn ? <bdi className="num">{formatDate(c.exitedOn)}</bdi> : null}</InfoRow>
                 <InfoRow label="تاريخ التسليم">{c.deliveredOn ? <bdi className="num">{formatDate(c.deliveredOn)}</bdi> : null}</InfoRow>
             </dl>
             {c.notes && <p className="rounded-lg bg-secondary p-4 text-md whitespace-pre-line text-secondary">{c.notes}</p>}
@@ -235,7 +247,7 @@ function ContainerInfo({ c }: { c: ContainerDetail }) {
 
 type HistoryItem =
     | { kind: "status"; at: Date; key: string; h: ContainerDetail["history"][number] }
-    | { kind: "charge" | "cancel"; at: Date; key: string; ch: ContainerChargeRow };
+    | { kind: "charge" | "cancel" | "edit"; at: Date; key: string; ch: ContainerChargeRow };
 
 /** Status changes and charges (added / cancelled), newest first (PRD §8.6 السجل). */
 function ContainerHistory({ c, charges }: { c: ContainerDetail; charges: ContainerChargeRow[] }) {
@@ -243,15 +255,16 @@ function ContainerHistory({ c, charges }: { c: ContainerDetail; charges: Contain
         ...c.history.map((h) => ({ kind: "status" as const, at: new Date(h.createdAt), key: `s-${h.id}`, h })),
         ...charges.map((ch) => ({ kind: "charge" as const, at: new Date(ch.createdAt), key: `c-${ch.id}`, ch })),
         ...charges.filter((ch) => ch.cancelledAt).map((ch) => ({ kind: "cancel" as const, at: new Date(ch.cancelledAt!), key: `x-${ch.id}`, ch })),
+        ...charges.filter((ch) => ch.supersededAt).map((ch) => ({ kind: "edit" as const, at: new Date(ch.supersededAt!), key: `e-${ch.id}`, ch })),
     ];
     // Stable sort keeps same-moment status steps in the order they were recorded.
     items.sort((a, b) => a.at.getTime() - b.at.getTime()).reverse();
     return (
-        <section aria-labelledby="history-title" className="surface flex flex-col gap-4 p-5 md:p-6">
+        <section aria-labelledby="history-title" className="flex flex-col gap-4 surface p-5 md:p-6">
             <CardTitle id="history-title" icon={ClockRewind} color="gray" title="السجل" />
             <ol className="ms-2 flex flex-col border-s-2 border-secondary ps-5">
                 {items.map((it) => {
-                    const warn = it.kind === "cancel" || (it.kind === "status" && it.h.isBackward);
+                    const warn = it.kind === "cancel" || it.kind === "edit" || (it.kind === "status" && it.h.isBackward);
                     return (
                         <li key={it.key} className="relative flex flex-col gap-0.5 pb-5 last:pb-0">
                             <span
@@ -285,11 +298,11 @@ function ContainerHistory({ c, charges }: { c: ContainerDetail; charges: Contain
                             ) : (
                                 <>
                                     <p className={cx("text-md", warn ? "text-warning-primary" : "text-primary")}>
-                                        {it.kind === "cancel" ? "أُلغي مصروف" : "أُضيف مصروف"}: {it.ch.chargeTypeName}{" "}
-                                        <bdi className="num">{formatMoney(it.ch.amount, it.ch.currency)}</bdi>
+                                        {it.kind === "cancel" ? "أُلغي مصروف" : it.kind === "edit" ? "عُدّل مصروف (القيمة القديمة)" : "أُضيف مصروف"}:{" "}
+                                        {it.ch.chargeTypeName} <bdi className="num">{formatMoney(it.ch.amount, it.ch.currency)}</bdi>
                                     </p>
                                     <p className="text-sm text-tertiary">
-                                        <bdi className="num">{formatDate(it.kind === "cancel" ? it.at : it.ch.entryDate)}</bdi>
+                                        <bdi className="num">{formatDate(it.kind !== "charge" ? it.at : it.ch.entryDate)}</bdi>
                                         {it.kind === "charge" ? ` · ${it.ch.payerLabel}` : ""}
                                     </p>
                                     {it.kind === "cancel" && it.ch.cancelReason && <p className="text-sm text-secondary">{it.ch.cancelReason}</p>}

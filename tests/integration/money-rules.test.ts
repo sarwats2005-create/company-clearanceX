@@ -27,12 +27,17 @@ let msc: string;
 let size40: string;
 const type: Record<string, string> = {};
 
-const bal = (kind: "trader" | "party" | "vault" | "fee_income", refId: string | null, currency: "IQD" | "USD" = "IQD") => getBalance(db, { kind, refId }, currency);
+const bal = (kind: "trader" | "party" | "vault" | "fee_income", refId: string | null, currency: "IQD" | "USD" = "IQD") =>
+    getBalance(db, { kind, refId }, currency);
 const post = (input: money.MoneyInput) => withTx((tx) => money.postMoney(tx, input, ownerId));
 
 const newContainer = (number: string) =>
     withTx((tx) =>
-        containers.createContainer(tx, { containerNumber: number, shippingLineId: msc, containerSizeId: size40, isShared: false, shares: [{ traderId: ahmed }] }, ownerId),
+        containers.createContainer(
+            tx,
+            { containerNumber: number, shippingLineId: msc, containerSizeId: size40, isShared: false, shares: [{ traderId: ahmed }] },
+            ownerId,
+        ),
     )
         .then((r) => arrived(r))
         .then((r) => r.id);
@@ -73,18 +78,12 @@ describe("the owner's money rules", () => {
         expect(await bal("fee_income", null)).toBe("-500000");
     });
 
-    it("the customer pays 6,000,000 and Umm Qasr's share is handed over: 700,000 in the vault, 200,000 credit", async () => {
+    it("the customer pays 6,000,000: all of it into the main vault; paying Umm Qasr by hand leaves 700,000 and a 200,000 credit", async () => {
         const c = await ownersExample();
-        const r = await post({
-            kind: "receive_trader",
-            date: D,
-            traderId: ahmed,
-            vaultId: main,
-            amount: "6000000",
-            currency: "IQD",
-            note: "دفعة من أحمد",
-            passes: [{ partyId: ummQasr, amount: "5300000" }],
-        });
+        const r = await post({ kind: "receive_trader", date: D, traderId: ahmed, vaultId: main, amount: "6000000", currency: "IQD", note: "دفعة من أحمد" });
+        expect(await bal("vault", main)).toBe("6000000");
+        expect(await bal("party", ummQasr)).toBe("-5300000");
+        await post({ kind: "pay_party", date: D, partyId: ummQasr, vaultId: main, amount: "5300000", currency: "IQD", note: "تسديد أم قصر" });
         expect(await bal("vault", main)).toBe("700000");
         expect(await bal("party", ummQasr)).toBe("0");
         expect(await bal("trader", ahmed)).toBe("-200000");
@@ -109,7 +108,7 @@ describe("the owner's money rules", () => {
         expect(await bal("party", ummQasr)).toBe("0");
     });
 
-    it("never hands a company more than we owe it", async () => {
+    it("never hands money to a company on its own: every payment goes whole into the vault (owner, 2026-12-05)", async () => {
         await ownersExample();
         await expect(
             post({
@@ -120,17 +119,16 @@ describe("the owner's money rules", () => {
                 amount: "6000000",
                 currency: "IQD",
                 note: "دفعة",
-                passes: [{ partyId: ummQasr, amount: "5400000" }],
+                passes: [{ partyId: ummQasr, amount: "5300000" }],
             }),
-        ).rejects.toThrow("أكبر مما لها علينا");
-        await expect(
-            post({ kind: "receive_trader", date: D, traderId: ahmed, vaultId: main, amount: "100", currency: "IQD", note: "دفعة", passes: [{ partyId: ummQasr, amount: "200" }] }),
-        ).rejects.toThrow();
+        ).rejects.toThrow("كل دفعة تدخل القاصة كاملة");
+        expect(await bal("vault", main)).toBe("0");
     });
 
     it("the credit counts toward the next container, and the next payment covers the oldest unpaid one", async () => {
         await ownersExample();
-        await post({ kind: "receive_trader", date: D, traderId: ahmed, vaultId: main, amount: "6000000", currency: "IQD", note: "دفعة", passes: [{ partyId: ummQasr, amount: "5300000" }] });
+        await post({ kind: "receive_trader", date: D, traderId: ahmed, vaultId: main, amount: "6000000", currency: "IQD", note: "دفعة" });
+        await post({ kind: "pay_party", date: D, partyId: ummQasr, vaultId: main, amount: "5300000", currency: "IQD", note: "تسديد أم قصر" });
         await post({ kind: "deposit", date: D, vaultId: main, amount: "1000000", currency: "IQD", note: "رأس مال" });
         const c2 = await newContainer("MSCU1234565");
         // The owner pays this one himself from the main vault.
@@ -144,9 +142,9 @@ describe("the owner's money rules", () => {
         expect(rc.lines).toContainEqual(["الرصيد بعد الدفعة", "لا شيء (مسدَّد)"]);
     });
 
-    it("pays a dinar debt in dollars at a typed rate, handing the company its dinar share", async () => {
+    it("pays a dinar debt in dollars at a typed rate: all 4,400 $ go into the dollar vault", async () => {
         await ownersExample();
-        // 4,400 $ at 1,318.18 ≈ 5,800,000: Umm Qasr gets 5,300,000 د.ع, the dollar vault keeps the owner's part in dollars.
+        // 4,400 $ at 1,318.18 ≈ 5,800,000 د.ع clears the dinar debt; Umm Qasr is still owed until paid by hand.
         await post({
             kind: "receive_trader",
             date: D,
@@ -156,11 +154,10 @@ describe("the owner's money rules", () => {
             currency: "USD",
             note: "دفعة بالدولار",
             fx: { debtCurrency: "IQD", debtAmount: "5800000" },
-            passes: [{ partyId: ummQasr, amount: "5300000" }],
         });
         expect(await bal("trader", ahmed)).toBe("0");
-        expect(await bal("party", ummQasr)).toBe("0");
-        expect(await bal("vault", usd, "USD")).toBe("379.31"); // 4,400 × 500,000 / 5,800,000
+        expect(await bal("party", ummQasr)).toBe("-5300000");
+        expect(await bal("vault", usd, "USD")).toBe("4400.00");
     });
 
     it("every movement has a reason (written by the app when left empty), and money only uses the main and dollar vaults", async () => {

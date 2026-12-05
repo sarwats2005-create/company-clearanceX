@@ -7,7 +7,8 @@
         "home": "الرئيسية",
         "containers": "الحاويات",
         "money": "المالية",
-        "accounts": "الحسابات",
+        "accounts": "جهات خارجية",
+        "receipts": "الوصلات",
         "traders": "التجار",
         "reports": "التقارير",
         "settings": "الإعدادات",
@@ -22,13 +23,15 @@
     "status": {
         "confirmed": "تم التسجيل",
         "on_the_way": "في الطريق إلى أم قصر",
-        "arrived": "وصلت أم قصر",
+        "arrived": "وصول إلى أم قصر",
+        "exited": "خروج من أم قصر",
         "delivered": "تم التسليم"
     },
     "statusShort": {
         "confirmed": "تم التسجيل",
         "on_the_way": "في الطريق",
-        "arrived": "وصلت أم قصر",
+        "arrived": "في أم قصر",
+        "exited": "خرجت من أم قصر",
         "delivered": "سُلّمت"
     },
     "balance": {

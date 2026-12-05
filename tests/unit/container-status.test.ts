@@ -16,9 +16,10 @@ describe("planStatusChange", () => {
         expect(plan.steps).toEqual([
             { from: "confirmed", to: "on_the_way" },
             { from: "on_the_way", to: "arrived" },
-            { from: "arrived", to: "delivered" },
+            { from: "arrived", to: "exited" },
+            { from: "exited", to: "delivered" },
         ]);
-        expect(plan.dates).toEqual({ arrivedOn: "2026-11-20", deliveredOn: "2026-11-20" });
+        expect(plan.dates).toEqual({ arrivedOn: "2026-11-20", exitedOn: "2026-11-20", deliveredOn: "2026-11-20" });
     });
 
     it("sets arrivedOn when the container arrives", () => {
@@ -26,7 +27,9 @@ describe("planStatusChange", () => {
     });
 
     it("keeps an existing arrival date when moving on to delivered", () => {
-        expect(planStatusChange(at("arrived", "2026-11-14"), "delivered", "2026-11-20").dates).toEqual({ deliveredOn: "2026-11-20" });
+        expect(planStatusChange(at("arrived", "2026-11-14"), "delivered", "2026-11-20").dates).toEqual({ exitedOn: "2026-11-20", deliveredOn: "2026-11-20" });
+        // خروج من أم قصر (owner, 2026-12-05) records its own date.
+        expect(planStatusChange(at("arrived", "2026-11-14"), "exited", "2026-11-16").dates).toEqual({ exitedOn: "2026-11-16" });
     });
 
     it("needs a reason to move backward", () => {
@@ -38,8 +41,11 @@ describe("planStatusChange", () => {
         const plan = planStatusChange(at("delivered", "2026-11-14", "2026-11-20"), "on_the_way", "2026-11-21", "أدخلت بالخطأ");
         expect(plan.isBackward).toBe(true);
         expect(plan.steps).toEqual([{ from: "delivered", to: "on_the_way" }]);
-        expect(plan.dates).toEqual({ arrivedOn: null, deliveredOn: null });
-        expect(planStatusChange(at("delivered", "2026-11-14", "2026-11-20"), "arrived", "2026-11-21", "خطأ").dates).toEqual({ deliveredOn: null });
+        expect(plan.dates).toEqual({ arrivedOn: null, exitedOn: null, deliveredOn: null });
+        expect(planStatusChange(at("delivered", "2026-11-14", "2026-11-20"), "arrived", "2026-11-21", "خطأ").dates).toEqual({
+            exitedOn: null,
+            deliveredOn: null,
+        });
     });
 
     it("refuses the current status and a bad date", () => {
@@ -48,7 +54,7 @@ describe("planStatusChange", () => {
     });
 
     it("lists the statuses in order", () => {
-        expect(STATUS_ORDER).toEqual(["on_the_way", "arrived", "delivered"]);
+        expect(STATUS_ORDER).toEqual(["on_the_way", "arrived", "exited", "delivered"]);
         // Old "confirmed" containers can still move on, but nothing moves back to it.
         expect(() => planStatusChange(at("arrived", "2026-11-14"), "confirmed", "2026-11-15", "سبب")).toThrow("اختر المرحلة");
     });

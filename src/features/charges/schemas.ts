@@ -58,6 +58,19 @@ export const addChargesSchema = z.object({
     allowNegative: z.boolean().optional(),
 });
 
+/** Edit one container expense: the full row as on the expenses sheet, plus an optional reason for the history. */
+export const editChargeSchema = z.object({
+    chargeId: id,
+    row: chargeRowSchema,
+    reason: z
+        .string()
+        .trim()
+        .max(300, "السبب طويل جداً")
+        .nullish()
+        .transform((v) => v || null),
+    allowNegative: z.boolean().optional(),
+});
+
 export const cancelChargeSchema = z.object({
     chargeId: id,
     reason: z.string().trim().min(1, "اكتب سبب الإلغاء").max(300, "السبب طويل جداً"),
@@ -65,4 +78,5 @@ export const cancelChargeSchema = z.object({
 
 export type ChargeRowInput = z.input<typeof chargeRowSchema>;
 export type AddChargesInput = z.input<typeof addChargesSchema>;
+export type EditChargeInput = z.input<typeof editChargeSchema>;
 export type ChargeRow = z.output<typeof chargeRowSchema>;

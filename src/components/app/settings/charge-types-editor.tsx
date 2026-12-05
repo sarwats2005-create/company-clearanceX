@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Edit05, Plus, Receipt, Star01 } from "@untitledui/icons";
 import { Button as AriaButton } from "react-aria-components";
-import { IconTile } from "@/components/app/icon-tile";
 import { AppDialog } from "@/components/app/app-dialog";
 import { IconButton } from "@/components/app/icon-button";
+import { IconTile } from "@/components/app/icon-tile";
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { SelectField } from "@/components/app/select-field";
 import { Badge } from "@/components/base/badges/badges";
@@ -54,13 +54,27 @@ export function ChargeTypesEditor({
     const open = (t?: ChargeType) =>
         setDraft(
             t
-                ? { ...t, defaults: Object.fromEntries(sizes.map((s) => [s.id, t.defaults[s.id] ? formatMoney(t.defaults[s.id], t.defaultCurrency, { symbol: false }) : ""])) }
-                : { name: "", defaultCurrency: "USD", defaultPartyId: parties[0]?.id ?? null, isFee: false, isActive: true, isDefaultLine: false, beforeArrival: false, defaults: {} },
+                ? {
+                      ...t,
+                      defaults: Object.fromEntries(
+                          sizes.map((s) => [s.id, t.defaults[s.id] ? formatMoney(t.defaults[s.id], t.defaultCurrency, { symbol: false }) : ""]),
+                      ),
+                  }
+                : {
+                      name: "",
+                      defaultCurrency: "USD",
+                      defaultPartyId: parties[0]?.id ?? null,
+                      isFee: false,
+                      isActive: true,
+                      isDefaultLine: false,
+                      beforeArrival: false,
+                      defaults: {},
+                  },
         );
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="surface flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
+            <div className="flex flex-col gap-4 surface p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
                 <p className="flex items-start gap-2 text-md text-secondary">
                     <Star01 className="mt-1 size-5 shrink-0 fill-current text-utility-yellow-500" aria-hidden="true" />
                     الأنواع المعلّمة بالنجمة تظهر وحدها كسطور جاهزة كلما فتحت صفحة المصاريف، بعملتها الافتراضية. يمكنك أيضاً تعليمها من صفحة المصاريف نفسها.
@@ -69,7 +83,7 @@ export function ChargeTypesEditor({
                     نوع جديد
                 </Button>
             </div>
-            <ul className="surface flex flex-col divide-y divide-secondary px-3 md:px-4">
+            <ul className="flex flex-col divide-y divide-secondary surface px-3 md:px-4">
                 {types.map((t, i) => (
                     <li key={t.id} className="flex min-h-18 flex-wrap items-center gap-2 py-3">
                         <IconTile icon={Receipt} color={t.isFee ? "green" : "pink"} size="md" className={cx(!t.isActive && "opacity-60")} />
@@ -81,11 +95,6 @@ export function ChargeTypesEditor({
                                         أتعاب (ربح)
                                     </Badge>
                                 )}
-                                {t.beforeArrival && (
-                                    <Badge size="sm" color="blue">
-                                        قبل الوصول
-                                    </Badge>
-                                )}
                                 {!t.isActive && (
                                     <Badge size="sm" color="gray">
                                         موقوف
@@ -93,7 +102,8 @@ export function ChargeTypesEditor({
                                 )}
                             </span>
                             <span className="text-sm text-tertiary">
-                                {t.defaultCurrency === "USD" ? "دولار" : "دينار"} · {t.isFee ? "ربح الشركة" : (partyName(t.defaultPartyId) ?? "بدون جهة افتراضية")}
+                                {t.defaultCurrency === "USD" ? "دولار" : "دينار"} ·{" "}
+                                {t.isFee ? "ربح الشركة" : (partyName(t.defaultPartyId) ?? "بدون جهة افتراضية")}
                             </span>
                         </div>
                         <AriaButton
@@ -114,10 +124,26 @@ export function ChargeTypesEditor({
                             <Star01 className={cx("size-5", t.isDefaultLine && "fill-current")} aria-hidden="true" />
                             {t.isDefaultLine ? "افتراضي" : "عادي"}
                         </AriaButton>
-                        <IconButton icon={ArrowUp} label="تحريك للأعلى" isDisabled={i === 0 || move.pending} onPress={() => move.run("charge_types", t.id, "up")} />
-                        <IconButton icon={ArrowDown} label="تحريك للأسفل" isDisabled={i === types.length - 1 || move.pending} onPress={() => move.run("charge_types", t.id, "down")} />
+                        <IconButton
+                            icon={ArrowUp}
+                            label="تحريك للأعلى"
+                            isDisabled={i === 0 || move.pending}
+                            onPress={() => move.run("charge_types", t.id, "up")}
+                        />
+                        <IconButton
+                            icon={ArrowDown}
+                            label="تحريك للأسفل"
+                            isDisabled={i === types.length - 1 || move.pending}
+                            onPress={() => move.run("charge_types", t.id, "down")}
+                        />
                         <IconButton icon={Edit05} label="تعديل" onPress={() => open(t)} />
-                        <Toggle size="md" aria-label={t.isActive ? "إيقاف" : "تفعيل"} isSelected={t.isActive} onChange={(v) => activate.run("charge_types", t.id, v)} className="ms-2" />
+                        <Toggle
+                            size="md"
+                            aria-label={t.isActive ? "إيقاف" : "تفعيل"}
+                            isSelected={t.isActive}
+                            onChange={(v) => activate.run("charge_types", t.id, v)}
+                            className="ms-2"
+                        />
                     </li>
                 ))}
             </ul>
@@ -139,7 +165,16 @@ export function ChargeTypesEditor({
             >
                 {draft && (
                     <>
-                        <Input label="الاسم" size="lg" isRequired autoFocus value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} isInvalid={!!err.name} hint={err.name} />
+                        <Input
+                            label="الاسم"
+                            size="lg"
+                            isRequired
+                            autoFocus
+                            value={draft.name}
+                            onChange={(v) => setDraft({ ...draft, name: v })}
+                            isInvalid={!!err.name}
+                            hint={err.name}
+                        />
                         <SegmentedControl
                             label="العملة الافتراضية"
                             value={draft.defaultCurrency}
@@ -162,13 +197,6 @@ export function ChargeTypesEditor({
                             hint="يظهر وحده في صفحة المصاريف بهذه العملة، دون أن تختاره"
                             isSelected={draft.isDefaultLine}
                             onChange={(v) => setDraft({ ...draft, isDefaultLine: v })}
-                        />
-                        <Toggle
-                            size="md"
-                            label="يُدخل قبل وصول الحاوية"
-                            hint="مثل أجور النقل البحري: يظهر عند إضافة الحاوية. باقي المصاريف تُفتح بعد «موعد الوصول»"
-                            isSelected={draft.beforeArrival}
-                            onChange={(v) => setDraft({ ...draft, beforeArrival: v })}
                         />
                         {!draft.isFee && (
                             <SelectField

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { FormPageHeader } from "@/components/app/form-page-header";
 import { ReceiptActions } from "@/components/app/money/receipt-actions";
 import { ReceiptDocument } from "@/components/app/money/receipt-document";
 import { Button } from "@/components/base/buttons/button";
 import { db } from "@/db";
-import { getReceipt } from "@/features/money/queries";
+import { currentVersionOf, getEditPrefill, getReceipt, getReceiptEdits } from "@/features/money/queries";
 import { requireSession } from "@/lib/auth";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { isUuid } from "@/lib/ids";
 import { receiptShareText } from "@/lib/whatsapp";
 
@@ -23,7 +23,13 @@ export default async function ReceiptPage({ params }: { params: Params }) {
     await requireSession();
     const { id } = await params;
     const r = isUuid(id) ? await getReceipt(db, id) : null;
-    if (!r) notFound();
+    if (!r) {
+        // An edited receipt's old version: open the current one (it kept the number).
+        const current = isUuid(id) ? await currentVersionOf(db, id) : null;
+        if (current) redirect(`/money/receipts/${current}`);
+        notFound();
+    }
+    const [editable, edits] = await Promise.all([getEditPrefill(db, r.id), getReceiptEdits(db, r.receiptNo)]);
 
     const share = receiptShareText({
         company: r.company.name,
@@ -46,10 +52,17 @@ export default async function ReceiptPage({ params }: { params: Params }) {
                 description={r.description}
             />
 
-            <ReceiptActions entryId={r.id} receiptNo={r.receiptNo} shareText={share} phone={r.phone} canCancel={!r.cancelledAt && !r.isCancellation} />
+            <ReceiptActions
+                entryId={r.id}
+                receiptNo={r.receiptNo}
+                shareText={share}
+                phone={r.phone}
+                canCancel={!r.cancelledAt && !r.isCancellation}
+                editHref={editable ? `/money/receipts/${r.id}/edit` : null}
+            />
 
             {(r.cancelledAt || r.isCancellation || r.containerId) && (
-                <div className="surface flex max-w-[40rem] flex-col gap-1 px-5 py-4 text-md">
+                <div className="flex max-w-[40rem] flex-col gap-1 surface px-5 py-4 text-md">
                     {r.cancelledAt && (
                         <p className="text-error-primary">
                             أُلغي هذا الوصل في <bdi className="num">{formatDateTime(r.cancelledAt)}</bdi>
@@ -74,7 +87,45 @@ export default async function ReceiptPage({ params }: { params: Params }) {
                 </div>
             )}
 
+            {edits.length > 0 && (
+                <section aria-labelledby="edits-title" className="flex max-w-[40rem] flex-col gap-3 surface px-5 py-4">
+                    <h2 id="edits-title" className="text-md font-semibold text-primary">
+                        سجل تعديلات هذا الوصل
+                    </h2>
+                    <ol className="flex flex-col divide-y divide-secondary">
+                        {edits.map((e, i) => (
+                            <li key={i} className="flex flex-col gap-1 py-2.5 text-sm">
+                                <span className="text-tertiary">
+                                    <bdi className="num">{formatDateTime(e.at)}</bdi>
+                                    {e.by ? ` · ${e.by}` : ""}
+                                </span>
+                                <EditDiff label="المبلغ" before={money(e.before)} after={money(e.after)} />
+                                <EditDiff
+                                    label="التاريخ"
+                                    before={e.before.date ? formatDate(e.before.date) : ""}
+                                    after={e.after.date ? formatDate(e.after.date) : ""}
+                                />
+                                <EditDiff label="الطرف" before={e.before.counterparty ?? ""} after={e.after.counterparty ?? ""} />
+                                <EditDiff label="البيان" before={e.before.note ?? ""} after={e.after.note ?? ""} />
+                            </li>
+                        ))}
+                    </ol>
+                </section>
+            )}
+
             <ReceiptDocument id="receipt-doc" r={r} className="w-full max-w-[40rem] rounded-2xl shadow-card ring-1 ring-secondary" />
         </div>
+    );
+}
+
+const money = (x: { amount?: string; currency?: "IQD" | "USD" }) => (x.amount && x.currency ? formatMoney(x.amount, x.currency) : "");
+
+/** One changed value: "المبلغ: 2,050,000 د.ع ← 2,750,000 د.ع" (unchanged values are left out). */
+function EditDiff({ label, before, after }: { label: string; before: string; after: string }) {
+    if (before === after) return null;
+    return (
+        <span className="text-secondary">
+            {label}: <bdi className="text-tertiary line-through">{before || "—"}</bdi> ← <bdi className="font-semibold text-primary">{after || "—"}</bdi>
+        </span>
     );
 }

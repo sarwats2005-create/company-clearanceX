@@ -1,6 +1,6 @@
 "use client";
 
-import { type ComponentType, type HTMLAttributes, type ReactNode, type Ref, createContext, useContext, useState } from "react";
+import { type ComponentType, type HTMLAttributes, type ReactNode, type Ref, createContext, useContext, useEffect, useState } from "react";
 import { Eye, EyeOff, HelpCircle, InfoCircle } from "@untitledui/icons";
 import type { InputProps as AriaInputProps, TextFieldProps as AriaTextFieldProps } from "react-aria-components";
 import { Button as AriaButton, Group as AriaGroup, Input as AriaInput, TextField as AriaTextField } from "react-aria-components";
@@ -272,8 +272,29 @@ export const Input = ({
     list,
     ...props
 }: InputProps) => {
+    // Number boxes (inputMode decimal/numeric) take digits only (owner, 2026-12-05): a letter is refused, and the box
+    // shakes red for a moment with "اكتب أرقاماً فقط". Arabic-Indic digits and the usual separators are allowed.
+    const numeric = props.inputMode === "decimal" || props.inputMode === "numeric";
+    const [rejected, setRejected] = useState(0);
+    useEffect(() => {
+        if (!rejected) return;
+        const t = window.setTimeout(() => setRejected(0), 1600);
+        return () => window.clearTimeout(t);
+    }, [rejected]);
+    const onChange =
+        numeric && props.onChange
+            ? (v: string) => (isNumberText(v, props.inputMode === "decimal") ? props.onChange!(v) : setRejected((n) => n + 1))
+            : props.onChange;
     return (
-        <TextField aria-label={!label ? placeholder : undefined} {...props} size={size} className={className}>
+        <TextField
+            aria-label={!label ? placeholder : undefined}
+            {...props}
+            onChange={onChange}
+            isInvalid={props.isInvalid || rejected > 0}
+            size={size}
+            // Two identical animations, alternated, so each refused letter shakes again without losing focus.
+            className={(state) => cx(rejected > 0 && (rejected % 2 ? "shake-x" : "shake-x-2"), typeof className === "function" ? className(state) : className)}
+        >
             {({ isRequired, isInvalid }) => (
                 <>
                     {label && (
@@ -300,7 +321,7 @@ export const Input = ({
                         }}
                     />
 
-                    {hint && <HintText isInvalid={isInvalid}>{hint}</HintText>}
+                    {rejected > 0 ? <HintText isInvalid>اكتب أرقاماً فقط</HintText> : hint && <HintText isInvalid={isInvalid}>{hint}</HintText>}
                 </>
             )}
         </TextField>
@@ -308,3 +329,8 @@ export const Input = ({
 };
 
 Input.displayName = "Input";
+
+/** Digits (Latin, Arabic-Indic, Persian), spaces and thousands separators; plus one decimal point when `decimal`. */
+export function isNumberText(v: string, decimal: boolean): boolean {
+    return decimal ? /^[\d\u0660-\u0669\u06F0-\u06F9\s,\u066C.\u066B]*$/.test(v) : /^[\d\u0660-\u0669\u06F0-\u06F9\s,\u066C]*$/.test(v);
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileDownload02, Printer, SlashCircle01 } from "@untitledui/icons";
+import { Edit05, FileDownload02, Printer, SlashCircle01 } from "@untitledui/icons";
 import { toast } from "sonner";
 import { AppDialog } from "@/components/app/app-dialog";
 import { WhatsAppShareButton } from "@/components/app/whatsapp-share";
@@ -17,6 +17,7 @@ export function ReceiptActions({
     shareText,
     phone,
     canCancel,
+    editHref,
 }: {
     entryId: string;
     receiptNo: string;
@@ -24,6 +25,8 @@ export function ReceiptActions({
     shareText: string;
     phone: string | null;
     canCancel: boolean;
+    /** «تعديل الوصل» (owner, 2026-12-05); absent when the receipt can't be edited here. */
+    editHref?: string | null;
 }) {
     const [cancelOpen, setCancelOpen] = useState(false);
     const [reason, setReason] = useState("");
@@ -51,6 +54,11 @@ export function ReceiptActions({
                     حفظ PDF
                 </Button>
                 <WhatsAppShareButton text={shareText} phone={phone} targetId="receipt-doc" fileName={`وصل ${receiptNo}`} />
+                {editHref && (
+                    <Button size="lg" color="secondary" href={editHref} iconLeading={Edit05}>
+                        تعديل الوصل
+                    </Button>
+                )}
                 {canCancel && (
                     <Button size="lg" color="tertiary-destructive" iconLeading={SlashCircle01} onClick={() => (setReason(""), setCancelOpen(true))}>
                         إلغاء الوصل

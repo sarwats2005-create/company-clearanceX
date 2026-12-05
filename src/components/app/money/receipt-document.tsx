@@ -74,7 +74,7 @@ export function ReceiptDocument({ r, className, id }: { r: ReceiptView; classNam
                     <div className="order-first flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-current bg-white p-1.5 @lg:order-none @lg:size-20">
                         <CompanyLogo logo={c.logo} name={c.name} className="size-full rounded-full" />
                     </div>
-                    <div dir="ltr" className="flex min-w-0 flex-col gap-0.5 text-center @lg:gap-1 @lg:text-left">
+                    <div dir="ltr" className="flex min-w-0 flex-col gap-0.5 text-center @lg:gap-1 @lg:text-start">
                         {c.nameEn ? (
                             <p className="text-md leading-tight font-extrabold tracking-wide uppercase @lg:text-lg">{c.nameEn}</p>
                         ) : (

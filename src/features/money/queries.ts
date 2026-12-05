@@ -3,14 +3,28 @@ import { type SQL, and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, l
 import { alias } from "drizzle-orm/pg-core";
 import "server-only";
 import type { DbOrTx } from "@/db";
-import { type Currency, type EntryType, type ReceiptKind, containers, expenseCategories, journalEntries, parties, traders, users, vaults } from "@/db/schema";
+import {
+    type Currency,
+    type EntryType,
+    type ReceiptKind,
+    accounts,
+    auditLog,
+    containers,
+    expenseCategories,
+    journalEntries,
+    journalLines,
+    parties,
+    traders,
+    users,
+    vaults,
+} from "@/db/schema";
 import { folded, likePattern } from "@/db/search";
 import { getBalancesMany } from "@/features/ledger/balances";
 import { getSettingsRow } from "@/features/settings/service";
 import { formatDateTime } from "@/lib/format";
 import { toArabicWords } from "@/lib/tafqeet";
 import { ENTRY_TYPE_OF, type MoneyMeta, type ReceiptLine, entryFlow, receiptLines, receiptTitle } from "./describe";
-import type { MoneyFormOptions } from "./form-model";
+import type { MoneyFormOptions, MoneyFormState } from "./form-model";
 import { type MoneyKind, OWNER_VAULT_KINDS } from "./schemas";
 
 export type { MoneyFormOptions };
@@ -25,6 +39,8 @@ export interface JournalFilter {
     from?: string;
     to?: string;
     page?: number;
+    /** الوصلات page tabs: only live (not cancelled, not cancellations), only cancelled, or only edited receipts. */
+    state?: "live" | "cancelled" | "edited";
 }
 
 export interface JournalRow {
@@ -55,6 +71,9 @@ export async function listJournal(db: DbOrTx, f: JournalFilter): Promise<{ rows:
     if (f.currency) where.push(eq(journalEntries.currency, f.currency));
     if (f.from) where.push(gte(journalEntries.entryDate, f.from));
     if (f.to) where.push(lte(journalEntries.entryDate, f.to));
+    if (f.state === "live") where.push(isNull(journalEntries.cancelledAt), ne(journalEntries.type, "reversal"));
+    if (f.state === "cancelled") where.push(sql`(${journalEntries.cancelledAt} is not null or ${journalEntries.type} = 'reversal')`);
+    if (f.state === "edited") where.push(sql`${journalEntries.meta} ? 'editedFrom'`);
     const like = likePattern(f.q);
     if (like) {
         where.push(
@@ -141,6 +160,142 @@ export interface ReceiptView {
 }
 
 /** A receipt as printed (PRD §6.5). Null for a missing entry or one without a receipt number. */
+/** Where an edited receipt went: the current version's id (follows the chain), or null when it isn't edited. */
+export async function currentVersionOf(db: DbOrTx, entryId: string): Promise<string | null> {
+    let id = entryId;
+    for (let i = 0; i < 50; i++) {
+        const [e] = await db.select({ next: journalEntries.supersededBy }).from(journalEntries).where(eq(journalEntries.id, id));
+        if (!e?.next) return id === entryId ? null : id;
+        id = e.next;
+    }
+    return id;
+}
+
+/** Counts and totals per tab of the الوصلات page (owner, 2026-12-05). Live receipts only for the money totals. */
+export async function receiptTabTotals(db: DbOrTx) {
+    const rows = await db.execute<{ kind: ReceiptKind; currency: Currency; n: number; total: string }>(sql`
+        select receipt_kind as kind, currency, count(*)::int as n, coalesce(sum(amount), 0)::text as total
+          from journal_entries
+         where receipt_no is not null and cancelled_at is null and type <> 'reversal'
+         group by receipt_kind, currency`);
+    const [[c], [ed], [h]] = await Promise.all([
+        db
+            .select({ n: count() })
+            .from(journalEntries)
+            .where(sql`${journalEntries.receiptNo} is not null and (${journalEntries.cancelledAt} is not null or ${journalEntries.type} = 'reversal')`),
+        db
+            .select({ n: count() })
+            .from(journalEntries)
+            .where(sql`${journalEntries.receiptNo} is not null and ${journalEntries.meta} ? 'editedFrom'`),
+        db
+            .select({ n: count() })
+            .from(auditLog)
+            .where(sql`${auditLog.action} = 'update' and ${auditLog.tableName} in ('journal_entries', 'container_charges')`),
+    ]);
+    const by = (k: ReceiptKind) => {
+        const r = rows.rows.filter((x) => x.kind === k);
+        return {
+            n: r.reduce((s, x) => s + Number(x.n), 0),
+            total: { IQD: r.find((x) => x.currency === "IQD")?.total ?? "0", USD: r.find((x) => x.currency === "USD")?.total ?? "0" },
+        };
+    };
+    return { in: by("in"), out: by("out"), exchange: by("exchange"), cancelled: Number(c.n), edited: Number(ed.n), history: Number(h.n) };
+}
+
+export interface HistoryEdit {
+    at: Date;
+    by: string | null;
+    what: "receipt" | "charge";
+    recordId: string | null;
+    before: Record<string, unknown>;
+    after: Record<string, unknown>;
+}
+
+/** Every edit of a receipt or a container expense, newest first: سجل التعديلات. */
+export async function listEdits(db: DbOrTx, limit = 100): Promise<HistoryEdit[]> {
+    const rows = await db
+        .select({ at: auditLog.at, by: users.name, table: auditLog.tableName, recordId: auditLog.recordId, before: auditLog.before, after: auditLog.after })
+        .from(auditLog)
+        .leftJoin(users, eq(users.id, auditLog.userId))
+        .where(sql`${auditLog.action} = 'update' and ${auditLog.tableName} in ('journal_entries', 'container_charges')`)
+        .orderBy(desc(auditLog.at))
+        .limit(limit);
+    return rows.map((r) => ({
+        at: r.at,
+        by: r.by,
+        what: r.table === "journal_entries" ? "receipt" : "charge",
+        recordId: r.recordId,
+        before: (r.before ?? {}) as Record<string, unknown>,
+        after: (r.after ?? {}) as Record<string, unknown>,
+    }));
+}
+
+export interface ReceiptEdit {
+    at: Date;
+    by: string | null;
+    before: { amount?: string; currency?: Currency; date?: string; counterparty?: string | null; note?: string | null };
+    after: { amount?: string; currency?: Currency; date?: string; counterparty?: string | null; note?: string | null };
+}
+
+/** Every edit of a receipt, newest first: old and new values, who and when (owner, 2026-12-05). */
+export async function getReceiptEdits(db: DbOrTx, receiptNo: string): Promise<ReceiptEdit[]> {
+    const rows = await db
+        .select({ at: auditLog.at, by: users.name, before: auditLog.before, after: auditLog.after })
+        .from(auditLog)
+        .leftJoin(users, eq(users.id, auditLog.userId))
+        .where(and(eq(auditLog.tableName, "journal_entries"), eq(auditLog.action, "update"), sql`${auditLog.after} ->> 'receiptNo' = ${receiptNo}`))
+        .orderBy(desc(auditLog.at));
+    return rows.map((r) => ({ at: r.at, by: r.by, before: (r.before ?? {}) as ReceiptEdit["before"], after: (r.after ?? {}) as ReceiptEdit["after"] }));
+}
+
+export interface EditPrefill {
+    entryId: string;
+    receiptNo: string;
+    kind: MoneyKind;
+    state: Partial<MoneyFormState>;
+}
+
+/** The money form filled from a receipt, for «تعديل الوصل» (owner, 2026-12-05). Null when it can't be edited. */
+export async function getEditPrefill(db: DbOrTx, entryId: string): Promise<EditPrefill | null> {
+    const [e] = await db.select().from(journalEntries).where(eq(journalEntries.id, entryId));
+    if (!e || !e.receiptNo || e.cancelledAt || e.supersededBy || !e.amount || !e.currency) return null;
+    const kind = (Object.entries(ENTRY_TYPE_OF).find(([, v]) => v === e.type)?.[0] ?? null) as MoneyKind | null;
+    if (!kind || e.type === "container_charge" || e.type === "reversal" || e.type === "revision") return null;
+    const meta = e.meta as MoneyMeta & { exchange?: { toAmount: string } };
+    const lines = await db
+        .select({ kind: accounts.kind, refId: accounts.refId, debit: journalLines.debit, credit: journalLines.credit })
+        .from(journalLines)
+        .innerJoin(accounts, eq(accounts.id, journalLines.accountId))
+        .where(eq(journalLines.entryId, e.id));
+    const vaultIn = lines.find((l) => l.kind === "vault" && Number(l.debit) > 0)?.refId ?? null;
+    const vaultOut = lines.find((l) => l.kind === "vault" && Number(l.credit) > 0)?.refId ?? null;
+    const plainAmount = (x: string) => new Decimal(x).toString();
+    let categoryId: string | null = null;
+    if (meta.categoryName) {
+        const [c] = await db.select({ id: expenseCategories.id }).from(expenseCategories).where(eq(expenseCategories.name, meta.categoryName));
+        categoryId = c?.id ?? null;
+    }
+    const state: Partial<MoneyFormState> = {
+        date: e.entryDate,
+        amount: plainAmount(e.amount),
+        currency: e.currency,
+        vaultId: vaultIn ?? vaultOut,
+        traderId: meta.traderId ?? null,
+        partyId: meta.partyId ?? null,
+        categoryId,
+        payee: meta.payee ?? "",
+        note: meta.autoNote ? "" : (meta.note ?? ""),
+        noteTouched: !meta.autoNote,
+        fxOn: !!meta.fx,
+        debtAmount: meta.fx ? plainAmount(meta.fx.debtAmount) : "",
+        ...(e.fxRate ? { rate: new Decimal(e.fxRate).toString() } : {}),
+        fromVaultId: vaultOut,
+        toVaultId: vaultIn,
+        toAmount: meta.exchange ? plainAmount(meta.exchange.toAmount) : "",
+    };
+    return { entryId: e.id, receiptNo: e.receiptNo, kind, state };
+}
+
 export async function getReceipt(db: DbOrTx, entryId: string): Promise<ReceiptView | null> {
     const [e] = await db.select().from(journalEntries).where(eq(journalEntries.id, entryId));
     if (!e || !e.receiptNo || !e.receiptKind || !e.amount || !e.currency) return null;
@@ -285,6 +440,7 @@ export async function topReasons(db: DbOrTx, kind: MoneyKind, limit = 6): Promis
             and(
                 eq(journalEntries.type, ENTRY_TYPE_OF[kind]),
                 isNull(journalEntries.cancelledAt),
+                isNull(journalEntries.supersededBy),
                 sql`coalesce(${journalEntries.meta} ->> 'autoNote', 'false') <> 'true'`,
                 sql`coalesce(trim(${journalEntries.meta} ->> 'note'), '') <> ''`,
             ),
@@ -308,8 +464,8 @@ export async function getMonthFlow(db: DbOrTx, today: string): Promise<{ in: Rec
           join accounts a on a.id = l.account_id and a.kind = 'vault'
           join vaults v on v.id = a.ref_id and v.kind in ('main', 'usd')
           join journal_entries e on e.id = l.entry_id
-         where e.entry_date >= ${from}::date and e.cancelled_at is null
-           and e.type not in ('exchange', 'transfer', 'reversal')
+         where e.entry_date >= ${from}::date and e.cancelled_at is null and e.superseded_by is null
+           and e.type not in ('exchange', 'transfer', 'reversal', 'revision')
          group by l.currency`);
     const out = { in: { IQD: "0", USD: "0" }, out: { IQD: "0", USD: "0" } };
     for (const r of rows.rows) {

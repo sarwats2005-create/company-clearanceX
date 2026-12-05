@@ -50,11 +50,19 @@ CREATE TRIGGER cc_allocations_immutable
     BEFORE UPDATE OR DELETE ON container_charge_allocations
     FOR EACH ROW EXECUTE FUNCTION cc_block_change();
 
--- 3. On entries only cancelled_at / cancel_reason may change ---------------------------
+-- 3. On entries only cancelled_at / cancel_reason may change, plus one edit hand-over:
+--    an edited entry is marked superseded (once) and gives its receipt number to the entry that replaces it.
 CREATE OR REPLACE FUNCTION cc_entries_only_cancel() RETURNS trigger AS $$
 BEGIN
-    IF (to_jsonb(NEW) - 'cancelled_at' - 'cancel_reason') IS DISTINCT FROM (to_jsonb(OLD) - 'cancelled_at' - 'cancel_reason') THEN
+    IF (to_jsonb(NEW) - 'cancelled_at' - 'cancel_reason' - 'superseded_by' - 'superseded_at' - 'receipt_no')
+       IS DISTINCT FROM (to_jsonb(OLD) - 'cancelled_at' - 'cancel_reason' - 'superseded_by' - 'superseded_at' - 'receipt_no') THEN
         RAISE EXCEPTION 'journal entries can only be cancelled, not edited' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF OLD.superseded_by IS NOT NULL AND NEW.superseded_by IS DISTINCT FROM OLD.superseded_by THEN
+        RAISE EXCEPTION 'an edited entry stays linked to its replacement' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF NEW.receipt_no IS DISTINCT FROM OLD.receipt_no AND (NEW.receipt_no IS NOT NULL OR NEW.superseded_by IS NULL) THEN
+        RAISE EXCEPTION 'a receipt number only moves to the entry that replaces it' USING ERRCODE = 'insufficient_privilege';
     END IF;
     RETURN NEW;
 END;

@@ -1,5 +1,5 @@
-import "server-only";
 import Decimal from "decimal.js";
+import "server-only";
 import type { DbOrTx } from "@/db";
 import { entryContainers, journalEntries, journalLines } from "@/db/schema";
 import { DECIMALS } from "@/lib/money";
@@ -23,7 +23,7 @@ function checkLine(l: LedgerLine) {
     const d = new Decimal(l.debit ?? 0);
     const c = new Decimal(l.credit ?? 0);
     const dp = DECIMALS[l.currency];
-    const ok = d.gte(0) && c.gte(0) && (d.isZero() !== c.isZero()) && d.decimalPlaces() <= dp && c.decimalPlaces() <= dp;
+    const ok = d.gte(0) && c.gte(0) && d.isZero() !== c.isZero() && d.decimalPlaces() <= dp && c.decimalPlaces() <= dp;
     if (!ok) throw new LedgerError("invalid_line", `invalid line ${JSON.stringify(l)}`);
     return { d, c };
 }
@@ -42,11 +42,13 @@ export function assertBalanced(lines: LedgerLine[]) {
 /** The single entry point for money (PRD §13.4). Call inside withTx. */
 export async function postEntry(tx: DbOrTx, input: PostEntryInput): Promise<PostEntryResult> {
     assertBalanced(input.lines);
-    const receiptNo = input.receiptKind ? await nextReceiptNo(tx, input.receiptKind) : null;
+    // An edit keeps the receipt number of the entry it replaces; otherwise the next number of its kind.
+    const receiptNo = input.receiptNo ? input.receiptNo : input.receiptKind ? await nextReceiptNo(tx, input.receiptKind) : null;
 
     const [entry] = await tx
         .insert(journalEntries)
         .values({
+            ...(input.id ? { id: input.id } : {}),
             type: input.type,
             receiptKind: input.receiptKind ?? null,
             receiptNo,

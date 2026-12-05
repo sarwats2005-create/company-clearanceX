@@ -1,6 +1,6 @@
-import "server-only";
 import Decimal from "decimal.js";
-import { and, asc, eq, gte, isNull, lt, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lt, lte, ne, sql } from "drizzle-orm";
+import "server-only";
 import type { DbOrTx } from "@/db";
 import { type Currency, type EntryType, accounts, containers, journalEntries, journalLines } from "@/db/schema";
 import { roundTo } from "@/lib/money";
@@ -65,7 +65,16 @@ export async function getStatement(db: DbOrTx, ref: AccountRef, currency: Curren
         .innerJoin(accounts, eq(accounts.id, journalLines.accountId))
         .innerJoin(journalEntries, eq(journalEntries.id, journalLines.entryId))
         .leftJoin(containers, eq(containers.id, journalEntries.containerId))
-        .where(and(accountWhere, from ? gte(journalEntries.entryDate, from) : undefined, to ? lte(journalEntries.entryDate, to) : undefined))
+        .where(
+            and(
+                accountWhere,
+                from ? gte(journalEntries.entryDate, from) : undefined,
+                to ? lte(journalEntries.entryDate, to) : undefined,
+                // An edited receipt's old version and its take-back are on the same day and net to zero: show only the current one.
+                isNull(journalEntries.supersededBy),
+                ne(journalEntries.type, "revision"),
+            ),
+        )
         .orderBy(asc(journalEntries.entryDate), asc(journalEntries.createdAt), asc(journalLines.createdAt));
 
     let running = opening;

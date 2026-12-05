@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { AlertTriangle, Anchor, Check, Receipt } from "@untitledui/icons";
-import { useChargesSheet } from "@/components/app/charges-sheet";
-import { IconTile } from "@/components/app/icon-tile";
 import { AppDialog } from "@/components/app/app-dialog";
+import { useChargesSheet } from "@/components/app/charges-sheet";
 import { DateField } from "@/components/app/date-field";
 import { optionalLabel } from "@/components/app/field-label";
+import { IconTile } from "@/components/app/icon-tile";
 import { Button } from "@/components/base/buttons/button";
 import { TextArea } from "@/components/base/textarea/textarea";
 import type { ContainerStatus } from "@/db/schema";
@@ -28,11 +28,11 @@ interface StatusStepsProps {
 }
 
 /** The big button for the next stage: picking the arrival date is "موعد الوصول" (owner, 2026-11-30). */
-const NEXT_LABEL: Partial<Record<ContainerStatus, string>> = { arrived: "موعد الوصول", delivered: "تم التسليم" };
+const NEXT_LABEL: Partial<Record<ContainerStatus, string>> = { arrived: "موعد الوصول إلى أم قصر", exited: "خروج من أم قصر", delivered: "تم التسليم" };
 
 /**
- * (1) تم التسجيل ✓ ── (2) في الطريق ── (3) وصلت أم قصر ── (4) تم التسليم. Registering is always done: the
- * container is on the way from the moment it is entered. One tap moves to the next stage (PRD §5.1, §8.6).
+ * (1) تم التسجيل · في الطريق ── (2) وصول إلى أم قصر ── (3) خروج من أم قصر ── (4) تم التسليم, each with its date
+ * (owner, 2026-12-05). A container is on the way from the moment it is registered. One tap moves to the next stage (PRD §5.1, §8.6).
  */
 export function StatusSteps({ containerId, status, reachedOn, today, registeredOn, isArchived }: StatusStepsProps) {
     const [target, setTarget] = useState<ContainerStatus | null>(null);
@@ -44,25 +44,12 @@ export function StatusSteps({ containerId, status, reachedOn, today, registeredO
     return (
         <div className="flex flex-col gap-4">
             <ol className="flex flex-col gap-0 md:flex-row md:items-start">
-                <li className="relative flex flex-1 gap-3 pb-6 md:flex-col md:items-center md:gap-2 md:pb-0 md:text-center">
-                    <span
-                        aria-hidden="true"
-                        className="absolute start-[17px] top-9 bottom-0 w-0.5 bg-brand-solid md:start-[calc(50%+22px)] md:end-[calc(-50%+22px)] md:top-[17px] md:bottom-auto md:h-0.5 md:w-auto"
-                    />
-                    <span className="relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-solid text-white">
-                        <Check className="size-5" aria-hidden="true" />
-                    </span>
-                    <div className="flex min-w-0 flex-col gap-0.5 pt-1.5 md:items-center md:pt-0">
-                        <span className="text-md text-secondary">تم التسجيل</span>
-                        <span className="text-sm text-tertiary">
-                            <bdi className="num">{formatDate(registeredOn)}</bdi>
-                        </span>
-                    </div>
-                </li>
                 {STATUS_ORDER.map((s, i) => {
                     const done = i < current;
                     const isCurrent = i === current;
-                    const date = i <= current ? reachedOn[s] : undefined;
+                    // Registering puts a container on the way, so the first stop is "تم التسجيل · في الطريق" (owner, 2026-12-05).
+                    const date = s === "on_the_way" ? registeredOn : i <= current ? reachedOn[s] : undefined;
+                    const label = s === "on_the_way" ? "تم التسجيل · في الطريق" : t(`status.${s}`);
                     return (
                         <li key={s} className="relative flex flex-1 gap-3 pb-6 last:pb-0 md:flex-col md:items-center md:gap-2 md:pb-0 md:text-center">
                             {i < STATUS_ORDER.length - 1 && (
@@ -86,10 +73,12 @@ export function StatusSteps({ containerId, status, reachedOn, today, registeredO
                                     !done && !isCurrent && "bg-primary text-tertiary ring-1 ring-primary ring-inset enabled:hover:bg-primary_hover",
                                 )}
                             >
-                                {done ? <Check className="size-5" aria-hidden="true" /> : i + 2}
+                                {done ? <Check className="size-5" aria-hidden="true" /> : i + 1}
                             </button>
                             <div className="flex min-w-0 flex-col gap-0.5 pt-1.5 md:items-center md:pt-0">
-                                <span className={cx("text-md", isCurrent ? "font-semibold text-primary" : done ? "text-secondary" : "text-tertiary")}>{t(`status.${s}`)}</span>
+                                <span className={cx("text-md", isCurrent ? "font-semibold text-primary" : done ? "text-secondary" : "text-tertiary")}>
+                                    {label}
+                                </span>
                                 <span className="text-sm text-tertiary">{date ? <bdi className="num">{formatDate(date)}</bdi> : isCurrent ? "" : "—"}</span>
                             </div>
                         </li>
@@ -173,7 +162,7 @@ function StatusDialog({
         success: `تم نقل الحاوية إلى «${t(`status.${to}`)}»`,
         onSuccess: () => {
             onClose();
-            if (to === "arrived" && !backward) onArrived();
+            if (!backward && statusIndex(from) < statusIndex("arrived") && statusIndex(to) >= statusIndex("arrived")) onArrived();
         },
     });
     const err = move.fieldErrors;
@@ -184,21 +173,35 @@ function StatusDialog({
             onOpenChange={(o) => !o && onClose()}
             size="sm"
             isDismissable={!move.pending}
-            title={backward ? `إرجاع الحاوية إلى «${t(`status.${to}`)}»` : to === "arrived" ? "موعد الوصول إلى أم قصر" : `نقل الحاوية إلى «${t(`status.${to}`)}»`}
-            description={backward ? undefined : to === "arrived" ? "اختر يوم وصول الحاوية إلى أم قصر. اليوم مختار تلقائياً." : "اختر تاريخ هذه المرحلة. اليوم مختار تلقائياً."}
+            title={
+                backward ? `إرجاع الحاوية إلى «${t(`status.${to}`)}»` : to === "arrived" ? "موعد الوصول إلى أم قصر" : `نقل الحاوية إلى «${t(`status.${to}`)}»`
+            }
+            description={
+                backward
+                    ? undefined
+                    : to === "arrived"
+                      ? "اختر يوم وصول الحاوية إلى أم قصر. اليوم مختار تلقائياً."
+                      : "اختر تاريخ هذه المرحلة. اليوم مختار تلقائياً."
+            }
             footer={
                 <>
                     <Button size="lg" color="secondary" onClick={onClose} isDisabled={move.pending}>
                         إلغاء
                     </Button>
-                    <Button size="lg" color={backward ? "primary-destructive" : "primary"} isLoading={move.pending} showTextWhileLoading onClick={() => move.run(containerId, { to: to as "on_the_way" | "arrived" | "delivered", date: date ?? "", note })}>
+                    <Button
+                        size="lg"
+                        color={backward ? "primary-destructive" : "primary"}
+                        isLoading={move.pending}
+                        showTextWhileLoading
+                        onClick={() => move.run(containerId, { to: to as "on_the_way" | "arrived" | "exited" | "delivered", date: date ?? "", note })}
+                    >
                         {backward ? "تأكيد الرجوع" : to === "arrived" ? "حفظ موعد الوصول" : "تأكيد النقل"}
                     </Button>
                 </>
             }
         >
             {backward && (
-                <div className="flex gap-3 rounded-lg bg-warning-primary p-3 text-sm text-warning-primary ring-1 ring-warning-200 ring-inset">
+                <div className="ring-warning-200 flex gap-3 rounded-lg bg-warning-primary p-3 text-sm text-warning-primary ring-1 ring-inset">
                     <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
                     <p>الرجوع إلى مرحلة سابقة يُسجَّل في السجل مع السبب، وتُمسح تواريخ المراحل اللاحقة.</p>
                 </div>
@@ -208,7 +211,14 @@ function StatusDialog({
                     ستُسجَّل المراحل التي تخطيتها ({skipped.map((s) => t(`statusShort.${s}`)).join("، ")}) بنفس التاريخ.
                 </p>
             )}
-            <DateField label={to === "arrived" && !backward ? "تاريخ الوصول" : "التاريخ"} isRequired value={date} onChange={setDate} isInvalid={!!err.date} hint={err.date ?? (date === today ? "اليوم" : undefined)} />
+            <DateField
+                label={to === "arrived" && !backward ? "تاريخ الوصول" : "التاريخ"}
+                isRequired
+                value={date}
+                onChange={setDate}
+                isInvalid={!!err.date}
+                hint={err.date ?? (date === today ? "اليوم" : undefined)}
+            />
             <TextArea
                 label={backward ? "سبب الرجوع" : optionalLabel("ملاحظة")}
                 isRequired={backward}

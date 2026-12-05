@@ -6,7 +6,7 @@ import { db, withTx } from "@/db";
 import { type VaultOutflow, vaultShortfalls } from "@/features/ledger/vault-check";
 import { requireSession } from "@/lib/auth";
 import { runAction } from "@/lib/run-action";
-import { type AddChargesInput, cancelChargeSchema } from "./schemas";
+import { type AddChargesInput, type EditChargeInput, cancelChargeSchema } from "./schemas";
 import * as service from "./service";
 
 const done = () => revalidatePath("/", "layout");
@@ -39,6 +39,16 @@ export async function cancelChargeAction(input: { chargeId: string; reason: stri
         const result = await withTx((tx) => service.cancelCharge(tx, data.chargeId, data.reason, s.userId));
         done();
         return { receiptNo: result.receiptNo };
+    });
+}
+
+/** Edit one container expense; the old one stays in the history (owner, 2026-12-05). */
+export async function editChargeAction(input: EditChargeInput) {
+    return runAction(async () => {
+        const s = await requireSession();
+        const result = await withTx((tx) => service.editCharge(tx, input, s.userId));
+        done();
+        return result;
     });
 }
 

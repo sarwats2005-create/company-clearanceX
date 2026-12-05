@@ -1,4 +1,4 @@
-import { ArrowCircleDown, ArrowCircleUp, ChevronLeft, CoinsSwap01, SlashCircle01, SwitchHorizontal01 } from "@untitledui/icons";
+import { ArrowCircleDown, ArrowCircleUp, ChevronLeft, CoinsSwap01, Edit05, SlashCircle01, SwitchHorizontal01 } from "@untitledui/icons";
 import Link from "next/link";
 import { IconTile, type TileColor } from "@/components/app/icon-tile";
 import type { JournalRow } from "@/features/money/queries";
@@ -23,6 +23,16 @@ function titleOf(r: JournalRow) {
     return r.description;
 }
 
+/** Receipts the owner can edit here: live money receipts (container expenses are edited on the container's page). */
+const canEdit = (r: JournalRow) =>
+    !!r.receiptNo &&
+    !r.cancelledAt &&
+    r.type !== "reversal" &&
+    r.type !== "container_charge" &&
+    r.type !== "pay_trader" &&
+    r.type !== "receive_from_party" &&
+    r.type !== "transfer";
+
 function dayLabel(day: string, today: string) {
     const d = daysBetween(day, today);
     if (d === 0) return "اليوم";
@@ -35,7 +45,7 @@ function dayLabel(day: string, today: string) {
  * direction icon, who it was with, what it was, and the amount on the end side with + for money in and − for money out.
  * The full table stays in سجل المعاملات.
  */
-export function ActivityList({ rows, today }: { rows: JournalRow[]; today: string }) {
+export function ActivityList({ rows, today, editable = false }: { rows: JournalRow[]; today: string; editable?: boolean }) {
     const days: { day: string; rows: JournalRow[] }[] = [];
     for (const r of rows) {
         const last = days.at(-1);
@@ -52,17 +62,17 @@ export function ActivityList({ rows, today }: { rows: JournalRow[]; today: strin
                             const l = lookOf(r);
                             const off = !!r.cancelledAt;
                             return (
-                                <li key={r.id}>
+                                <li key={r.id} className="flex items-center gap-2">
                                     <Link
                                         href={`/money/receipts/${r.id}`}
-                                        className="group flex min-h-16 items-center gap-3 rounded-xl px-1 py-3 outline-focus-ring transition-colors duration-100 hover:bg-primary_hover focus-visible:outline-2"
+                                        className="group flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-3 outline-focus-ring transition-colors duration-100 hover:bg-primary_hover focus-visible:outline-2"
                                     >
                                         <IconTile icon={l.icon} color={off ? "gray" : l.color} size="md" className="rounded-full" />
                                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                                             <span className={cx("truncate text-md font-semibold", off ? "text-tertiary line-through" : "text-primary")}>
                                                 {titleOf(r)}
                                             </span>
-                                            <span className="truncate text-sm text-tertiary">
+                                            <span className="line-clamp-2 text-sm text-tertiary">
                                                 {r.type === "reversal"
                                                     ? `إلغاء · ${r.reversesType ? ENTRY_TYPE_LABEL[r.reversesType] : ""}`
                                                     : ENTRY_TYPE_LABEL[r.type]}
@@ -92,6 +102,15 @@ export function ActivityList({ rows, today }: { rows: JournalRow[]; today: strin
                                             className="size-4 shrink-0 text-fg-quaternary transition-transform duration-150 group-hover:-translate-x-0.5"
                                         />
                                     </Link>
+                                    {editable && canEdit(r) && (
+                                        <Link
+                                            href={`/money/receipts/${r.id}/edit`}
+                                            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-brand-secondary ring-1 ring-secondary outline-focus-ring ring-inset hover:bg-primary_hover focus-visible:outline-2"
+                                        >
+                                            <Edit05 className="size-4" aria-hidden="true" />
+                                            تعديل
+                                        </Link>
+                                    )}
                                 </li>
                             );
                         })}

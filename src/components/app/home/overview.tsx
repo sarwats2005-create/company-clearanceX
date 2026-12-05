@@ -84,7 +84,8 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
     const statuses: { status: StageKey; label: string; count: number }[] = [
         { status: "registered", label: "تم التسجيل (كل الحاويات)", count: c.registered },
         { status: "on_the_way", label: t("statusShort.on_the_way"), count: c.onTheWay },
-        { status: "arrived", label: t("status.arrived"), count: c.arrived },
+        { status: "arrived", label: "في أم قصر", count: c.arrived },
+        { status: "exited", label: "خرجت من أم قصر", count: c.exited },
         { status: "delivered", label: "سُلّمت هذا الشهر", count: c.deliveredThisMonth },
     ];
     const amounts: HeroAmount[] = [
@@ -179,7 +180,7 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                     title="رحلة الحاويات"
                     hint="من التسجيل حتى التسليم. اضغط على مرحلة لعرض حاوياتها"
                 />
-                <ol className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-6">
+                <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
                     {statuses.map((s, i) => (
                         <Stage key={s.status} {...s} active={filter === s.status} last={i === statuses.length - 1} />
                     ))}

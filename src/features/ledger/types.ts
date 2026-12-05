@@ -32,6 +32,9 @@ export interface PostEntryInput {
     meta?: Record<string, unknown>;
     userId?: string | null;
     reversesEntryId?: string | null;
+    /** Edits (owner, 2026-12-05): the id the replaced entry already points to, and the receipt number it hands over. */
+    id?: string;
+    receiptNo?: string | null;
     lines: LedgerLine[];
 }
 

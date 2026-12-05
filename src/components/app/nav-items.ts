@@ -2,8 +2,9 @@ import type { FC, SVGProps } from "react";
 import {
     ArrowCircleDown,
     ArrowCircleUp,
-    Container,
+    Building07,
     CoinsSwap01,
+    Container,
     Home03,
     Plus,
     Receipt,
@@ -35,9 +36,10 @@ export const NAV_ITEMS: NavItem[] = [
     { href: "/", label: "nav.home", icon: Home03, color: "brand" },
     { href: "/containers", label: "nav.containers", icon: Container, color: "orange" },
     { href: "/vault", label: "nav.vault", icon: Safe, color: "gold", match: /^\/accounts\/vaults(\/|$)/ },
-    { href: "/money", label: "nav.money", icon: Wallet02, color: "teal" },
+    { href: "/money", label: "nav.money", icon: Wallet02, color: "teal", exclude: /^\/money\/receipts(\/|$)/ },
+    { href: "/money/receipts", label: "nav.receipts", icon: Receipt, color: "pink" },
     { href: "/accounts/traders", label: "nav.traders", icon: User01, color: "green" },
-    { href: "/accounts", label: "nav.accounts", icon: Users01, color: "purple", exclude: /^\/accounts\/(vaults|traders)(\/|$)/ },
+    { href: "/accounts", label: "nav.accounts", icon: Building07, color: "purple", exclude: /^\/accounts\/(vaults|traders)(\/|$)/ },
     { href: "/settings", label: "nav.settings", icon: Settings01, color: "gray" },
 ];
 

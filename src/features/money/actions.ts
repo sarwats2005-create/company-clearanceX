@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { db, withTx } from "@/db";
 import { requireSession } from "@/lib/auth";
-import { z } from "zod";
+import { DomainError } from "@/lib/errors";
 import { runAction } from "@/lib/run-action";
 import { getTraderDebts } from "./debts";
-import { DomainError } from "@/lib/errors";
 import { type MoneyInput, RETIRED_KINDS, cancelReceiptSchema } from "./schemas";
 import * as service from "./service";
 
@@ -18,6 +18,18 @@ export async function postMoneyAction(input: MoneyInput) {
         const s = await requireSession();
         if (RETIRED_KINDS.includes(input.kind)) throw new DomainError("هذه العملية لم تعد مستخدمة");
         const result = await withTx((tx) => service.postMoney(tx, input, s.userId));
+        done();
+        return result;
+    });
+}
+
+/** Edits a receipt in place: same number, the vault updates, the old version stays in the history (owner, 2026-12-05). */
+export async function editMoneyAction(entryId: string, input: MoneyInput) {
+    return runAction(async () => {
+        const s = await requireSession();
+        const id = z.string().uuid().parse(entryId);
+        if (RETIRED_KINDS.includes(input.kind)) throw new DomainError("هذه العملية لم تعد مستخدمة");
+        const result = await withTx((tx) => service.editMoney(tx, id, input, s.userId));
         done();
         return result;
     });

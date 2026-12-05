@@ -13,7 +13,7 @@ import { getSettingsRow } from "@/features/settings/service";
 import { requireSession } from "@/lib/auth";
 import { countAr, todayISO } from "@/lib/format";
 
-export const metadata: Metadata = { title: "حسابات الجهات" };
+export const metadata: Metadata = { title: "جهات خارجية" };
 
 const partiesText = (n: number) => countAr(n, { one: "جهة واحدة", two: "جهتان", few: "جهات", many: "جهة", other: "جهة" });
 const DOTS = ["bg-utility-yellow-400", "bg-utility-blue-400", "bg-utility-pink-400", "bg-utility-green-400", "bg-utility-orange-400", "bg-utility-purple-400"];
@@ -55,7 +55,7 @@ export default async function PartiesAccountsPage() {
             />
             <SummaryHero
                 label="ملخص حسابات الجهات"
-                title="حسابات الجهات"
+                title="حسابات الجهات الخارجية"
                 count={partiesText(rows.length)}
                 sides={[
                     {

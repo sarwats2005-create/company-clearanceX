@@ -1,3 +1,4 @@
+import { Safe } from "@untitledui/icons";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -7,8 +8,9 @@ import { EditVaultButton } from "@/components/app/accounts/vault-dialog";
 import { VAULT_KIND_ICON } from "@/components/app/accounts/vault-kinds";
 import { MONEY_KIND_META } from "@/components/app/money/money-kinds";
 import { PersonalMoneyCard } from "@/components/app/money/personal-money-card";
-import { VaultHero } from "@/components/app/vault-hero";
 import { PageHeader } from "@/components/app/page-header";
+import { VaultHero } from "@/components/app/vault-hero";
+import { Button } from "@/components/base/buttons/button";
 import { db } from "@/db";
 import { type Currency, vaults } from "@/db/schema";
 import { defaultCurrency, parseStatementParams, vaultSubtitle } from "@/features/accounts/model";
@@ -59,7 +61,14 @@ export default async function VaultAccountPage({ params, searchParams }: { param
                         {!vault.isActive && <span className="text-error-primary">موقوفة</span>}
                     </span>
                 }
-                actions={<EditVaultButton vault={vault} />}
+                actions={
+                    <>
+                        <Button size="lg" color="secondary" href="/accounts/vaults" iconLeading={<Safe data-icon aria-hidden="true" />}>
+                            كل القاصات
+                        </Button>
+                        <EditVaultButton vault={vault} />
+                    </>
+                }
             />
 
             <VaultHero

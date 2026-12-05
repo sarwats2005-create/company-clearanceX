@@ -145,13 +145,9 @@ describe("customer payment (owner's rules, 2026-11-28)", () => {
         expect(paymentPlanFor({ ...base, amount: "7000000" }, debts)!.credit).toBe("200000");
     });
 
-    it("hands the company its share by default, the owner can change it or switch it off", () => {
+    it("sends no hand-over: the whole payment goes into the vault (owner, 2026-12-05)", () => {
         const extra = { debts, plan: paymentPlanFor(base, debts), traderName: "أحمد" };
-        expect(passesFor(base, extra)).toEqual([{ partyId: "uq", partyName: "أم قصر", suggested: "5300000", amount: "5,300,000" }]);
-        expect(toMoneyInput("receive_trader", base, false, extra)).toMatchObject({ passes: [{ partyId: "uq", amount: "5,300,000" }] });
-        expect(toMoneyInput("receive_trader", { ...base, passOn: false }, false, extra)).toMatchObject({ passes: [] });
-        const typed = { ...base, passAmounts: { uq: "9,000,000" } };
-        expect(validateForm("receive_trader", typed, extra)["passes.uq"]).toBe("أكبر مما لها علينا");
+        expect(toMoneyInput("receive_trader", base, false, extra)).toMatchObject({ passes: [] });
     });
 
     it("writes the reason for the owner until he edits it", () => {

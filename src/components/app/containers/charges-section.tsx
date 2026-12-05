@@ -1,21 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Anchor, ChevronDown, Receipt } from "@untitledui/icons";
+import { AlertTriangle, Anchor, ChevronDown, Edit05, Receipt } from "@untitledui/icons";
 import { AppDialog } from "@/components/app/app-dialog";
 import { BalanceText } from "@/components/app/balance-text";
-import { CardTitle } from "@/components/app/icon-tile";
 import { AddChargesButton, useChargesSheet } from "@/components/app/charges-sheet";
+import { CardTitle } from "@/components/app/icon-tile";
 import { Button } from "@/components/base/buttons/button";
 import { Dropdown } from "@/components/base/dropdown/dropdown";
 import { TextArea } from "@/components/base/textarea/textarea";
 import type { Currency } from "@/db/schema";
 import { cancelChargeAction, resplitChargesAction } from "@/features/charges/actions";
-import type { ContainerChargeRow, ContainerMoney } from "@/features/charges/queries";
+import type { ChargeSheetData, ContainerChargeRow, ContainerMoney } from "@/features/charges/queries";
 import type { ResplitItem } from "@/features/charges/service";
 import { useAction } from "@/hooks/use-action";
 import { formatDate, formatMoney } from "@/lib/format";
 import { cx } from "@/utils/cx";
+import { EditChargeDialog } from "./edit-charge-dialog";
 
 type PerCurrency = Record<Currency, string>;
 
@@ -49,30 +50,35 @@ export function ChargesSection({
     isShared,
     canEdit,
     hasArrived = true,
+    sheet = null,
 }: {
     charges: ContainerChargeRow[];
     money: ContainerMoney;
     isShared: boolean;
     canEdit: boolean;
-    /** Before arrival only sea freight can be added (owner, 2026-11-30). */
+    /** Expenses open when the container reaches Umm Qasr (owner, 2026-12-05). */
     hasArrived?: boolean;
+    /** Types, companies and vaults, for «تعديل». */
+    sheet?: ChargeSheetData | null;
 }) {
-    const active = charges.filter((c) => !c.cancelledAt);
+    const [editing, setEditing] = useState<ContainerChargeRow | null>(null);
+    // An edited expense's old version is history only (owner, 2026-12-05).
+    const active = charges.filter((c) => !c.cancelledAt && !c.supersededBy);
     const cancelled = charges.filter((c) => c.cancelledAt);
     const [showCancelled, setShowCancelled] = useState(false);
     const [cancel, setCancel] = useState<{ charge: ContainerChargeRow; replace: boolean } | null>(null);
 
     return (
-        <section id="charges" aria-labelledby="charges-title" className="surface flex scroll-mt-6 flex-col gap-4 p-5 md:p-6">
+        <section id="charges" aria-labelledby="charges-title" className="flex scroll-mt-6 flex-col gap-4 surface p-5 md:p-6">
             <CardTitle
                 id="charges-title"
                 icon={Receipt}
                 color="pink"
                 title="المصاريف"
                 actions={
-                    canEdit && (active.length > 0 || !hasArrived) ? (
-                        <AddChargesButton size="md" color="secondary" className={hasArrived ? "max-lg:hidden" : undefined}>
-                            {hasArrived ? undefined : "أجور النقل البحري"}
+                    canEdit && hasArrived && active.length > 0 ? (
+                        <AddChargesButton size="md" color="secondary" className="max-lg:hidden">
+                            إضافة مصاريف أخرى
                         </AddChargesButton>
                     ) : undefined
                 }
@@ -80,7 +86,7 @@ export function ChargesSection({
             {!hasArrived && (
                 <p className="flex items-center gap-2 rounded-2xl bg-utility-blue-50 px-4 py-3 text-md text-utility-blue-700">
                     <Anchor className="size-5 shrink-0" aria-hidden="true" />
-                    باقي المصاريف تُفتح بعد اختيار «موعد الوصول».
+                    المصاريف تُفتح بعد «وصول إلى أم قصر». اضغط «موعد الوصول إلى أم قصر» في مراحل الحاوية.
                 </p>
             )}
 
@@ -95,6 +101,7 @@ export function ChargesSection({
                                 charge={c}
                                 isShared={isShared}
                                 onCancel={canEdit ? (replace) => setCancel({ charge: c, replace }) : undefined}
+                                onEdit={canEdit && sheet && hasArrived ? () => setEditing(c) : undefined}
                             />
                         ))}
                     </ul>
@@ -125,12 +132,23 @@ export function ChargesSection({
                 </div>
             )}
 
+            {editing && sheet && <EditChargeDialog charge={editing} sheet={sheet} onClose={() => setEditing(null)} />}
             {cancel && <CancelChargeDialog charge={cancel.charge} replace={cancel.replace} onClose={() => setCancel(null)} />}
         </section>
     );
 }
 
-function ChargeItem({ charge: c, isShared, onCancel }: { charge: ContainerChargeRow; isShared: boolean; onCancel?: (replace: boolean) => void }) {
+function ChargeItem({
+    charge: c,
+    isShared,
+    onCancel,
+    onEdit,
+}: {
+    charge: ContainerChargeRow;
+    isShared: boolean;
+    onCancel?: (replace: boolean) => void;
+    onEdit?: () => void;
+}) {
     const off = !!c.cancelledAt;
     return (
         <li className={cx("flex items-start gap-3 py-4", off && "text-tertiary")}>
@@ -162,12 +180,16 @@ function ChargeItem({ charge: c, isShared, onCancel }: { charge: ContainerCharge
                 {c.note && <p className="text-sm text-secondary">{c.note}</p>}
                 {off && c.cancelReason && <p className="text-sm text-tertiary">سبب الإلغاء: {c.cancelReason}</p>}
             </div>
+            {onEdit && (
+                <Button size="sm" color="secondary" iconLeading={Edit05} onClick={onEdit} className="shrink-0">
+                    تعديل
+                </Button>
+            )}
             {onCancel && (
                 <Dropdown.Root>
                     <Dropdown.DotsButton aria-label={`خيارات ${c.chargeTypeName}`} className="-me-1 size-10 shrink-0 rounded-lg" />
                     <Dropdown.Popover className="w-64">
                         <Dropdown.Menu onAction={(key) => onCancel(key === "replace")}>
-                            <Dropdown.Item id="replace" label="إلغاء وإضافة بدلاً منه" />
                             <Dropdown.Item id="cancel" label="إلغاء المصروف" />
                         </Dropdown.Menu>
                     </Dropdown.Popover>

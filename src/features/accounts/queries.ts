@@ -52,14 +52,14 @@ const activeContainersSql = sql<number>`(
 
 const lastPaidSql = sql<string | null>`(
     select max(e.entry_date)::text from journal_entries e
-     where e.type = 'receive_from_trader' and e.cancelled_at is null and e.meta ->> 'traderId' = "traders"."id"::text)`;
+     where e.type = 'receive_from_trader' and e.cancelled_at is null and e.superseded_by is null and e.meta ->> 'traderId' = "traders"."id"::text)`;
 
 const partyLastPaidSql = sql<string | null>`(
     select max(e.entry_date)::text from journal_entries e
-     where e.type = 'pay_party' and e.cancelled_at is null and e.meta ->> 'partyId' = "parties"."id"::text)`;
+     where e.type = 'pay_party' and e.cancelled_at is null and e.superseded_by is null and e.meta ->> 'partyId' = "parties"."id"::text)`;
 const partyContainersSql = sql<number>`(
     select count(distinct c.id)::int from container_charges ch join containers c on c.id = ch.container_id
-     where ch.paid_by_party_id = "parties"."id" and ch.cancelled_at is null and c.archived_at is null and c.status <> 'delivered')`;
+     where ch.paid_by_party_id = "parties"."id" and ch.cancelled_at is null and ch.superseded_by is null and c.archived_at is null and c.status <> 'delivered')`;
 
 const hasMoney = (b: Balances) => (["IQD", "USD"] as Currency[]).some((c) => balanceSide(b[c], c) !== "settled");
 
@@ -72,7 +72,14 @@ export async function listTraderAccounts(db: DbOrTx, f: { q?: string; debtsOnly?
     const like = likePattern(f.q);
     const phone = compactPattern(f.q);
     const rows = await db
-        .select({ id: traders.id, name: traders.name, phone: traders.phone, city: traders.city, activeContainers: activeContainersSql, lastPaidOn: lastPaidSql })
+        .select({
+            id: traders.id,
+            name: traders.name,
+            phone: traders.phone,
+            city: traders.city,
+            activeContainers: activeContainersSql,
+            lastPaidOn: lastPaidSql,
+        })
         .from(traders)
         .where(
             and(

@@ -45,6 +45,7 @@ export const ENTRY_TYPE_LABEL: Record<EntryType, string> = {
     opening_balance: "رصيد افتتاحي",
     trader_party_offset: "تسوية",
     reversal: "إلغاء",
+    revision: "تعديل",
 };
 
 /** A balance as plain words for a picker's second line (shared with statements). */

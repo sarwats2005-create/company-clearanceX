@@ -60,6 +60,7 @@ const base = (shared: boolean): ChargeSheetData => ({
               shares: [{ traderId: A, name: "أحمد", shareValue: null }],
           },
     chargeTypes: types,
+    usedTypeIds: [],
     parties: [
         { id: SELF, name: "شركتنا", isSelf: true },
         { id: CHINA, name: "شركة التخليص - الصين", isSelf: false },

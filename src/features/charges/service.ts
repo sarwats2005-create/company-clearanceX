@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import "server-only";
 import type { DbOrTx } from "@/db";
 import {
@@ -9,21 +9,24 @@ import {
     containerCharges,
     containerShares,
     containers,
+    journalEntries,
     parties,
     traders,
     vaults,
 } from "@/db/schema";
 import { audit } from "@/features/audit/log";
+import { hasArrived } from "@/features/containers/status";
 import { postEntry } from "@/features/ledger/post-entry";
 import * as postings from "@/features/ledger/postings";
 import { reverseEntry } from "@/features/ledger/reverse-entry";
+import { reviseEntry } from "@/features/ledger/revise-entry";
 import { vaultShortfalls } from "@/features/ledger/vault-check";
 import { OWNER_VAULT_KINDS } from "@/features/money/schemas";
 import { DomainError } from "@/lib/errors";
 import { formatMoney, todayISO } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { type ChargeSplit, allocateCharge, chargeMemo } from "./allocate";
-import { type AddChargesInput, type ChargeRow, addChargesSchema } from "./schemas";
+import { type AddChargesInput, type ChargeRow, type EditChargeInput, addChargesSchema, editChargeSchema } from "./schemas";
 import { type Allocation, SplitError } from "./split";
 
 export type { AddChargesInput };
@@ -56,7 +59,7 @@ async function loadContainer(tx: DbOrTx, containerId: string, lock: boolean): Pr
         isShared: c.isShared,
         splitUnit: c.isShared ? c.splitUnit : null,
         shares,
-        hasArrived: c.status === "arrived" || c.status === "delivered",
+        hasArrived: hasArrived(c.status),
     };
 }
 
@@ -77,7 +80,8 @@ async function prepareRow(tx: DbOrTx, ctx: ContainerCtx, row: ChargeRow, i: numb
     const f = (name: string) => `rows.${i}.${name}`;
     const [type] = await tx.select().from(chargeTypes).where(eq(chargeTypes.id, row.chargeTypeId));
     if (!type || !type.isActive) throw new DomainError("نوع المصروف غير موجود أو موقوف", f("chargeTypeId"));
-    if (!ctx.hasArrived && !type.beforeArrival) throw new DomainError(`«${type.name}» يُدخل بعد وصول الحاوية. اختر «موعد الوصول» أولاً`, f("chargeTypeId"));
+    // Expenses open when the container reaches Umm Qasr (owner, 2026-12-05).
+    if (!ctx.hasArrived) throw new DomainError("المصاريف تُدخل بعد «وصول إلى أم قصر». اختر «موعد الوصول» أولاً", f("chargeTypeId"));
 
     let payer: Payer;
     if (type.isFee) {
@@ -118,7 +122,14 @@ async function prepareRow(tx: DbOrTx, ctx: ContainerCtx, row: ChargeRow, i: numb
 }
 
 /** Posts one prepared charge: one journal entry, one container_charges row, its allocations. */
-async function postCharge(tx: DbOrTx, ctx: ContainerCtx, p: PreparedCharge, date: string, userId: string) {
+async function postCharge(
+    tx: DbOrTx,
+    ctx: ContainerCtx,
+    p: PreparedCharge,
+    date: string,
+    userId: string,
+    edit?: { entryId: string; receiptNo: string | null },
+) {
     const names = new Map(
         (
             await tx
@@ -145,6 +156,8 @@ async function postCharge(tx: DbOrTx, ctx: ContainerCtx, p: PreparedCharge, date
         memo: p.row.note,
     });
     const { entryId, receiptNo } = await postEntry(tx, {
+        // An edit keeps the receipt number (when it is still paid from a vault) and the id the old entry points to.
+        ...(edit ? { id: edit.entryId, receiptNo: p.payer.kind === "vault" ? edit.receiptNo : null } : {}),
         type: "container_charge",
         date,
         receiptKind: p.payer.kind === "vault" ? "out" : null,
@@ -185,6 +198,82 @@ async function postCharge(tx: DbOrTx, ctx: ContainerCtx, p: PreparedCharge, date
     return { chargeId: charge.id, entryId, receiptNo };
 }
 
+/** Expense types already on the container (live, not cancelled, not replaced by an edit), with their names. */
+export async function usedTypes(tx: DbOrTx, containerId: string, exceptChargeId?: string): Promise<Map<string, string>> {
+    const rows = await tx
+        .select({ id: containerCharges.id, typeId: containerCharges.chargeTypeId, name: chargeTypes.name })
+        .from(containerCharges)
+        .innerJoin(chargeTypes, eq(chargeTypes.id, containerCharges.chargeTypeId))
+        .where(and(eq(containerCharges.containerId, containerId), isNull(containerCharges.cancelledAt), isNull(containerCharges.supersededBy)));
+    return new Map(rows.filter((r) => r.id !== exceptChargeId).map((r) => [r.typeId, r.name]));
+}
+
+async function typeName(tx: DbOrTx, id: string) {
+    const [t] = await tx.select({ name: chargeTypes.name }).from(chargeTypes).where(eq(chargeTypes.id, id));
+    return t?.name ?? "هذا النوع";
+}
+
+/**
+ * Edits a container expense (owner, 2026-12-05: everything can change: type, amount, currency, who paid, note). The old
+ * charge stays as history, linked to the new one; its money is taken back and the new amounts posted, so the trader's,
+ * the company's and the vault's balances all follow. A receipt paid from a vault keeps its number.
+ */
+export async function editCharge(tx: DbOrTx, input: EditChargeInput, userId: string): Promise<{ chargeId: string; receiptNo: string | null }> {
+    const data = editChargeSchema.parse(input);
+    const [old] = await tx.select().from(containerCharges).where(eq(containerCharges.id, data.chargeId)).for("update");
+    if (!old) throw new DomainError("لم يُعثر على المصروف");
+    if (old.cancelledAt) throw new DomainError("هذا المصروف ملغى، لا يمكن تعديله");
+    if (old.supersededBy) throw new DomainError("هذا المصروف عُدّل مسبقاً. افتح النسخة الحالية");
+    const ctx = await loadContainer(tx, old.containerId, true);
+    const used = await usedTypes(tx, ctx.id, old.id);
+    const clash = used.get(data.row.chargeTypeId);
+    if (clash) throw new DomainError(`«${clash}» مسجّل على هذه الحاوية مسبقاً`, "rows.0.chargeTypeId");
+    const p = await prepareRow(tx, ctx, data.row, 0);
+    if (!data.allowNegative && p.payer.kind === "vault") {
+        const short = await vaultShortfalls(tx, [{ vaultId: p.payer.vaultId, currency: p.row.currency, amount: p.row.amount }]);
+        if (short.length) throw new DomainError(t("warn.negativeVault"), "allowNegative");
+    }
+    const [oldEntry] = await tx
+        .select({
+            entryDate: journalEntries.entryDate,
+            payer: journalEntries.counterpartyLabel,
+            receiptNo: journalEntries.receiptNo,
+            containerNumber: sql<string>`${journalEntries.meta} ->> 'containerNumber'`,
+        })
+        .from(journalEntries)
+        .where(eq(journalEntries.id, old.journalEntryId));
+    const oldTypeName = await typeName(tx, old.chargeTypeId);
+    const { newEntryId, receiptNo } = await reviseEntry(tx, old.journalEntryId, userId);
+    const out = await postCharge(tx, ctx, p, oldEntry.entryDate, userId, { entryId: newEntryId, receiptNo });
+    await tx.update(containerCharges).set({ supersededBy: out.chargeId, supersededAt: new Date() }).where(eq(containerCharges.id, old.id));
+    await audit(tx, {
+        table: "container_charges",
+        recordId: out.chargeId,
+        action: "update",
+        before: {
+            chargeId: old.id,
+            type: oldTypeName,
+            amount: old.amount,
+            currency: old.currency,
+            payer: oldEntry.payer,
+            note: old.note,
+            container: oldEntry.containerNumber,
+        },
+        after: {
+            type: p.typeName,
+            amount: p.row.amount,
+            currency: p.row.currency,
+            payer: p.payer.label,
+            note: p.row.note,
+            reason: data.reason,
+            container: ctx.containerNumber,
+            receiptNo: out.receiptNo,
+        },
+        userId,
+    });
+    return { chargeId: out.chargeId, receiptNo: out.receiptNo };
+}
+
 /**
  * Adds the rows of the charges sheet in one transaction (PRD §5.4). A vault that would go
  * below zero needs `allowNegative` (the owner confirmed the warning).
@@ -196,6 +285,14 @@ export async function addCharges(
 ): Promise<{ charges: { chargeId: string; entryId: string; receiptNo: string | null }[] }> {
     const data = addChargesSchema.parse(input);
     const ctx = await loadContainer(tx, data.containerId, true);
+    // Each expense type once per container (owner, 2026-12-05): a used type is changed with «تعديل», not added again.
+    const used = await usedTypes(tx, ctx.id);
+    const seen = new Set<string>();
+    for (const [i, row] of data.rows.entries()) {
+        const name = used.get(row.chargeTypeId) ?? (seen.has(row.chargeTypeId) ? await typeName(tx, row.chargeTypeId) : null);
+        if (name) throw new DomainError(`«${name}» مسجّل على هذه الحاوية مسبقاً. لتغييره اضغط «تعديل» عليه`, `rows.${i}.chargeTypeId`);
+        seen.add(row.chargeTypeId);
+    }
     const prepared: PreparedCharge[] = [];
     for (const [i, row] of data.rows.entries()) prepared.push(await prepareRow(tx, ctx, row, i));
 
@@ -269,7 +366,7 @@ export async function planResplit(db: DbOrTx, containerId: string): Promise<Resp
         })
         .from(containerCharges)
         .innerJoin(chargeTypes, eq(chargeTypes.id, containerCharges.chargeTypeId))
-        .where(and(eq(containerCharges.containerId, containerId), isNull(containerCharges.cancelledAt)))
+        .where(and(eq(containerCharges.containerId, containerId), isNull(containerCharges.cancelledAt), isNull(containerCharges.supersededBy)))
         .orderBy(asc(containerCharges.createdAt));
     if (!active.length) return [];
 

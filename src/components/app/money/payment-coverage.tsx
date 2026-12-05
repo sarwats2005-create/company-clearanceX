@@ -1,7 +1,7 @@
 "use client";
 
-import Decimal from "decimal.js";
 import { Container } from "@untitledui/icons";
+import Decimal from "decimal.js";
 import { Input } from "@/components/base/input/input";
 import { Toggle } from "@/components/base/toggle/toggle";
 import type { PaymentPlan, TraderDebts } from "@/features/money/payment-plan";
@@ -69,33 +69,8 @@ export function PaymentCoverage({
                 )}
             </div>
 
-            {passes.length > 0 && (
-                <div className="flex flex-col gap-3 border-t border-secondary pt-4">
-                    <Toggle
-                        size="md"
-                        label="سلّم حصة الجهات الآن"
-                        hint={passOn ? "يُسدَّد ما علينا للجهة فوراً ولا يدخل القاصة" : "يدخل المبلغ كله القاصة، وتبقى الجهة دائنة حتى تدفع لها لاحقاً"}
-                        isSelected={passOn}
-                        onChange={onPassOn}
-                    />
-                    {passOn &&
-                        passes.map((p) => (
-                            <div key={p.partyId} data-invalid={errors[`passes.${p.partyId}`] ? "" : undefined}>
-                                <Input
-                                    label={`إلى ${p.partyName}`}
-                                    size="lg"
-                                    inputMode="decimal"
-                                    inputClassName={numInput}
-                                    value={p.amount}
-                                    onChange={(v) => onPassAmount(p.partyId, v)}
-                                    isInvalid={!!errors[`passes.${p.partyId}`]}
-                                    hint={errors[`passes.${p.partyId}`] ?? `المستحق لها علينا: ${formatMoney(debts.owed[p.partyId] ?? "0", c)}`}
-                                />
-                            </div>
-                        ))}
-                    {errors.passes && <p className="text-sm text-error-primary">{errors.passes}</p>}
-                </div>
-            )}
+            {/* Every payment goes whole into the main vault (owner, 2026-12-05); companies are paid later with «دفع لجهة». */}
+            <p className="text-sm text-tertiary">المبلغ كله يدخل القاصة. حصة الجهات تبقى علينا حتى تدفع لها بنفسك من «دفع لجهة».</p>
 
             <p className="flex items-center justify-between gap-3 rounded-xl bg-primary px-3 py-2.5 text-md shadow-xs ring-1 ring-secondary ring-inset">
                 <span className="text-secondary">يبقى في {vaultName}</span>

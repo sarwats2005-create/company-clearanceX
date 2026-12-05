@@ -22,7 +22,7 @@ import {
 
 // ── Enums (PRD §12.1) ────────────────────────────────────────────────────────
 export const currencyEnum = pgEnum("currency", ["IQD", "USD"]);
-export const containerStatusEnum = pgEnum("container_status", ["confirmed", "on_the_way", "arrived", "delivered"]);
+export const containerStatusEnum = pgEnum("container_status", ["confirmed", "on_the_way", "arrived", "exited", "delivered"]);
 export const splitUnitEnum = pgEnum("split_unit", ["meters", "cbm", "percent", "equal"]);
 export const splitModeEnum = pgEnum("split_mode", ["by_share", "single_trader", "manual"]);
 export const partyKindEnum = pgEnum("party_kind", ["self", "clearance_company", "partner", "other"]);
@@ -55,6 +55,8 @@ export const entryTypeEnum = pgEnum("entry_type", [
     "opening_balance",
     "trader_party_offset",
     "reversal",
+    /** Takes back the lines of a receipt or charge that was edited (owner, 2026-12-05); never shown on its own. */
+    "revision",
 ]);
 export const receiptKindEnum = pgEnum("receipt_kind", ["in", "out", "transfer", "exchange"]);
 export const userRoleEnum = pgEnum("user_role", ["owner"]);
@@ -285,6 +287,8 @@ export const containers = pgTable(
         registeredOn: day("registered_on").notNull(),
         expectedArrivalOn: day("expected_arrival_on"),
         arrivedOn: day("arrived_on"),
+        /** خروج من أم قصر (owner, 2026-12-05). */
+        exitedOn: day("exited_on"),
         deliveredOn: day("delivered_on"),
         statusChangedAt: timestamp("status_changed_at", { withTimezone: true }).notNull().defaultNow(),
         notes: text("notes"),
@@ -367,6 +371,9 @@ export const journalEntries = pgTable(
         reversesEntryId: uuid("reverses_entry_id"),
         cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
         cancelReason: text("cancel_reason"),
+        /** Edited (owner, 2026-12-05): the entry that replaced this one. Its receipt number moved to that entry. */
+        supersededBy: uuid("superseded_by"),
+        supersededAt: timestamp("superseded_at", { withTimezone: true }),
         userId: uuid("user_id").references(() => users.id),
         createdAt: createdAt(),
     },
@@ -439,6 +446,9 @@ export const containerCharges = pgTable(
         note: text("note"),
         cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
         cancelReason: text("cancel_reason"),
+        /** Edited: the charge that replaced this one (the old one stays as history). */
+        supersededBy: uuid("superseded_by"),
+        supersededAt: timestamp("superseded_at", { withTimezone: true }),
         userId: uuid("user_id").references(() => users.id),
         createdAt: createdAt(),
     },

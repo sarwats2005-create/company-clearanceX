@@ -1,8 +1,7 @@
-import "server-only";
 import { and, asc, count, eq, isNull, ne, sql } from "drizzle-orm";
+import "server-only";
 import type { DbOrTx } from "@/db";
-import { chargeTypes, containerCharges, containerShares, containerStatusHistory, containers } from "@/db/schema";
-import { addCharges } from "@/features/charges/service";
+import { containerCharges, containerShares, containerStatusHistory, containers } from "@/db/schema";
 import { audit } from "@/features/audit/log";
 import { getSettingsRow } from "@/features/settings/service";
 import { DomainError } from "@/lib/errors";
@@ -33,7 +32,7 @@ export async function activeChargeCount(tx: DbOrTx, containerId: string): Promis
     const [row] = await tx
         .select({ n: count() })
         .from(containerCharges)
-        .where(and(eq(containerCharges.containerId, containerId), isNull(containerCharges.cancelledAt)));
+        .where(and(eq(containerCharges.containerId, containerId), isNull(containerCharges.cancelledAt), isNull(containerCharges.supersededBy)));
     return Number(row?.n ?? 0);
 }
 
@@ -73,7 +72,7 @@ async function writeShares(tx: DbOrTx, containerId: string, data: ContainerData,
 
 /**
  * New container with its shares (PRD §5.2). Registering puts it straight "في الطريق" (owner, 2026-11-30):
- * there is no separate confirmed stage. Optional sea freight is posted with it, paid by the chosen company.
+ * there is no separate confirmed stage. Its expenses are entered after it reaches Umm Qasr (owner, 2026-12-05).
  */
 export async function createContainer(tx: DbOrTx, input: ContainerInput, userId: string): Promise<{ id: string; containerNumber: string }> {
     const data = containerInputSchema.parse(input);
@@ -88,24 +87,6 @@ export async function createContainer(tx: DbOrTx, input: ContainerInput, userId:
         .returning({ id: containers.id });
     await writeShares(tx, row.id, data);
     await tx.insert(containerStatusHistory).values({ containerId: row.id, fromStatus: null, toStatus: "on_the_way", changedOn: registeredOn, userId });
-    if (data.seaFreight?.amount.trim()) {
-        const [type] = await tx
-            .select({ id: chargeTypes.id })
-            .from(chargeTypes)
-            .where(and(eq(chargeTypes.isActive, true), eq(chargeTypes.beforeArrival, true)))
-            .orderBy(asc(chargeTypes.sortOrder))
-            .limit(1);
-        if (!type) throw new DomainError("لا يوجد نوع مصروف «أجور النقل البحري». فعّله من الإعدادات ← أنواع المصاريف", "seaFreight.amount");
-        await addCharges(
-            tx,
-            {
-                containerId: row.id,
-                date: registeredOn,
-                rows: [{ chargeTypeId: type.id, amount: data.seaFreight.amount, currency: data.seaFreight.currency, paidByPartyId: data.seaFreight.partyId ?? null }],
-            },
-            userId,
-        );
-    }
     await audit(tx, { table: "containers", recordId: row.id, action: "create", after: { ...data, companyPartyId, registeredOn }, userId });
     return { id: row.id, containerNumber: data.containerNumber };
 }
@@ -130,14 +111,22 @@ export async function updateContainer(tx: DbOrTx, id: string, input: ContainerIn
     const idx = statusIndex(before.status);
     const registeredOn = data.registeredOn ?? before.registeredOn;
     const arrivedOn = idx >= statusIndex("arrived") ? (data.arrivedOn ?? before.arrivedOn) : null;
+    const exitedOn = idx >= statusIndex("exited") ? (data.exitedOn ?? before.exitedOn) : null;
     const deliveredOn = idx >= statusIndex("delivered") ? (data.deliveredOn ?? before.deliveredOn) : null;
 
     await tx
         .update(containers)
-        .set({ ...containerValues(data), registeredOn, arrivedOn, deliveredOn, updatedAt: new Date() })
+        .set({ ...containerValues(data), registeredOn, arrivedOn, exitedOn, deliveredOn, updatedAt: new Date() })
         .where(eq(containers.id, id));
     await writeShares(tx, id, data, new Map(oldShares.map((s) => [s.traderId, s.deliveredOn])));
-    await audit(tx, { table: "containers", recordId: id, action: "update", before: { ...before, shares: oldShares }, after: { ...data, registeredOn, arrivedOn, deliveredOn }, userId });
+    await audit(tx, {
+        table: "containers",
+        recordId: id,
+        action: "update",
+        before: { ...before, shares: oldShares },
+        after: { ...data, registeredOn, arrivedOn, deliveredOn },
+        userId,
+    });
 }
 
 /** Forward (skips allowed), or backward with a reason (PRD §5.1). */
@@ -162,7 +151,14 @@ export async function changeStatus(tx: DbOrTx, id: string, input: StatusChangeIn
         .update(containers)
         .set({ status: to, ...plan.dates, statusChangedAt: sql`now()`, updatedAt: new Date() })
         .where(eq(containers.id, id));
-    await audit(tx, { table: "containers", recordId: id, action: "status", before: { status: before.status }, after: { status: to, date, note, ...plan.dates }, userId });
+    await audit(tx, {
+        table: "containers",
+        recordId: id,
+        action: "status",
+        before: { status: before.status },
+        after: { status: to, date, note, ...plan.dates },
+        userId,
+    });
 }
 
 /** "سُلّم للتاجر" tick on one share of a shared container. null clears it. */

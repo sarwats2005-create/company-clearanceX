@@ -127,3 +127,18 @@ system", and "the two adding buttons sitting above each other … confusing" →
 الحسابات = summary card with each company's share of what we owe, cards with open containers and our last payment; home =
 "يحتاج انتباهك" cards, "رحلة الحاويات" pipeline, one "ما لنا وما علينا" card with every company in a list.
 
+
+## 2026-12-05: Expense rules, receipt editing, stages, receipts page, external parties
+
+Owner's list (Arabic terms kept): مصاريف الحاوية only after «وصول إلى أم قصر», each نوع المصروف once per container (used types
+shown greyed/disabled), editing expenses; صفحة الوصلات to view, customise and manage receipts by category, سندات القبض and سندات
+الصرف editable any time with the القاصة updating; stages تم التسجيل → وصول إلى أم قصر → خروج من أم قصر → تم التسليم with dates;
+every incoming payment stays whole in القاصة الرئيسية, companies paid by hand only, every movement and edit in سجل المعاملات;
+rename الحسابات → جهات خارجية and take القاصات out of it. Then: "user should not be able to write letters on an amount input …
+it should respond with a red shake error".
+His answers: remove the hand-over; edit in place keeping the receipt number with old → new history; the first stage is
+"تم التسجيل · في الطريق" (no separate on-the-way step); no sea freight before arrival; receipts page with tabs + totals, receipt
+look settings and edit history; expense edits can change everything; the vault list under «القاصة»; push to main each time.
+Built: migration 0008 (stage `exited`, entry type `revision`, `superseded_by` on entries and charges, trigger lets an edited entry
+hand its number to its replacement only); `reviseEntry` + `editMoney` + `editCharge`; `/money/receipts` (tabs, totals, edit buttons,
+سجل التعديلات, تخصيص الوصل); «تعديل الوصل» page; number boxes refuse letters with a red shake and "اكتب أرقاماً فقط".

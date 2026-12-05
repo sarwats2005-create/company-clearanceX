@@ -17,6 +17,7 @@ import {
     traders,
     vaults,
 } from "@/db/schema";
+import { hasArrived } from "@/features/containers/status";
 import { getBalancesMany } from "@/features/ledger/balances";
 import { OWNER_VAULT_KINDS } from "@/features/money/schemas";
 import { roundTo } from "@/lib/money";
@@ -44,6 +45,8 @@ export interface ChargeSheetData {
         beforeArrival: boolean;
         defaultAmount: string | null;
     }[];
+    /** Expense types already on the container: offered greyed out, never twice (owner, 2026-12-05). */
+    usedTypeIds: string[];
     /** Active parties, our own company first. */
     parties: { id: string; name: string; isSelf: boolean }[];
     vaults: { id: string; name: string; allowedCurrencies: Currency[] }[];
@@ -87,11 +90,11 @@ export async function getChargeSheetData(db: DbOrTx, containerId: string): Promi
             isShared: c.isShared,
             splitUnit: c.isShared ? c.splitUnit : null,
             shares: shares.map((s) => ({ traderId: s.traderId, name: s.name, shareValue: s.shareValue })),
-            hasArrived: c.status === "arrived" || c.status === "delivered",
+            hasArrived: hasArrived(c.status),
         },
         // Before arrival only sea freight can be entered (owner, 2026-11-30).
         chargeTypes: types
-            .filter((ct) => ct.beforeArrival || c.status === "arrived" || c.status === "delivered")
+            .filter(() => hasArrived(c.status))
             .map((ct) => {
                 const d = defaultFor(ct.id);
                 return {
@@ -110,6 +113,12 @@ export async function getChargeSheetData(db: DbOrTx, containerId: string): Promi
             name: p.name,
             isSelf: p.kind === "self",
         })),
+        usedTypeIds: (
+            await db
+                .select({ id: containerCharges.chargeTypeId })
+                .from(containerCharges)
+                .where(and(eq(containerCharges.containerId, containerId), isNull(containerCharges.cancelledAt), isNull(containerCharges.supersededBy)))
+        ).map((r) => r.id),
         vaults: vs.map((v) => ({ id: v.id, name: v.name, allowedCurrencies: v.allowedCurrencies })),
         defaultVaults: {
             ...(settings?.defaultVaultIqdId ? { IQD: settings.defaultVaultIqdId } : {}),
@@ -135,6 +144,9 @@ export interface ContainerChargeRow {
     note: string | null;
     cancelledAt: Date | null;
     cancelReason: string | null;
+    /** Edited: replaced by this charge (kept as history, not counted). */
+    supersededBy: string | null;
+    supersededAt: Date | null;
     createdAt: Date;
     allocations: { traderId: string; traderName: string; amount: string }[];
 }
@@ -195,6 +207,8 @@ export async function getContainerCharges(db: DbOrTx, containerId: string): Prom
         note: c.note,
         cancelledAt: c.cancelledAt,
         cancelReason: c.cancelReason,
+        supersededBy: c.supersededBy,
+        supersededAt: c.supersededAt,
         createdAt: c.createdAt,
         allocations: allocs
             .filter((a) => a.chargeId === c.id)
@@ -214,7 +228,7 @@ export interface ContainerMoney {
 
 /** Container money summary (PRD §5.4a), from active charges only. */
 export async function getContainerMoney(db: DbOrTx, containerId: string, charges?: ContainerChargeRow[]): Promise<ContainerMoney> {
-    const list = (charges ?? (await getContainerCharges(db, containerId))).filter((c) => !c.cancelledAt);
+    const list = (charges ?? (await getContainerCharges(db, containerId))).filter((c) => !c.cancelledAt && !c.supersededBy);
     const sum = summarizeCharges(list);
     const owed = new Map<string, { partyId: string; name: string; IQD: Decimal; USD: Decimal }>();
     for (const c of list) {

@@ -59,8 +59,7 @@ table th {
     background-color: rgb(243 246 252);
     background-image:
         radial-gradient(1100px 560px at 100% -8%, rgb(59 91 219 / 0.16), transparent 62%),
-        radial-gradient(900px 520px at -12% 18%, rgb(184 138 68 / 0.11), transparent 60%),
-        linear-gradient(180deg, rgb(245 247 253) 0%, rgb(238 242 250) 100%);
+        radial-gradient(900px 520px at -12% 18%, rgb(184 138 68 / 0.11), transparent 60%), linear-gradient(180deg, rgb(245 247 253) 0%, rgb(238 242 250) 100%);
 }
 
 /* Deep brand gradient for hero cards, the sidebar and the login panel. */
@@ -148,6 +147,48 @@ table th {
 }
 .rise-in {
     animation: rise-in 360ms var(--ease-smooth) both;
+}
+
+/* A number box that got a letter: a short red shake (owner, 2026-12-05). Reduced motion keeps only the red. */
+@keyframes shake-x {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    20%,
+    60% {
+        transform: translateX(-6px);
+    }
+    40%,
+    80% {
+        transform: translateX(6px);
+    }
+}
+@keyframes shake-x-2 {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    20%,
+    60% {
+        transform: translateX(-6px);
+    }
+    40%,
+    80% {
+        transform: translateX(6px);
+    }
+}
+.shake-x {
+    animation: shake-x 320ms ease-in-out both;
+}
+.shake-x-2 {
+    animation: shake-x-2 320ms ease-in-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+    .shake-x,
+    .shake-x-2 {
+        animation: none;
+    }
 }
 
 @media print {

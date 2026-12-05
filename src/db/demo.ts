@@ -12,14 +12,25 @@
 import Decimal from "decimal.js";
 import { asc, eq, sql } from "drizzle-orm";
 import type { DbOrTx } from "@/db";
-import { type Currency, chargeTypes, containerSizes, containers, expenseCategories, parties, portsOfLoading, shippingLines, traders, vaults } from "@/db/schema";
+import {
+    type Currency,
+    chargeTypes,
+    containerSizes,
+    containers,
+    expenseCategories,
+    parties,
+    portsOfLoading,
+    shippingLines,
+    traders,
+    vaults,
+} from "@/db/schema";
 import type { ChargeRowInput } from "@/features/charges/schemas";
-import { addCharges, cancelCharge } from "@/features/charges/service";
+import { addCharges, editCharge } from "@/features/charges/service";
 import { changeStatus, createContainer } from "@/features/containers/service";
 import { getBalance } from "@/features/ledger/balances";
 import { getTraderDebts } from "@/features/money/debts";
 import { defaultPasses, planPayment } from "@/features/money/payment-plan";
-import { cancelReceipt, postMoney } from "@/features/money/service";
+import { cancelReceipt, editMoney, postMoney } from "@/features/money/service";
 import { hasValidCheckDigit } from "@/lib/container-number";
 import { todayISO } from "@/lib/format";
 
@@ -118,7 +129,9 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
             const plan = planPayment(debts.buckets, debts.paidBefore, p.fx?.debtAmount ?? p.amount);
             passes = defaultPasses(plan, debts.owed).map(({ partyId, amount }) => ({ partyId, amount }));
         } else if (p.hand !== "none") passes = p.hand;
-        return money({
+        // Owner, 2026-12-05: the whole payment goes into the vault; the companies' share is then paid out by hand, one
+        // «دفع لجهة» receipt each, the same day.
+        const r = await money({
             kind: "receive_trader",
             date: p.date,
             traderId: p.traderId,
@@ -127,11 +140,27 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
             currency: p.currency,
             note: p.note,
             fx: p.fx ?? null,
-            passes,
         });
+        for (const x of passes) {
+            const [party] = await db.select({ name: parties.name }).from(parties).where(eq(parties.id, x.partyId));
+            await money({
+                kind: "pay_party",
+                date: p.date,
+                partyId: x.partyId,
+                vaultId: debtCurrency === "USD" ? usd.id : main.id,
+                amount: x.amount,
+                currency: debtCurrency,
+                note: `تسديد ${party?.name ?? "الجهة"} من دفعة ${p.note.replace(/^دفعة (بالدينار |بالدولار )?من /, "")}`,
+                allowNegative: true,
+            });
+        }
+        return r;
     };
 
-    const newContainer = async (i: number, p: { traderId: string; registeredOn: string; shares?: { traderId: string; shareValue: string; goods: string; cartons: string }[] }) =>
+    const newContainer = async (
+        i: number,
+        p: { traderId: string; registeredOn: string; shares?: { traderId: string; shareValue: string; goods: string; cartons: string }[] },
+    ) =>
         (
             await createContainer(
                 db,
@@ -154,7 +183,8 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
     const charge = (containerId: string, date: string, rows: ChargeRowInput[]) => addCharges(db, { containerId, date, rows, allowNegative: true }, ownerId);
     // A container is "في الطريق" from the moment it is registered; expenses open on its arrival date.
     const arrive = (id: string, arrivedOn: string) => changeStatus(db, id, { to: "arrived", date: arrivedOn }, ownerId);
-    const deliver = (id: string, arrivedOn: string, deliveredOn: string) => changeStatus(db, id, { to: "delivered", date: maxDate(deliveredOn, arrivedOn) }, ownerId);
+    const deliver = (id: string, arrivedOn: string, deliveredOn: string) =>
+        changeStatus(db, id, { to: "delivered", date: maxDate(deliveredOn, arrivedOn) }, ownerId);
 
     // ── 1. The owner's own money: opening cash ──────────────────────────────────────────────────────────
     const opening = addDays(today, -100);
@@ -192,8 +222,6 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
                 registeredOn,
                 expectedArrivalOn,
                 destination: i % 4 === 0 ? "بغداد" : "البصرة",
-                // Sea freight is known early: entered while adding (paid by the China company), except on the newest ones.
-                seaFreight: i >= 4 ? { amount: String(1800 + (i % 3) * 250), currency: "USD", partyId: china.id } : null,
             },
             ownerId,
         );
@@ -203,9 +231,10 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
         await arrive(id, arrivedOn);
         // Two arrived containers still wait for their expenses: the home page reminds the owner.
         if (i === 20 || i === 21) continue;
-        // Customs is paid by the China clearance company; the fee is ours.
+        // Customs and sea freight are paid by the China clearance company; the fee is ours.
         await charge(id, arrivedOn, [
             { chargeTypeId: type("كمرك بصرة"), amount: String(1200 + (i % 5) * 300), currency: "USD", paidByPartyId: china.id },
+            { chargeTypeId: type("أجور نقل بحري"), amount: String(1800 + (i % 3) * 250), currency: "USD", paidByPartyId: china.id },
             { chargeTypeId: type("أتعاب شركة"), amount: String(250 + (i % 4) * 50), currency: "USD" },
         ]);
         const portRows: ChargeRowInput[] = [
@@ -217,6 +246,8 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
         // A shipping-line fine the owner paid himself from the dollar vault.
         if (i % 3 === 0) portRows.push({ chargeTypeId: type("غرامة شركة الشحن"), amount: "450", currency: "USD", paidByPartyId: self.id, vaultId: usd.id });
         await charge(id, arrivedOn, portRows);
+        // Two have already left Umm Qasr (خروج من أم قصر) on their way to the trader.
+        if (i === 18 || i === 19) await changeStatus(db, id, { to: "exited", date: maxDate(addDays(arrivedOn, 2), arrivedOn) }, ownerId);
 
         if (stage === "delivered") {
             const deliveredOn = i < 26 ? maxDate(monthStart, addDays(today, -(i - 22) * 2)) : addDays(today, -(35 + (i - 26) * 8));
@@ -236,7 +267,14 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
             hand: k % 2 === 0 ? "all" : "none",
         });
         if (k % 3 === 0)
-            await pay({ traderId: traderIds[k], date, amount: String(400000 + k * 50000), currency: "IQD", note: `دفعة بالدينار من ${TRADERS[k].name}`, hand: "all" });
+            await pay({
+                traderId: traderIds[k],
+                date,
+                amount: String(400000 + k * 50000),
+                currency: "IQD",
+                note: `دفعة بالدينار من ${TRADERS[k].name}`,
+                hand: "all",
+            });
     }
     // The owner pays China part of what is still owed from the payments he kept.
     const chinaOwed = new Decimal(await getBalance(db, { kind: "party", refId: china.id }, "USD")).neg();
@@ -289,7 +327,15 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
         ]);
         await deliver(id, old(22), old(16));
         await pay({ traderId: t, date: old(15), amount: "3650000", currency: "IQD", note: "دفعة من مرتضى كريم كاملة", hand: "none" });
-        await money({ kind: "pay_party", date: old(11), partyId: ummQasr.id, vaultId: main.id, amount: "3200000", currency: "IQD", note: "تسديد أم قصر عن حاوية مرتضى كريم" });
+        await money({
+            kind: "pay_party",
+            date: old(11),
+            partyId: ummQasr.id,
+            vaultId: main.id,
+            amount: "3200000",
+            currency: "IQD",
+            note: "تسديد أم قصر عن حاوية مرتضى كريم",
+        });
         c += 1;
     }
 
@@ -353,17 +399,25 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
         c += 1;
     }
 
-    // 3f. A wrong receipt cancelled and entered again, a wrong charge cancelled, and an overpayment kept as credit.
+    // 3f. A wrong receipt cancelled and entered again, a fine typed wrong and then edited, and an overpayment kept as credit.
     {
         const t = story[5];
         const id = await newContainer(c, { traderId: t, registeredOn: old(34) });
         await arrive(id, old(15));
         const { charges: added } = await charge(id, old(15), [
             { chargeTypeId: type("أتعاب شركة"), amount: "600000", currency: "IQD" },
-            { chargeTypeId: type("غرامة ميناء"), amount: "1900000", currency: "IQD", paidByPartyId: ummQasr.id },
-            { chargeTypeId: type("غرامة ميناء"), amount: "190000", currency: "IQD", paidByPartyId: ummQasr.id, note: "سُجّلت بالخطأ" },
+            { chargeTypeId: type("غرامة ميناء"), amount: "1990000", currency: "IQD", paidByPartyId: ummQasr.id },
         ]);
-        await cancelCharge(db, added[2].chargeId, "غرامة مكررة سُجّلت بالخطأ", ownerId, old(14));
+        // The fine was typed 1,990,000 instead of 1,900,000: edited in place, the old value stays in the history.
+        await editCharge(
+            db,
+            {
+                chargeId: added[1].chargeId,
+                reason: "المبلغ كُتب خطأ",
+                row: { chargeTypeId: type("غرامة ميناء"), amount: "1900000", currency: "IQD", paidByPartyId: ummQasr.id },
+            },
+            ownerId,
+        );
         await deliver(id, old(15), old(6));
         const wrong = await pay({ traderId: t, date: old(4), amount: "2050000", currency: "IQD", note: "دفعة من فراس يوسف", hand: "none" });
         await cancelReceipt(db, wrong.entryId, "المبلغ مكتوب خطأ (2,050,000 بدل 2,750,000)", ownerId, old(4));
@@ -375,9 +429,52 @@ export async function demo(db: DbOrTx, ownerId: string, today: string = todayISO
     // ── 4. Everything else the owner does with money ────────────────────────────────────────────────────
     // A company returning money is a plain deposit with its reason (owner, 2026-11-30).
     await money({ kind: "deposit", date: old(10), vaultId: usd.id, amount: "300", currency: "USD", note: "شركة الصين أرجعت فرق كمرك محسوب زيادة" });
-    await money({ kind: "expense", date: old(25), categoryId: cat("إيجار"), vaultId: main.id, amount: "1500000", currency: "IQD", payee: "صاحب المكتب", note: "إيجار المكتب لهذا الشهر" });
-    await money({ kind: "expense", date: old(3), categoryId: cat("رواتب"), vaultId: main.id, amount: "2400000", currency: "IQD", payee: "الموظفون", note: "رواتب ثلاثة موظفين" });
-    await money({ kind: "expense", date: old(1), categoryId: cat("وقود ونقل"), vaultId: main.id, amount: "150000", currency: "IQD", payee: null, note: "وقود سيارة المكتب" });
+    const rent = await money({
+        kind: "expense",
+        date: old(25),
+        categoryId: cat("إيجار"),
+        vaultId: main.id,
+        amount: "1400000",
+        currency: "IQD",
+        payee: "صاحب المكتب",
+        note: "إيجار المكتب لهذا الشهر",
+    });
+    // The rent receipt was edited: 1,400,000 → 1,500,000. Same number; the main vault follows.
+    await editMoney(
+        db,
+        rent.entryId,
+        {
+            kind: "expense",
+            date: old(25),
+            categoryId: cat("إيجار"),
+            vaultId: main.id,
+            amount: "1500000",
+            currency: "IQD",
+            payee: "صاحب المكتب",
+            note: "إيجار المكتب لهذا الشهر",
+        },
+        ownerId,
+    );
+    await money({
+        kind: "expense",
+        date: old(3),
+        categoryId: cat("رواتب"),
+        vaultId: main.id,
+        amount: "2400000",
+        currency: "IQD",
+        payee: "الموظفون",
+        note: "رواتب ثلاثة موظفين",
+    });
+    await money({
+        kind: "expense",
+        date: old(1),
+        categoryId: cat("وقود ونقل"),
+        vaultId: main.id,
+        amount: "150000",
+        currency: "IQD",
+        payee: null,
+        note: "وقود سيارة المكتب",
+    });
     await money({
         kind: "exchange",
         date: old(13),

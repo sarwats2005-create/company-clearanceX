@@ -99,7 +99,7 @@ export function emptyForm(kind: MoneyKind, o: MoneyFormOptions, today: string, p
         payee: "",
         note: "",
         noteTouched: false,
-        passOn: true,
+        passOn: false,
         passAmounts: {},
         fxOn: false,
         rate: o.defaultRate,
