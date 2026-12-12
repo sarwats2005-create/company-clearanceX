@@ -12,7 +12,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     const [session, companyName] = await Promise.all([requireSession(), getCompanyName()]);
 
     return (
-        <div className="bg-app min-h-dvh">
+        <div className="relative isolate min-h-dvh bg-app">
+            <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-grid" />
             <Sidebar companyName={companyName} userName={session.name} footer={<LogoutIconButton onDark />} />
             <MobileHeader companyName={companyName} search={<GlobalSearch variant="icon" />} />
             <div className="lg:ps-[17.5rem]">

@@ -160,3 +160,4 @@ cards hold content only, no boxes inside boxes).
 Built: `Section` zone and `IconTile soft` (`icon-tile.tsx`); `HOME_PAGE_SIZE = 6`; `?tab=` tabs on container
 (المصاريف/المراحل/الحصص/المعلومات/السجل), vault (حركة القاصة/ملاحظات, «أموالي الشخصية» stays above), trader and company
 (كشف الحساب/ملاحظات); zones on home and المالية; page gaps 8–10.
+- **2026-12-12, look:** gradients are dark navy, no purple tint. App background gets a dotted grid (dotted lines, dot at each crossing) that is clear in the middle and fades in toward the edges (`bg-grid` in `app.css`, fixed layer in `(app)/layout.tsx`).
