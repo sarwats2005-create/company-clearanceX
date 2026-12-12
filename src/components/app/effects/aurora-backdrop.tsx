@@ -22,7 +22,7 @@ export function AuroraBackdrop({ className, opacity = 0.5 }: { className?: strin
     if (!on) return null;
     return (
         <div aria-hidden="true" className={cx("pointer-events-none absolute inset-0 animate-[fade-in_600ms_ease-out]", className)}>
-            <Aurora colorStops={["#1e3a8a", "#3b82f6", "#e2c48c"]} amplitude={0.9} blend={0.55} speed={0.5} opacity={opacity} dpr={1} mouseInteraction={false} />
+            <Aurora colorStops={["#0a1f4a", "#1d4f8f", "#e2c48c"]} amplitude={0.9} blend={0.55} speed={0.5} opacity={opacity} dpr={1} mouseInteraction={false} />
         </div>
     );
 }
