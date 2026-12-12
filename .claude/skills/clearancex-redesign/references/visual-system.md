@@ -20,7 +20,12 @@ Hairline-only layouts (`border-y` + `divide-y` with no card) are the old look. P
 
 `<IconTile icon={...} color="..." size="sm|md|lg|xl" />` (`src/components/app/icon-tile.tsx`): a
 gradient rounded square with a white icon, like phone settings icons. `CardTitle` = tile + title + hint
-+ actions for the top of a card. `PageHeader` and `FormPageHeader` take `icon` + `iconColor`.
++ actions for the top of a card (it uses a `soft` tile). `PageHeader` and `FormPageHeader` take `icon` + `iconColor`.
+
+Bright (gradient) tiles only where you tap: navigation, action tiles, main buttons. Section titles and list rows use
+`<IconTile soft />` (tinted fill + ring). Page sections are `<Section icon color title hint actions>` zones: soft tile, title,
+hint and a thin bottom line, `gap-8`–`gap-10` between zones, cards inside hold content only (no boxes inside boxes). Long detail
+pages use `LinkTabs` (`?tab=`, `id="tabs"`) under the top card (owner, 2026-12-12).
 
 Color meaning (keep it consistent so the owner learns it):
 

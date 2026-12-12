@@ -8,6 +8,7 @@ import { ContainerMenu } from "@/components/app/containers/container-menu";
 import { SharesCard } from "@/components/app/containers/shares-card";
 import { StatusSteps } from "@/components/app/containers/status-steps";
 import { CardTitle, IconTile } from "@/components/app/icon-tile";
+import { LinkTabs } from "@/components/app/link-tabs";
 import { ShippingLineLogo } from "@/components/app/shipping-line-logo";
 import { StatusDot } from "@/components/app/status-dot";
 import { WhatsAppShareButton } from "@/components/app/whatsapp-share";
@@ -61,9 +62,13 @@ function shareText(c: ContainerDetail, total?: Record<"IQD" | "USD", string>) {
         .join("\n");
 }
 
-export default async function ContainerPage({ params }: { params: Promise<{ id: string }> }) {
+const TABS = ["charges", "stages", "shares", "info", "history"] as const;
+type Tab = (typeof TABS)[number];
+
+export default async function ContainerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
     await requireSession();
     const { id } = await params;
+    const asked = (await searchParams).tab;
     if (!isUuid(id)) notFound();
     const c = await getContainer(db, id);
     if (!c) notFound();
@@ -75,12 +80,17 @@ export default async function ContainerPage({ params }: { params: Promise<{ id: 
         archived ? null : getChargeSheetData(db, id),
         archived || !c.isShared ? [] : planResplit(db, id),
     ]);
+    // Tabs (owner, 2026-12-12): one part of the container at a time. Before arrival the next step is the arrival date, so
+    // the stages open first; after it, the expenses.
+    const tabs: Tab[] = TABS.filter((t) => t !== "shares" || c.isShared);
+    const tab: Tab = tabs.find((t) => t === asked) ?? (c.hasArrived ? "charges" : "stages");
+    const tabHref = (t: Tab) => `/containers/${c.id}?tab=${t}#tabs`;
     const goods = c.shares.map((s) => s.goods).filter(Boolean);
     const meta = [c.shares.map((s) => s.traderName).join("، "), goods.join("، "), c.sizeLabel, c.shippingLineName, c.portName].filter(Boolean) as string[];
 
     return (
         <ChargesSheetProvider data={sheetData} today={today}>
-            <div className="flex flex-col gap-6 max-lg:pb-20">
+            <div className="flex flex-col gap-8 max-lg:pb-20">
                 <a
                     href="/containers"
                     className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md text-sm text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2"
@@ -151,6 +161,22 @@ export default async function ContainerPage({ params }: { params: Promise<{ id: 
                     </div>
                 )}
 
+                <ResplitAlert containerId={c.id} items={resplit} />
+
+                <LinkTabs
+                    label="أقسام الحاوية"
+                    id="tabs"
+                    className="scroll-mt-24"
+                    items={[
+                        { href: tabHref("charges"), label: `المصاريف${c.activeCharges ? ` (${c.activeCharges})` : ""}`, icon: Receipt, isActive: tab === "charges" },
+                        { href: tabHref("stages"), label: "المراحل", icon: Route, isActive: tab === "stages" },
+                        ...(c.isShared ? [{ href: tabHref("shares"), label: `الحصص (${c.shares.length})`, icon: Users01, isActive: tab === "shares" }] : []),
+                        { href: tabHref("info"), label: "المعلومات", icon: InfoCircle, isActive: tab === "info" },
+                        { href: tabHref("history"), label: "السجل", icon: ClockRewind, isActive: tab === "history" },
+                    ]}
+                />
+
+                {tab === "stages" && (
                 <section aria-labelledby="steps-title" className="flex flex-col gap-5 surface p-5 md:p-6">
                     <CardTitle id="steps-title" icon={Route} color="orange" title="مراحل الحاوية" hint="اضغط على المرحلة التالية عندما تحصل" />
                     <StatusSteps
@@ -162,8 +188,9 @@ export default async function ContainerPage({ params }: { params: Promise<{ id: 
                         isArchived={archived}
                     />
                 </section>
+                )}
 
-                {c.isShared && (
+                {tab === "shares" && c.isShared && (
                     <SharesCard
                         containerId={c.id}
                         unit={c.splitUnit}
@@ -173,12 +200,10 @@ export default async function ContainerPage({ params }: { params: Promise<{ id: 
                         today={today}
                     />
                 )}
-                <ResplitAlert containerId={c.id} items={resplit} />
 
-                <ChargesSection charges={charges} money={money} isShared={c.isShared} canEdit={!archived} hasArrived={c.hasArrived} sheet={sheetData} />
-
-                <ContainerInfo c={c} />
-                <ContainerHistory c={c} charges={charges} />
+                {tab === "charges" && <ChargesSection charges={charges} money={money} isShared={c.isShared} canEdit={!archived} hasArrived={c.hasArrived} sheet={sheetData} />}
+                {tab === "info" && <ContainerInfo c={c} />}
+                {tab === "history" && <ContainerHistory c={c} charges={charges} />}
 
                 {!archived && c.hasArrived && (
                     <div className="no-print fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5rem)] z-20 lg:hidden">

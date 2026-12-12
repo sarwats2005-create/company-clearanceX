@@ -2,7 +2,7 @@ import { ArrowCircleDown, ArrowCircleUp, ChevronLeft, ClockRewind, Wallet02 } fr
 import type { Metadata } from "next";
 import Link from "next/link";
 import { VAULT_KIND_ICON } from "@/components/app/accounts/vault-kinds";
-import { CardTitle, IconTile } from "@/components/app/icon-tile";
+import { IconTile, Section } from "@/components/app/icon-tile";
 import { ActivityList } from "@/components/app/money/activity-list";
 import { MONEY_GROUPS, MONEY_KIND_META, type MoneyGroup } from "@/components/app/money/money-kinds";
 import { PageHeader } from "@/components/app/page-header";
@@ -52,7 +52,7 @@ export default async function MoneyPage() {
     const kinds = MONEY_GROUPS.flatMap((g) => g.kinds.map((k) => ({ kind: k, group: g.group })));
 
     return (
-        <div className="flex flex-col gap-6 md:gap-8">
+        <div className="flex flex-col gap-8 md:gap-10">
             <PageHeader
                 icon={Wallet02}
                 iconColor="teal"
@@ -118,8 +118,7 @@ export default async function MoneyPage() {
                 </div>
             </section>
 
-            <section aria-labelledby="new-title" className="flex flex-col gap-5 surface p-4 md:p-6">
-                <CardTitle id="new-title" icon={Wallet02} color="teal" title="معاملة جديدة" hint="اختر ما حصل، وسيُكتب الوصل تلقائياً" />
+            <Section id="new-title" icon={Wallet02} color="teal" title="معاملة جديدة" hint="اختر ما حصل، وسيُكتب الوصل تلقائياً">
                 <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     {kinds.map(({ kind, group }) => {
                         const m = MONEY_KIND_META[kind];
@@ -127,7 +126,7 @@ export default async function MoneyPage() {
                             <li key={kind} className="flex">
                                 <Link
                                     href={`/money/new/${SLUG_BY_KIND[kind]}`}
-                                    className="flex w-full flex-col items-center gap-3 rounded-2xl bg-secondary p-4 text-center ring-1 ring-secondary outline-focus-ring transition-[background-color,box-shadow,transform] duration-150 ease-smooth ring-inset hover:bg-primary hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97] md:p-5"
+                                    className="flex w-full flex-col items-center gap-3 rounded-2xl bg-primary p-4 text-center shadow-card ring-1 ring-secondary outline-focus-ring transition-[background-color,box-shadow,transform] duration-150 ease-smooth ring-inset hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97] md:p-5"
                                 >
                                     <IconTile icon={m.icon} color={m.color} size="xl" />
                                     <span className="flex flex-col items-center gap-1">
@@ -143,30 +142,29 @@ export default async function MoneyPage() {
                         );
                     })}
                 </ul>
-            </section>
+            </Section>
 
-            <section aria-labelledby="recent-title" className="flex flex-col gap-4 surface p-4 md:p-6">
-                <CardTitle
-                    id="recent-title"
-                    icon={ClockRewind}
-                    color="gray"
-                    title="آخر المعاملات"
-                    actions={
-                        recent.total > 0 && (
-                            <Button size="md" color="link-color" href="/money/journal" iconTrailing={<ChevronLeft data-icon aria-hidden="true" />}>
-                                السجل كاملاً
-                            </Button>
-                        )
-                    }
-                />
+            <Section
+                id="recent-title"
+                icon={ClockRewind}
+                color="gray"
+                title="آخر المعاملات"
+                actions={
+                    recent.total > 0 && (
+                        <Button size="md" color="link-color" href="/money/journal" iconTrailing={<ChevronLeft data-icon aria-hidden="true" />}>
+                            السجل كاملاً
+                        </Button>
+                    )
+                }
+            >
                 {recent.rows.length ? (
-                    <ActivityList rows={recent.rows.slice(0, 12)} today={today} />
+                    <div className="surface p-3 md:p-5">
+                        <ActivityList rows={recent.rows.slice(0, 12)} today={today} />
+                    </div>
                 ) : (
-                    <p className="rounded-2xl bg-secondary py-10 text-center text-md text-tertiary">
-                        لا توجد معاملات بعد. اختر نوع العملية من الأعلى لتسجيل أول مبلغ.
-                    </p>
+                    <p className="surface py-10 text-center text-md text-tertiary">لا توجد معاملات بعد. اختر نوع العملية من الأعلى لتسجيل أول مبلغ.</p>
                 )}
-            </section>
+            </Section>
         </div>
     );
 }

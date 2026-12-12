@@ -94,7 +94,7 @@ export function BalanceCard({ item, kind }: { item: BalanceCardItem; kind: "trad
                         {initials(item.name)}
                     </span>
                 ) : (
-                    <IconTile icon={Building07} color={side === "owesUs" ? "red" : side === "weOwe" ? "green" : "gray"} size="lg" />
+                    <IconTile icon={Building07} color={side === "owesUs" ? "red" : side === "weOwe" ? "green" : "gray"} size="lg" soft />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="truncate text-lg font-semibold text-primary">{item.name}</span>

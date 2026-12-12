@@ -11,13 +11,13 @@ describe("home list chips (PRD §8.3)", () => {
 
     it("maps each chip to list filters: current by default, delivered = this month", () => {
         const today = "2026-11-24";
-        expect(homeListFilters({ filter: "all", page: 2 }, today)).toEqual({ current: true, page: 2, pageSize: 25 });
-        expect(homeListFilters({ filter: "arrived", page: 1 }, today)).toEqual({ statuses: ["arrived"], page: 1, pageSize: 25 });
+        expect(homeListFilters({ filter: "all", page: 2 }, today)).toEqual({ current: true, page: 2, pageSize: 6 });
+        expect(homeListFilters({ filter: "arrived", page: 1 }, today)).toEqual({ statuses: ["arrived"], page: 1, pageSize: 6 });
         expect(homeListFilters({ filter: "delivered", page: 1 }, today)).toEqual({
             statuses: ["delivered"],
             deliveredFrom: "2026-11-01",
             page: 1,
-            pageSize: 25,
+            pageSize: 6,
         });
     });
 

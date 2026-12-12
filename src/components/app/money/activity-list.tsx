@@ -67,7 +67,7 @@ export function ActivityList({ rows, today, editable = false }: { rows: JournalR
                                         href={`/money/receipts/${r.id}`}
                                         className="group flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-3 outline-focus-ring transition-colors duration-100 hover:bg-primary_hover focus-visible:outline-2"
                                     >
-                                        <IconTile icon={l.icon} color={off ? "gray" : l.color} size="md" className="rounded-full" />
+                                        <IconTile icon={l.icon} color={off ? "gray" : l.color} size="md" className="rounded-full" soft />
                                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                                             <span className={cx("truncate text-md font-semibold", off ? "text-tertiary line-through" : "text-primary")}>
                                                 {titleOf(r)}

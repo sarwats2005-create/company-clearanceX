@@ -23,7 +23,7 @@ function TypeLabel({ r }: { r: JournalRow }) {
                 : ({ icon: ArrowCircleUp, color: "pink" } as const);
     return (
         <span className="inline-flex min-w-0 items-center gap-2 text-sm text-secondary">
-            <IconTile icon={tile.icon} color={tile.color} size="sm" />
+            <IconTile icon={tile.icon} color={tile.color} size="sm" soft />
             <span className="truncate">{isCancel ? `إلغاء · ${r.reversesType ? ENTRY_TYPE_LABEL[r.reversesType] : ""}` : ENTRY_TYPE_LABEL[r.type]}</span>
         </span>
     );

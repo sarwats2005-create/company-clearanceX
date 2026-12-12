@@ -49,7 +49,7 @@ export default async function TraderAccountPage({ params, searchParams }: { para
     const receiveCurrency = owes ?? defaultCurrency(["USD", "IQD"], balance);
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
             <PageHeader
                 icon={User01}
                 iconColor="blue"
@@ -100,16 +100,17 @@ export default async function TraderAccountPage({ params, searchParams }: { para
             />
 
             <LinkTabs
+                id="tabs"
                 label="أقسام حساب التاجر"
                 items={[
-                    { href: base, label: "كشف الحساب", icon: File06, isActive: tab === "statement" },
+                    { href: `${base}#tabs`, label: "كشف الحساب", icon: File06, isActive: tab === "statement" },
                     {
-                        href: `${base}?tab=containers`,
+                        href: `${base}?tab=containers#tabs`,
                         label: activeContainers ? `الحاويات (${activeContainers})` : "الحاويات",
                         icon: Container,
                         isActive: tab === "containers",
                     },
-                    { href: `${base}?tab=info`, label: "معلومات", icon: InfoCircle, isActive: tab === "info" },
+                    { href: `${base}?tab=info#tabs`, label: "معلومات", icon: InfoCircle, isActive: tab === "info" },
                 ]}
             />
 

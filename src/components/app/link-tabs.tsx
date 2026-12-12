@@ -9,9 +9,9 @@ export interface LinkTab {
 }
 
 /** Big pill tabs that are plain links (server-rendered, the page lives in the URL). The active one is white and raised. */
-export function LinkTabs({ items, label, className }: { items: LinkTab[]; label: string; className?: string }) {
+export function LinkTabs({ items, label, className, id }: { items: LinkTab[]; label: string; className?: string; id?: string }) {
     return (
-        <nav aria-label={label} className={cx("-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0", className)}>
+        <nav id={id} aria-label={label} className={cx("-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0", className)}>
             <ul className="inline-flex min-w-max gap-1 rounded-2xl bg-white/60 p-1 shadow-[inset_0_0_0_1px_rgb(16_24_40/0.06)] backdrop-blur-md">
                 {items.map((t) => (
                     <li key={t.href}>

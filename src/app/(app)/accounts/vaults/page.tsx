@@ -63,7 +63,7 @@ export default async function VaultsPage() {
     const vaults = await listVaultAccounts(db);
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
             <AccountsHeader current="vaults" description="أين يوجد مالك الآن. لكل قاصة رصيد بالدينار وآخر بالدولار حسب ما تقبله." />
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {vaults.map((v) => (

@@ -1,4 +1,4 @@
-import { Safe } from "@untitledui/icons";
+import { File06, InfoCircle, Safe } from "@untitledui/icons";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -6,6 +6,7 @@ import { ParentLink } from "@/components/app/accounts/balance-band";
 import { StatementSection } from "@/components/app/accounts/statement-section";
 import { EditVaultButton } from "@/components/app/accounts/vault-dialog";
 import { VAULT_KIND_ICON } from "@/components/app/accounts/vault-kinds";
+import { LinkTabs } from "@/components/app/link-tabs";
 import { MONEY_KIND_META } from "@/components/app/money/money-kinds";
 import { PersonalMoneyCard } from "@/components/app/money/personal-money-card";
 import { PageHeader } from "@/components/app/page-header";
@@ -20,6 +21,7 @@ import { type MoneyKind, OWNER_VAULT_KINDS } from "@/features/money/schemas";
 import { requireSession } from "@/lib/auth";
 import { todayISO } from "@/lib/format";
 import { isUuid } from "@/lib/ids";
+import { cx } from "@/utils/cx";
 
 type Params = Promise<{ id: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -45,11 +47,19 @@ export default async function VaultAccountPage({ params, searchParams }: { param
     const [account, target] = await Promise.all([getVaultAccount(db, id), getStatementTarget(db, "vaults", id)]);
     if (!account || !target) notFound();
     const { vault, balance } = account;
-    const sp = parseStatementParams(await searchParams, todayISO());
+    const raw = await searchParams;
+    const sp = parseStatementParams(raw, todayISO());
     const currency = defaultCurrency(vault.allowedCurrencies, balance, sp.currency);
+    const hasPersonal = vault.isActive && OWNER_VAULT_KINDS.includes(vault.kind);
+    const tabs = [
+        { key: "statement", label: "حركة القاصة", icon: File06 },
+        { key: "info", label: "ملاحظات", icon: InfoCircle },
+    ];
+    const tab = tabs.find((t) => t.key === raw.tab)?.key ?? "statement";
+    const base = `/accounts/vaults/${id}`;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
             <PageHeader
                 icon={VAULT_KIND_ICON[vault.kind]}
                 iconColor="gold"
@@ -87,11 +97,25 @@ export default async function VaultAccountPage({ params, searchParams }: { param
                 }
             />
 
-            {vault.isActive && OWNER_VAULT_KINDS.includes(vault.kind) && <PersonalMoneyCard vaultId={vault.id} currency={currency} />}
+            {hasPersonal && <PersonalMoneyCard vaultId={vault.id} currency={currency} />}
 
-            {vault.notes && <p className="surface px-5 py-4 text-md whitespace-pre-line text-secondary">{vault.notes}</p>}
+            <LinkTabs
+                id="tabs"
+                label="أقسام القاصة"
+                items={tabs.map((t) => ({
+                    href: t.key === "statement" ? `${base}#tabs` : `${base}?tab=${t.key}#tabs`,
+                    label: t.label,
+                    icon: t.icon,
+                    isActive: tab === t.key,
+                }))}
+            />
 
-            <StatementSection target={target} params={sp} />
+            {tab === "statement" && <StatementSection target={target} params={sp} />}
+            {tab === "info" && (
+                <p className={cx("surface px-5 py-4 text-md whitespace-pre-line", vault.notes ? "text-secondary" : "text-quaternary")}>
+                    {vault.notes || "لا توجد ملاحظات."}
+                </p>
+            )}
         </div>
     );
 }

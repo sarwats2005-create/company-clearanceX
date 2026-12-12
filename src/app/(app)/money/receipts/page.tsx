@@ -78,7 +78,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
     const sequences = tab === "design" ? await listReceiptSequences() : [];
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
             <PageHeader
                 icon={Receipt}
                 iconColor="teal"

@@ -143,3 +143,11 @@ container. Charges edit the same way (`container_charges.superseded_by`). Each c
 whole into the vault. Stage `exited` (خروج من أم قصر, `exited_on`) sits between arrived and delivered. Number inputs
 (`inputMode` decimal/numeric) refuse letters in the base `Input` with a red shake.
 
+
+## Zones, soft tiles and page tabs (2026-12-12)
+
+Bright gradient `IconTile`s are for tap targets only; section titles and list rows use `IconTile soft` (tinted background, ring).
+A page section is a `Section` zone (soft tile + `h2` + hint + bottom line); cards inside it hold content and never nest. Long
+detail pages split into server-rendered `LinkTabs` driven by `?tab=` with `#tabs` anchors; the top card and main buttons stay
+above the tabs, and no feature moved off the page. The home list shows `HOME_PAGE_SIZE = 6` and links to `/containers` with the
+same status filter.

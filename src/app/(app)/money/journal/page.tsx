@@ -25,7 +25,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
     const filtered = !!(params.q || params.kind || params.from || params.to);
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
             <PageHeader
                 icon={ClockRewind}
                 iconColor="gray"

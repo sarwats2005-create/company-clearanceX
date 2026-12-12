@@ -3,7 +3,8 @@ import type { ContainerStatus } from "@/db/schema";
 import type { ContainerFilters } from "@/features/containers/queries";
 import { containersText, daysText } from "@/lib/format";
 
-export const HOME_PAGE_SIZE = 25;
+/** Home shows the 6 newest current containers, then «عرض كل الحاويات» (owner, 2026-12-12: a shorter home page). */
+export const HOME_PAGE_SIZE = 6;
 export const HOME_FILTERS = ["all", "on_the_way", "arrived", "exited", "delivered"] as const;
 export type HomeFilter = (typeof HOME_FILTERS)[number];
 export interface HomeParams {

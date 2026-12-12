@@ -43,7 +43,7 @@ export default async function PartiesAccountsPage() {
     const owesUsCount = rows.filter((r) => sideOf(r.balance) === "owesUs").length;
 
     return (
-        <div className="flex flex-col gap-6 md:gap-8">
+        <div className="flex flex-col gap-8 md:gap-10">
             <AccountsHeader
                 current="parties"
                 description="الشركات والشركاء الذين يدفعون عنا. «لهم علينا» ما ندفعه لهم، «لنا عليهم» ما يرجعونه لنا."

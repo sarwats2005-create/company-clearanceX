@@ -22,7 +22,7 @@ export default async function ContainersPage({ searchParams }: { searchParams: P
     const filtered = !!(filters.q || filters.statuses || filters.traderId || filters.shippingLineId || filters.from || filters.to || filters.lateOnly);
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8">
             <PageHeader
                 icon={Container}
                 iconColor="orange"

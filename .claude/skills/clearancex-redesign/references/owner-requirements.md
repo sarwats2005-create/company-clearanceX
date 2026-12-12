@@ -142,3 +142,15 @@ look settings and edit history; expense edits can change everything; the vault l
 Built: migration 0008 (stage `exited`, entry type `revision`, `superseded_by` on entries and charges, trigger lets an edited entry
 hand its number to its replacement only); `reviseEntry` + `editMoney` + `editCharge`; `/money/receipts` (tabs, totals, edit buttons,
 سجل التعديلات, تخصيص الوصل); «تعديل الوصل» page; number boxes refuse letters with a red shake and "اكتب أرقاماً فقط".
+
+## 2026-12-12: Calmer, organized screens (no feature removed)
+
+Owner: "make the total app screen by screen UX feel better and less chaos … we want simplest versions and that does not mean
+removing any feature … organize section by section as if they look separate from each other … keep it simple and working".
+His answers: home shows the 6 newest containers then «عرض كل الحاويات»; bright gradient only on things you tap (navigation,
+action tiles, main buttons), soft tinted icons for section titles and list rows; detail pages (container, vault, trader, company)
+get tabs under the top card, one section at a time; sections are labeled zones (soft icon + title + hint + thin line, more space,
+cards hold content only, no boxes inside boxes).
+Built: `Section` zone and `IconTile soft` (`icon-tile.tsx`); `HOME_PAGE_SIZE = 6`; `?tab=` tabs on container
+(المصاريف/المراحل/الحصص/المعلومات/السجل), vault (حركة القاصة/ملاحظات, «أموالي الشخصية» stays above), trader and company
+(كشف الحساب/ملاحظات); zones on home and المالية; page gaps 8–10.

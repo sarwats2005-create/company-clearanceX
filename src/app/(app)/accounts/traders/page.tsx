@@ -45,7 +45,7 @@ export default async function TradersAccountsPage({ searchParams }: { searchPara
     const today = todayISO();
 
     return (
-        <div className="flex flex-col gap-6 md:gap-8">
+        <div className="flex flex-col gap-8 md:gap-10">
             <PageHeader
                 icon={User01}
                 iconColor="green"

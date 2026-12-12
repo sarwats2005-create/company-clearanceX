@@ -22,7 +22,7 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
     const params = parseHomeParams(await searchParams);
 
     return (
-        <div className="flex flex-col gap-7">
+        <div className="flex flex-col gap-10">
             <PageHeader
                 title={`${greeting()}، ${session.name}`}
                 description={formatDateLong(todayISO(), { weekday: true })}

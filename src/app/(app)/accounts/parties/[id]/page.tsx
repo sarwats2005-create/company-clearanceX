@@ -1,9 +1,10 @@
-import { ArrowCircleDown, Building07, Phone01, Settings01, Wallet02 } from "@untitledui/icons";
+import { ArrowCircleDown, Building07, File06, InfoCircle, Phone01, Settings01, Wallet02 } from "@untitledui/icons";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BalanceBand, ParentLink } from "@/components/app/accounts/balance-band";
 import { StatementSection } from "@/components/app/accounts/statement-section";
+import { LinkTabs } from "@/components/app/link-tabs";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/base/buttons/button";
 import { db } from "@/db";
@@ -46,6 +47,9 @@ export default async function PartyAccountPage({ params, searchParams }: { param
     if (!account || !target) notFound();
     const { party, balance } = account;
     const owe = (["USD", "IQD"] as Currency[]).find((c) => balanceSide(balance[c], c) === "weOwe");
+    const raw = await searchParams;
+    const tab = raw.tab === "info" ? "info" : "statement";
+    const base = `/accounts/parties/${id}`;
     const owesUs = (["USD", "IQD"] as Currency[]).find((c) => balanceSide(balance[c], c) === "owesUs");
 
     return (
@@ -95,21 +99,32 @@ export default async function PartyAccountPage({ params, searchParams }: { param
 
             <BalanceBand title="الرصيد الحالي" items={[partyItem(balance.USD, "USD"), partyItem(balance.IQD, "IQD")]} />
 
-            <StatementSection target={target} params={parseStatementParams(await searchParams, todayISO())} />
+            <LinkTabs
+                id="tabs"
+                label="أقسام الجهة"
+                items={[
+                    { href: `${base}#tabs`, label: "كشف الحساب", icon: File06, isActive: tab === "statement" },
+                    { href: `${base}?tab=info#tabs`, label: "ملاحظات", icon: InfoCircle, isActive: tab === "info" },
+                ]}
+            />
 
-            <section aria-labelledby="party-info" className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-3">
-                    <h2 id="party-info" className="text-lg font-semibold text-primary">
-                        ملاحظات
-                    </h2>
-                    <Button size="md" color="link-gray" iconLeading={<Settings01 data-icon aria-hidden="true" />} href="/settings/parties">
-                        تعديل في الإعدادات
-                    </Button>
-                </div>
-                <p className={cx("surface px-5 py-4 text-md whitespace-pre-line", party.notes ? "text-secondary" : "text-quaternary")}>
-                    {party.notes || "لا توجد ملاحظات."}
-                </p>
-            </section>
+            {tab === "statement" && <StatementSection target={target} params={parseStatementParams(raw, todayISO())} />}
+
+            {tab === "info" && (
+                <section aria-labelledby="party-info" className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-3">
+                        <h2 id="party-info" className="text-lg font-semibold text-primary">
+                            ملاحظات
+                        </h2>
+                        <Button size="md" color="link-gray" iconLeading={<Settings01 data-icon aria-hidden="true" />} href="/settings/parties">
+                            تعديل في الإعدادات
+                        </Button>
+                    </div>
+                    <p className={cx("surface px-5 py-4 text-md whitespace-pre-line", party.notes ? "text-secondary" : "text-quaternary")}>
+                        {party.notes || "لا توجد ملاحظات."}
+                    </p>
+                </section>
+            )}
         </div>
     );
 }

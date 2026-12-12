@@ -16,7 +16,7 @@ import {
 } from "@untitledui/icons";
 import Link from "next/link";
 import { AmountsLine } from "@/components/app/accounts/balance-band";
-import { CardTitle, IconTile, type TileColor } from "@/components/app/icon-tile";
+import { IconTile, Section, type TileColor } from "@/components/app/icon-tile";
 import { STATUS_META } from "@/components/app/status-dot";
 import { type HeroAmount, VaultHero } from "@/components/app/vault-hero";
 import type { ContainerStatus, Currency } from "@/db/schema";
@@ -126,7 +126,7 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
     ].filter((x) => !!x);
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-10">
             <VaultHero
                 title={money.main?.name ?? "القاصة الرئيسية"}
                 subtitle="الرصيد الآن"
@@ -141,11 +141,7 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
             />
 
             {alerts.length > 0 && (
-                <section aria-labelledby="todo-title" className="flex flex-col gap-3">
-                    <h2 id="todo-title" className="inline-flex items-center gap-2 text-lg font-semibold text-primary">
-                        <BellRinging01 className="size-5 text-fg-warning-secondary" aria-hidden="true" />
-                        يحتاج انتباهك
-                    </h2>
+                <Section id="todo-title" icon={BellRinging01} color="orange" title="يحتاج انتباهك" hint="حاويات تنتظر منك خطوة. اضغط لعرضها">
                     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {alerts.map((a) => (
                             <li key={a.key} className="flex">
@@ -169,26 +165,18 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                             </li>
                         ))}
                     </ul>
-                </section>
+                </Section>
             )}
 
-            <section aria-labelledby="status-title" className="flex flex-col gap-4 surface p-4 md:p-6">
-                <CardTitle
-                    id="status-title"
-                    icon={Container}
-                    color="orange"
-                    title="رحلة الحاويات"
-                    hint="من التسجيل حتى التسليم. اضغط على مرحلة لعرض حاوياتها"
-                />
-                <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
+            <Section id="status-title" icon={Container} color="orange" title="رحلة الحاويات" hint="من التسجيل حتى التسليم. اضغط على مرحلة لعرض حاوياتها">
+                <ol className="surface grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 md:p-4 lg:grid-cols-5 lg:gap-6">
                     {statuses.map((s, i) => (
                         <Stage key={s.status} {...s} active={filter === s.status} last={i === statuses.length - 1} />
                     ))}
                 </ol>
-            </section>
+            </Section>
 
-            <section aria-labelledby="balances-title" className="flex flex-col gap-5 surface p-4 md:p-6">
-                <CardTitle id="balances-title" icon={Scales02} color="purple" title="ما لنا وما علينا" hint="أرصدة التجار والجهات الآن" />
+            <Section id="balances-title" icon={Scales02} color="purple" title="ما لنا وما علينا" hint="أرصدة التجار والجهات الآن">
                 <div className="grid gap-3 md:grid-cols-2">
                     <Link
                         href="/accounts/traders?show=owes"
@@ -226,7 +214,7 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                     </Link>
                 </div>
                 {money.companies.length > 0 && (
-                    <div className="flex flex-col gap-1">
+                    <div className="surface flex flex-col gap-1 p-3 md:p-4">
                         <h3 className="px-1 text-sm font-semibold text-tertiary">كل جهة</h3>
                         <ul className="flex flex-col divide-y divide-secondary">
                             {money.companies.map((r) => (
@@ -235,7 +223,7 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                                         href={`/accounts/parties/${r.id}`}
                                         className="group flex min-h-16 items-center gap-3 rounded-xl px-1 py-3 outline-focus-ring transition-colors duration-100 hover:bg-primary_hover focus-visible:outline-2"
                                     >
-                                        <IconTile icon={Building07} color="green" size="md" />
+                                        <IconTile icon={Building07} color="green" size="md" soft />
                                         <span className="flex min-w-0 flex-1 flex-col">
                                             <span className="truncate text-md font-semibold text-primary">{r.name}</span>
                                             <span className="truncate text-sm text-tertiary">{PARTY_KIND_LABEL[r.kind]}</span>
@@ -249,7 +237,7 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                         </ul>
                     </div>
                 )}
-            </section>
+            </Section>
         </div>
     );
 }
