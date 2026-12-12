@@ -1,5 +1,4 @@
 import {
-    Anchor,
     ArrowCircleDown,
     ArrowCircleUp,
     BellRinging01,
@@ -13,9 +12,11 @@ import {
     Scales02,
     TrendDown01,
     TrendUp01,
+    Truck01,
 } from "@untitledui/icons";
 import Link from "next/link";
 import { AmountsLine } from "@/components/app/accounts/balance-band";
+import { GlideIn } from "@/components/app/effects/glide-in";
 import { IconTile, Section, type TileColor } from "@/components/app/icon-tile";
 import { STATUS_META } from "@/components/app/status-dot";
 import { type HeroAmount, VaultHero } from "@/components/app/vault-hero";
@@ -31,7 +32,7 @@ import { cx } from "@/utils/cx";
 const CARD_LINK =
     "surface group relative flex w-full min-w-0 flex-col gap-3 p-4 outline-focus-ring transition-[box-shadow,transform] duration-150 ease-smooth hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.985] md:p-5";
 
-/** A company's balance in its own words: "لهم 3,600,000 د.ع" (we owe them, green) or "لنا …" (red). */
+/** A company's balance in its own words: "لهم 3,600,000 د.ع" (we owe them, red) or "لنا …" (green). */
 function PartyAmounts({ balance, className }: { balance: Record<Currency, string>; className?: string }) {
     const parts = (["USD", "IQD"] as Currency[]).filter((c) => balanceSide(balance[c], c) !== "settled");
     if (!parts.length) return <span className={cx("shrink-0 text-md text-quaternary", className)}>مسدد</span>;
@@ -40,7 +41,7 @@ function PartyAmounts({ balance, className }: { balance: Record<Currency, string
             {parts.map((c) => {
                 const weOwe = balanceSide(balance[c], c) === "weOwe";
                 return (
-                    <span key={c} className={cx("text-md font-bold whitespace-nowrap", weOwe ? "text-success-primary" : "text-error-primary")}>
+                    <span key={c} className={cx("text-md font-bold whitespace-nowrap", weOwe ? "text-error-primary" : "text-success-primary")}>
                         {weOwe ? "لهم" : "لنا"} <bdi className="num">{formatMoney(balance[c].replace(/^-/, ""), c)}</bdi>
                     </span>
                 );
@@ -84,9 +85,8 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
     const statuses: { status: StageKey; label: string; count: number }[] = [
         { status: "registered", label: "تم التسجيل (كل الحاويات)", count: c.registered },
         { status: "on_the_way", label: t("statusShort.on_the_way"), count: c.onTheWay },
-        { status: "arrived", label: "في أم قصر", count: c.arrived },
-        { status: "exited", label: "خرجت من أم قصر", count: c.exited },
-        { status: "delivered", label: "سُلّمت هذا الشهر", count: c.deliveredThisMonth },
+        { status: "exited", label: t("statusShort.exited"), count: c.exited },
+        { status: "delivered", label: "تم التسليم هذا الشهر", count: c.deliveredThisMonth },
     ];
     const amounts: HeroAmount[] = [
         money.main && { label: `${money.main.name} · دينار`, amount: money.main.balance.IQD, currency: "IQD" as const },
@@ -96,22 +96,22 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
         c.needsCharges > 0 && {
             key: "no_charges",
             count: c.needsCharges,
-            text: "وصلت بدون مصاريف",
+            text: "خرجت من أم قصر بدون مصاريف",
             action: "أدخل المصاريف",
             href: `/containers${listQuery({ needsCharges: true })}`,
             icon: Receipt,
             color: "pink" as const,
             tone: "bg-utility-pink-50 ring-utility-pink-200",
         },
-        c.arrivedLate > 0 && {
-            key: "arrived",
-            count: c.arrivedLate,
-            text: `في أم قصر منذ أكثر من ${c.warningDays === 2 ? "يومين" : daysText(c.warningDays)}`,
+        c.exitedLate > 0 && {
+            key: "exited",
+            count: c.exitedLate,
+            text: `خرجت من أم قصر ولم تُسلَّم منذ أكثر من ${c.warningDays === 2 ? "يومين" : daysText(c.warningDays)}`,
             action: "عرض",
-            href: `/containers${listQuery({ statuses: ["arrived"], lateOnly: true })}`,
-            icon: Anchor,
-            color: "blue" as const,
-            tone: "bg-utility-blue-50 ring-utility-blue-200",
+            href: `/containers${listQuery({ statuses: ["exited"], lateOnly: true })}`,
+            icon: Truck01,
+            color: "indigo" as const,
+            tone: "bg-utility-indigo-50 ring-utility-indigo-200",
         },
         c.onTheWayLate > 0 && {
             key: "on_the_way",
@@ -142,9 +142,9 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
 
             {alerts.length > 0 && (
                 <Section id="todo-title" icon={BellRinging01} color="orange" title="يحتاج انتباهك" hint="حاويات تنتظر منك خطوة. اضغط لعرضها">
-                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <GlideIn role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {alerts.map((a) => (
-                            <li key={a.key} className="flex">
+                            <div role="listitem" key={a.key} className="flex">
                                 <Link
                                     href={a.href}
                                     className={cx(
@@ -162,14 +162,14 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                                         <ChevronLeft className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5" aria-hidden="true" />
                                     </span>
                                 </Link>
-                            </li>
+                            </div>
                         ))}
-                    </ul>
+                    </GlideIn>
                 </Section>
             )}
 
             <Section id="status-title" icon={Container} color="orange" title="رحلة الحاويات" hint="من التسجيل حتى التسليم. اضغط على مرحلة لعرض حاوياتها">
-                <ol className="surface grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 md:p-4 lg:grid-cols-5 lg:gap-6">
+                <ol className="grid grid-cols-2 gap-2 surface p-3 sm:grid-cols-3 md:p-4 lg:grid-cols-5 lg:gap-6">
                     {statuses.map((s, i) => (
                         <Stage key={s.status} {...s} active={filter === s.status} last={i === statuses.length - 1} />
                     ))}
@@ -180,10 +180,10 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                 <div className="grid gap-3 md:grid-cols-2">
                     <Link
                         href="/accounts/traders?show=owes"
-                        className="group flex flex-col gap-2 rounded-2xl bg-error-primary p-4 ring-1 ring-utility-red-200 outline-focus-ring transition-transform duration-150 ease-smooth ring-inset focus-visible:outline-2 active:scale-[0.98] md:p-5"
+                        className="group flex flex-col gap-2 rounded-2xl bg-success-primary p-4 ring-1 ring-utility-green-200 outline-focus-ring transition-transform duration-150 ease-smooth ring-inset focus-visible:outline-2 active:scale-[0.98] md:p-5"
                     >
                         <span className="flex items-center gap-2 text-md font-semibold text-secondary">
-                            <TrendUp01 className="size-5 text-fg-error-secondary" aria-hidden="true" />
+                            <TrendUp01 className="size-5 text-fg-success-secondary" aria-hidden="true" />
                             لنا عند التجار
                             <ChevronLeft
                                 className="ms-auto size-5 text-fg-quaternary transition-transform duration-150 group-hover:-translate-x-0.5"
@@ -191,16 +191,16 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                             />
                         </span>
                         <span className="text-display-xs font-bold">
-                            <AmountsLine amounts={money.tradersOweUs} tone="text-error-primary" />
+                            <AmountsLine amounts={money.tradersOweUs} tone="text-success-primary" />
                         </span>
                         <span className="text-sm text-tertiary">ما يجب أن يدفعه التجار لنا</span>
                     </Link>
                     <Link
                         href="/accounts/parties"
-                        className="group flex flex-col gap-2 rounded-2xl bg-success-primary p-4 ring-1 ring-utility-green-200 outline-focus-ring transition-transform duration-150 ease-smooth ring-inset focus-visible:outline-2 active:scale-[0.98] md:p-5"
+                        className="group flex flex-col gap-2 rounded-2xl bg-error-primary p-4 ring-1 ring-utility-red-200 outline-focus-ring transition-transform duration-150 ease-smooth ring-inset focus-visible:outline-2 active:scale-[0.98] md:p-5"
                     >
                         <span className="flex items-center gap-2 text-md font-semibold text-secondary">
-                            <TrendDown01 className="size-5 text-fg-success-secondary" aria-hidden="true" />
+                            <TrendDown01 className="size-5 text-fg-error-secondary" aria-hidden="true" />
                             علينا للجهات
                             <ChevronLeft
                                 className="ms-auto size-5 text-fg-quaternary transition-transform duration-150 group-hover:-translate-x-0.5"
@@ -208,13 +208,13 @@ export async function HomeOverview({ filter }: { filter: HomeFilter }) {
                             />
                         </span>
                         <span className="text-display-xs font-bold">
-                            <AmountsLine amounts={money.weOweParties} tone="text-success-primary" />
+                            <AmountsLine amounts={money.weOweParties} tone="text-error-primary" />
                         </span>
                         <span className="text-sm text-tertiary">ما يجب أن ندفعه للشركات والشركاء</span>
                     </Link>
                 </div>
                 {money.companies.length > 0 && (
-                    <div className="surface flex flex-col gap-1 p-3 md:p-4">
+                    <div className="flex flex-col gap-1 surface p-3 md:p-4">
                         <h3 className="px-1 text-sm font-semibold text-tertiary">كل جهة</h3>
                         <ul className="flex flex-col divide-y divide-secondary">
                             {money.companies.map((r) => (

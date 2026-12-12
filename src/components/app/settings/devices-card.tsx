@@ -1,6 +1,7 @@
 "use client";
 
-import { Laptop01, LogOut01, Phone01, ShieldTick } from "@untitledui/icons";
+import { Laptop01, Phone01, ShieldTick } from "@untitledui/icons";
+import { AnimatedLogout } from "@/components/app/animated-icons";
 import { CardTitle, IconTile } from "@/components/app/icon-tile";
 import { Button } from "@/components/base/buttons/button";
 import { signOutDeviceAction, signOutOtherDevicesAction } from "@/features/settings/actions";
@@ -86,7 +87,7 @@ export function DevicesCard({ devices }: { devices: DeviceRow[] }) {
                                 </span>
                             </div>
                             {!d.isCurrent && (
-                                <Button size="md" color="secondary-destructive" iconLeading={LogOut01} isLoading={one.pending} onClick={() => one.run(d.id)}>
+                                <Button size="md" color="secondary-destructive" iconLeading={AnimatedLogout} isLoading={one.pending} onClick={() => one.run(d.id)}>
                                     تسجيل خروج
                                 </Button>
                             )}
@@ -96,7 +97,7 @@ export function DevicesCard({ devices }: { devices: DeviceRow[] }) {
             </ul>
             {hidden > 0 && <p className="text-sm text-tertiary">و{hidden} أجهزة أقدم لم تُعرض هنا.</p>}
             {otherCount > 0 && (
-                <Button size="lg" color="secondary-destructive" iconLeading={LogOut01} isLoading={others.pending} onClick={() => others.run()} className="self-start">
+                <Button size="lg" color="secondary-destructive" iconLeading={AnimatedLogout} isLoading={others.pending} onClick={() => others.run()} className="self-start">
                     تسجيل الخروج من كل الأجهزة الأخرى ({otherCount})
                 </Button>
             )}

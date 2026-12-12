@@ -28,7 +28,7 @@ describe("pnpm db:demo (PRD §12)", () => {
         expect(c.all).toBe(37);
         expect(c.registered).toBe(37);
         expect(c.needsCharges).toBe(2);
-        for (const n of [c.onTheWay, c.arrived, c.deliveredThisMonth, c.arrivedLate, c.onTheWayLate]) expect(n).toBeGreaterThan(0);
+        for (const n of [c.onTheWay, c.exited, c.deliveredThisMonth, c.exitedLate, c.onTheWayLate]) expect(n).toBeGreaterThan(0);
 
         const numbers = await db.execute<{ container_number: string; is_shared: boolean }>(sql`select container_number, is_shared from containers`);
         expect(numbers.rows.every((r) => hasValidCheckDigit(r.container_number))).toBe(true);

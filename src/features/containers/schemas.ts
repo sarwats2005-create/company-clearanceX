@@ -125,7 +125,7 @@ export type ContainerInput = z.input<typeof containerInputSchema>;
 export type ContainerData = z.output<typeof containerInputSchema>;
 
 export const statusChangeSchema = z.object({
-    to: z.enum(["on_the_way", "arrived", "exited", "delivered"], { error: "اختر المرحلة" }),
+    to: z.enum(["on_the_way", "exited", "delivered"], { error: "اختر المرحلة" }),
     date: z.string({ error: "اختر التاريخ" }),
     note: optionalText(500),
 });

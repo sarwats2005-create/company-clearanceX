@@ -12,7 +12,7 @@ export const COLUMN_LABEL: Record<StatementMode, { debit: string; credit: string
     vault: { debit: "داخل", credit: "خارج" },
 };
 
-const TONE = { owesUs: "text-error-primary", weOwe: "text-success-primary", settled: "text-tertiary" } as const;
+const TONE = { owesUs: "text-success-primary", weOwe: "text-error-primary", settled: "text-tertiary" } as const;
 
 /** A running balance in the owner's words (account) or as a plain amount (vault). */
 export function RunningBalance({ amount, currency, mode, className }: { amount: string; currency: Currency; mode: StatementMode; className?: string }) {

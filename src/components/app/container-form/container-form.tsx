@@ -789,28 +789,17 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                                 />
                             </div>
                         </div>
-                        {(status === "arrived" || status === "exited" || status === "delivered") && (
+                        {(status === "exited" || status === "delivered") && (
                             <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
-                                <div data-field="arrivedOn">
+                                <div data-field="exitedOn">
                                     <DateField
-                                        label="تاريخ الوصول إلى أم قصر"
-                                        value={values.arrivedOn}
-                                        onChange={(v) => set("arrivedOn", v)}
-                                        isInvalid={!!errors.arrivedOn}
-                                        hint={errors.arrivedOn}
+                                        label="تاريخ الخروج من أم قصر"
+                                        value={values.exitedOn}
+                                        onChange={(v) => set("exitedOn", v)}
+                                        isInvalid={!!errors.exitedOn}
+                                        hint={errors.exitedOn}
                                     />
                                 </div>
-                                {(status === "exited" || status === "delivered") && (
-                                    <div data-field="exitedOn">
-                                        <DateField
-                                            label="تاريخ الخروج من أم قصر"
-                                            value={values.exitedOn}
-                                            onChange={(v) => set("exitedOn", v)}
-                                            isInvalid={!!errors.exitedOn}
-                                            hint={errors.exitedOn}
-                                        />
-                                    </div>
-                                )}
                                 {status === "delivered" && (
                                     <div data-field="deliveredOn">
                                         <DateField

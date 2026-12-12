@@ -16,7 +16,7 @@ export const STATUS_DOT: Record<ContainerStatus, string> = {
 
 /** Each status has its own icon, so the owner recognizes it without reading. */
 export const STATUS_META: Record<ContainerStatus, { icon: FC<SVGProps<SVGSVGElement>>; tile: TileColor; pill: string }> = {
-    confirmed: { icon: CheckCircle, tile: "gray", pill: "bg-utility-gray-50 text-utility-gray-700 ring-utility-gray-200" },
+    confirmed: { icon: CheckCircle, tile: "gray", pill: "bg-utility-neutral-50 text-utility-neutral-700 ring-utility-neutral-200" },
     on_the_way: { icon: Route, tile: "orange", pill: "bg-utility-orange-50 text-utility-orange-700 ring-utility-orange-200" },
     arrived: { icon: Anchor, tile: "blue", pill: "bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200" },
     exited: { icon: Truck01, tile: "indigo", pill: "bg-utility-indigo-50 text-utility-indigo-700 ring-utility-indigo-200" },

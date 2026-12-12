@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Edit05, Plus } from "@untitledui/icons";
+import { Plus } from "@untitledui/icons";
+import { AnimatedEdit } from "@/components/app/animated-icons";
 import { Radio as AriaRadio, RadioGroup as AriaRadioGroup } from "react-aria-components";
 import { AppDialog } from "@/components/app/app-dialog";
 import { optionalLabel } from "@/components/app/field-label";
@@ -198,7 +199,7 @@ export function EditVaultButton({ vault }: { vault: VaultSource }) {
     const [open, setOpen] = useState(false);
     return (
         <>
-            <Button size="lg" color="secondary" iconLeading={Edit05} onClick={() => setOpen(true)}>
+            <Button size="lg" color="secondary" iconLeading={AnimatedEdit} onClick={() => setOpen(true)}>
                 تعديل
             </Button>
             {open && <VaultDialog vault={vault} isOpen={open} onOpenChange={setOpen} />}

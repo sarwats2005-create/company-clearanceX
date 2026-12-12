@@ -51,10 +51,10 @@ beforeEach(async () => {
 afterAll(closeDb);
 
 describe("container expenses (owner, 2026-12-05)", () => {
-    it("are refused before the container reaches Umm Qasr, sea freight included", async () => {
+    it("are refused before the container exits Umm Qasr, sea freight included", async () => {
         const c = await create("MSCU4829175");
         await expect(add(c.id, [{ chargeTypeId: type["أجور نقل بحري"], amount: "1800", currency: "USD", paidByPartyId: ummQasr }])).rejects.toThrow(
-            "وصول إلى أم قصر",
+            "خروج من أم قصر",
         );
         await arrived(c);
         await add(c.id, [{ chargeTypeId: type["أجور نقل بحري"], amount: "1800", currency: "USD", paidByPartyId: ummQasr }]);

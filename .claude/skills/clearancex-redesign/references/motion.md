@@ -42,14 +42,15 @@ Exit = about 70% of the entry time (entry 300 → exit 200). Dialogs already do 
 - **Tappable card**: `transition-[box-shadow,transform] duration-150 ease-smooth hover:shadow-card-hover active:scale-[0.985]`.
 - **Button**: the base `Button` already scales on press. Don't add more motion.
 - **Something appears in a list** (a new expense line): add `rise-in` to the new item only, never to the whole list on every render.
-- **Status changed / saved**: a toast (`sonner`) plus the changed element updating in place. Don't animate numbers counting up for money: it suggests the value is changing.
+- **Status changed / saved**: a toast (`sonner`) plus the changed element updating in place. Don't animate numbers counting up for money: it suggests the value is changing. **Exception the owner chose (2026-12-05):** `MoneyCount` on the big balance cards only, with guard rails: counts once per page per visit (coming back shows the figure still), 0.9 s, screen readers hear only the real figure, the real figure shows if scripts are slow, and it is still for reduced motion. Don't add it anywhere else (forms, receipts, statements, tables).
 - **Moving between steps** (container → expenses): the sheet slides in from the start side with `ease-drawer`, and the step bar's circle turns green. That is the "you moved forward" signal.
 - **Chevron hint**: `group-hover:-translate-x-0.5` on the ‹ of a tappable row (it points left in RTL).
 - **Animate only `transform` and `opacity`** (plus colour and shadow for hovers). Never animate `width`, `height`, `top` or `left`: it janks on cheap phones.
 
 ## 4. When NOT to animate
 - Typing, scrolling, number entry, anything done tens of times a session.
-- The money figures themselves (no count-up, no flashing balances).
+- The money figures themselves (no flashing balances; count-up only through `MoneyCount` on the big balance cards, see §3).
+- The moving light (`AuroraBackdrop`) and gold edge (`ShineBorder`) belong only on the dark brand cards and login; the light is skipped on weak phones, battery saving and reduced motion.
 - Page-to-page navigation: instant is better than a fancy transition for this owner.
 - Anything that delays the owner reaching a button (no intro animations, no staggered lists longer than ~5 items).
 - Parallax and scroll-jacking: never (a vestibular trigger, NN/g).

@@ -17,7 +17,7 @@ import {
     traders,
     vaults,
 } from "@/db/schema";
-import { hasArrived } from "@/features/containers/status";
+import { expensesOpen } from "@/features/containers/status";
 import { getBalancesMany } from "@/features/ledger/balances";
 import { OWNER_VAULT_KINDS } from "@/features/money/schemas";
 import { roundTo } from "@/lib/money";
@@ -31,7 +31,7 @@ export interface ChargeSheetData {
         splitUnit: SplitUnit | null;
         shares: { traderId: string; name: string; shareValue: string | null }[];
         /** Before arrival only the sea-freight types can be entered. */
-        hasArrived: boolean;
+        expensesOpen: boolean;
     };
     chargeTypes: {
         id: string;
@@ -90,11 +90,11 @@ export async function getChargeSheetData(db: DbOrTx, containerId: string): Promi
             isShared: c.isShared,
             splitUnit: c.isShared ? c.splitUnit : null,
             shares: shares.map((s) => ({ traderId: s.traderId, name: s.name, shareValue: s.shareValue })),
-            hasArrived: hasArrived(c.status),
+            expensesOpen: expensesOpen(c.status),
         },
         // Before arrival only sea freight can be entered (owner, 2026-11-30).
         chargeTypes: types
-            .filter(() => hasArrived(c.status))
+            .filter(() => expensesOpen(c.status))
             .map((ct) => {
                 const d = defaultFor(ct.id);
                 return {

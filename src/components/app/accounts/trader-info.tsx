@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Edit05 } from "@untitledui/icons";
+import { AnimatedEdit } from "@/components/app/animated-icons";
 import { AppDialog } from "@/components/app/app-dialog";
 import { optionalLabel } from "@/components/app/field-label";
 import { Button } from "@/components/base/buttons/button";
@@ -46,7 +46,7 @@ export function TraderInfo({ trader }: { trader: Trader }) {
                 <Button
                     size="md"
                     color="secondary"
-                    iconLeading={Edit05}
+                    iconLeading={AnimatedEdit}
                     onClick={() => {
                         setDraft({ name: trader.name, phone: trader.phone ?? "", city: trader.city ?? "", notes: trader.notes ?? "" });
                         save.clear();

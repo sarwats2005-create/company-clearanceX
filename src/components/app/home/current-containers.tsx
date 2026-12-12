@@ -1,29 +1,28 @@
 import { ChevronLeft, Container } from "@untitledui/icons";
+import { AnimatedPlus } from "@/components/app/animated-icons";
 import { ContainersList } from "@/components/app/containers/containers-list";
 import { FilterChipLink } from "@/components/app/filter-chip";
 import { Section } from "@/components/app/icon-tile";
 import { Button } from "@/components/base/buttons/button";
 import { db } from "@/db";
+import { listQuery } from "@/features/containers/list-params";
 import { listContainers } from "@/features/containers/queries";
 import { HOME_FILTERS, type HomeFilter, type HomeParams, homeListFilters, homeQuery } from "@/features/home/model";
 import { getHomeCounts } from "@/features/home/queries";
 import { containersText, formatNumber, todayISO } from "@/lib/format";
-import { listQuery } from "@/features/containers/list-params";
 import { t } from "@/lib/i18n";
 import { HomeEmpty } from "./home-empty";
 
 const CHIP_LABEL: Record<HomeFilter, string> = {
     all: "الكل",
     on_the_way: t("statusShort.on_the_way"),
-    arrived: t("statusShort.arrived"),
     exited: t("statusShort.exited"),
-    delivered: "سُلّمت هذا الشهر",
+    delivered: "تم التسليم هذا الشهر",
 };
 
 const EMPTY_TEXT: Record<HomeFilter, string> = {
     all: "لا توجد حاويات حالية. كل الحاويات سُلّمت قبل أكثر من أسبوع.",
     on_the_way: "لا توجد حاويات في الطريق الآن.",
-    arrived: "لا توجد حاويات في أم قصر الآن.",
     exited: "لا توجد حاويات خرجت من أم قصر ولم تُسلَّم بعد.",
     delivered: "لم تُسلَّم أي حاوية هذا الشهر بعد.",
 };
@@ -50,7 +49,7 @@ export async function CurrentContainers({ params }: { params: HomeParams }) {
             title="الحاويات الحالية"
             hint={total ? `آخر ${formatNumber(Math.min(total, rows.length))} من ${containersText(total)}` : "لا شيء هنا"}
             actions={
-                <Button size="md" color="secondary" iconLeading={<Container data-icon aria-hidden="true" />} href="/containers/new">
+                <Button size="md" color="secondary" iconLeading={AnimatedPlus} href="/containers/new">
                     {t("action.newContainer")}
                 </Button>
             }
@@ -67,12 +66,18 @@ export async function CurrentContainers({ params }: { params: HomeParams }) {
             {rows.length > 0 ? (
                 <ContainersList rows={rows} filters={null} />
             ) : (
-                <div className="surface flex flex-col items-center gap-2 py-12 text-center">
+                <div className="flex flex-col items-center gap-2 surface py-12 text-center">
                     <p className="text-md text-tertiary">{EMPTY_TEXT[params.filter]}</p>
                 </div>
             )}
 
-            <Button size="lg" color="secondary" href={allHref(params.filter)} iconTrailing={<ChevronLeft data-icon aria-hidden="true" />} className="self-center">
+            <Button
+                size="lg"
+                color="secondary"
+                href={allHref(params.filter)}
+                iconTrailing={<ChevronLeft data-icon aria-hidden="true" />}
+                className="self-center"
+            >
                 عرض كل الحاويات{total > rows.length ? ` (${formatNumber(total)})` : ""}
             </Button>
         </Section>

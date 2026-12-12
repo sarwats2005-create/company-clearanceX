@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db, withTx } from "@/db";
-import { containerCharges, containerShares, containerSizes, containerStatusHistory, containers, parties, shippingLines, traders, users } from "@/db/schema";
+import { containerCharges, containerShares, containerSizes, containerStatusHistory, containers, parties, shippingLines, traders, users, vaults } from "@/db/schema";
 import { seed } from "@/db/seed";
 import { checkContainerNumber, getContainer, listContainers } from "@/features/containers/queries";
 import * as svc from "@/features/containers/service";
@@ -138,21 +138,40 @@ describe("createContainer", () => {
 });
 
 describe("changeStatus", () => {
-    it("records skipped steps with the same date and sets the arrival date", async () => {
+    it("moves to «خروج من أم قصر» and sets its date", async () => {
         const { id } = await create(basic());
-        await withTx((tx) => svc.changeStatus(tx, id, { to: "arrived", date: "2026-11-14" }, ownerId));
+        await withTx((tx) => svc.changeStatus(tx, id, { to: "exited", date: "2026-11-14" }, ownerId));
         const c = await getContainer(db, id);
-        expect(c?.status).toBe("arrived");
-        expect(c?.arrivedOn).toBe("2026-11-14");
+        expect(c?.status).toBe("exited");
+        expect(c?.exitedOn).toBe("2026-11-14");
         expect(c?.history.map((h) => [h.fromStatus, h.toStatus, h.changedOn])).toEqual([
             [null, "on_the_way", todayISO()],
-            ["on_the_way", "arrived", "2026-11-14"],
+            ["on_the_way", "exited", "2026-11-14"],
         ]);
+    });
+
+    it("refuses «تم التسليم» without expenses, and while a trader still owes us (owner, 2026-12-05)", async () => {
+        const { id } = await create(basic());
+        await expect(withTx((tx) => svc.changeStatus(tx, id, { to: "delivered", date: "2026-11-20" }, ownerId))).rejects.toThrow("بدون مصاريف");
+        await withTx((tx) => svc.changeStatus(tx, id, { to: "exited", date: "2026-11-14" }, ownerId));
+        await addCharge(id);
+        await expect(withTx((tx) => svc.changeStatus(tx, id, { to: "delivered", date: "2026-11-20" }, ownerId))).rejects.toThrow("يسدّد التاجر");
+        const [main] = await db.select().from(vaults).where(eq(vaults.kind, "usd"));
+        await withTx((tx) =>
+            postEntry(tx, {
+                type: "receive_from_trader",
+                date: "2026-11-18",
+                description: "تسديد",
+                lines: postings.receiveFromTrader({ traderId: ahmed, vaultId: main.id, currency: "USD", amount: "100" }),
+            }),
+        );
+        await withTx((tx) => svc.changeStatus(tx, id, { to: "delivered", date: "2026-11-20" }, ownerId));
+        expect((await getContainer(db, id))?.status).toBe("delivered");
     });
 
     it("moving back needs a reason, is flagged, and clears the later dates", async () => {
         const { id } = await create(basic());
-        await withTx((tx) => svc.changeStatus(tx, id, { to: "delivered", date: "2026-11-20" }, ownerId));
+        await withTx((tx) => svc.changeStatus(tx, id, { to: "delivered", date: "2026-11-20" }, ownerId, { skipDeliveryCheck: true }));
         await expect(withTx((tx) => svc.changeStatus(tx, id, { to: "on_the_way", date: "2026-11-21" }, ownerId))).rejects.toThrow("اكتب سبب الرجوع");
         await withTx((tx) => svc.changeStatus(tx, id, { to: "on_the_way", date: "2026-11-21", note: "أدخلت بالخطأ" }, ownerId));
         const c = await getContainer(db, id);
@@ -163,7 +182,7 @@ describe("changeStatus", () => {
     });
 
     it("refuses an unknown container", async () => {
-        await expect(withTx((tx) => svc.changeStatus(tx, "00000000-0000-4000-8000-000000000000", { to: "arrived", date: "2026-11-14" }, ownerId))).rejects.toThrow("لم نجد");
+        await expect(withTx((tx) => svc.changeStatus(tx, "00000000-0000-4000-8000-000000000000", { to: "exited", date: "2026-11-14" }, ownerId))).rejects.toThrow("لم نجد");
     });
 });
 
@@ -246,7 +265,7 @@ describe("queries", () => {
         const a = await create(basic());
         const b = await create(basic({ containerNumber: "TGHU1234567", shippingLineId: maersk, isShared: true, splitUnit: "equal", shares: [{ traderId: haider }, { traderId: ahmed }] }));
         const c = await create(basic({ containerNumber: "CMAU7654321", shares: [{ traderId: ali }], expectedArrivalOn: "2020-01-01" }));
-        await withTx((tx) => svc.changeStatus(tx, a.id, { to: "arrived", date: "2020-01-01" }, ownerId));
+        await withTx((tx) => svc.changeStatus(tx, a.id, { to: "exited", date: "2020-01-01" }, ownerId));
 
         const all = await listContainers(db, {});
         expect(all.total).toBe(3);
@@ -254,7 +273,7 @@ describe("queries", () => {
 
         expect((await listContainers(db, { q: "4829" })).rows.map((r) => r.id)).toEqual([a.id]);
         expect((await listContainers(db, { q: "tghu" })).rows.map((r) => r.id)).toEqual([b.id]);
-        expect((await listContainers(db, { statuses: ["arrived"] })).rows.map((r) => r.id)).toEqual([a.id]);
+        expect((await listContainers(db, { statuses: ["exited"] })).rows.map((r) => r.id)).toEqual([a.id]);
         expect((await listContainers(db, { traderId: ahmed })).total).toBe(2);
         expect((await listContainers(db, { shippingLineId: maersk })).rows.map((r) => r.id)).toEqual([b.id]);
 

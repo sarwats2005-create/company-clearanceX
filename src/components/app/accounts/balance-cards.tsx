@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Building07, CheckCircle, ChevronLeft, Clock, Container } from "@untitledui/icons";
 import Link from "next/link";
+import { GlideIn } from "@/components/app/effects/glide-in";
 import { IconTile } from "@/components/app/icon-tile";
 import type { Currency } from "@/db/schema";
 import { balanceSide, daysBetween, daysText, formatDate, formatMoney } from "@/lib/format";
@@ -18,13 +19,47 @@ const PILL: Record<"trader" | "party", Record<Side, string>> = {
     trader: { owesUs: "عليه دين", weOwe: "له رصيد", settled: "مسدد" },
     party: { owesUs: "يرجعون لنا", weOwe: "ندفع لهم", settled: "مسدد" },
 };
-const PILL_TONE: Record<Side, string> = {
-    owesUs: "bg-utility-red-50 text-utility-red-700 ring-utility-red-200",
-    weOwe: "bg-utility-green-50 text-utility-green-700 ring-utility-green-200",
-    settled: "bg-utility-gray-50 text-utility-gray-700 ring-utility-gray-200",
+const GREEN_PILL = "bg-utility-green-50 text-utility-green-700 ring-utility-green-200";
+const RED_PILL = "bg-utility-red-50 text-utility-red-700 ring-utility-red-200";
+const GRAY_PILL = "bg-utility-neutral-50 text-utility-neutral-700 ring-utility-neutral-200";
+/**
+ * Money owed to us is green, money we owe a company is red (owner, 2026-12-05). A trader's credit with us is grey: it is
+ * only his money waiting with us, not a debt to chase.
+ */
+const PILL_TONE: Record<"trader" | "party", Record<Side, string>> = {
+    trader: { owesUs: GREEN_PILL, weOwe: GRAY_PILL, settled: GRAY_PILL },
+    party: { owesUs: GREEN_PILL, weOwe: RED_PILL, settled: GRAY_PILL },
 };
-const INSET: Record<Owing, string> = { owesUs: "bg-error-primary", weOwe: "bg-success-primary" };
-const FIGURE: Record<Owing, string> = { owesUs: "text-error-primary", weOwe: "text-success-primary" };
+/**
+ * Loud cards (owner, 2026-12-05: "make the cards of customers louder", then "the same red box for company cards"):
+ * money to collect sits in a solid green box and money we must pay in a solid red one, like a bank card, with big
+ * white numbers. A trader's credit with us stays a calm grey box.
+ */
+const GREEN_BOX = "bg-linear-to-br from-utility-green-500 to-utility-green-700 shadow-sm";
+const RED_BOX = "bg-linear-to-br from-utility-red-500 to-utility-red-700 shadow-sm";
+const GRAY_BOX = "bg-utility-neutral-100 ring-1 ring-utility-neutral-200 ring-inset";
+const INSET: Record<"trader" | "party", Record<Owing, string>> = {
+    trader: { owesUs: GREEN_BOX, weOwe: GRAY_BOX },
+    party: { owesUs: GREEN_BOX, weOwe: RED_BOX },
+};
+const LOUD: Record<"trader" | "party", Record<Owing, boolean>> = {
+    trader: { owesUs: true, weOwe: false },
+    party: { owesUs: true, weOwe: true },
+};
+const QUIET_LABEL = "text-utility-neutral-700";
+const QUIET_FIGURE = "text-utility-neutral-700 text-display-xs";
+/** The card itself carries its side's colour: a tinted card and a coloured top edge. */
+const GREEN_CARD = "bg-linear-to-b from-utility-green-50 to-bg-primary ring-1 ring-utility-green-200 ring-inset";
+const RED_CARD = "bg-linear-to-b from-utility-red-50 to-bg-primary ring-1 ring-utility-red-200 ring-inset";
+const PLAIN_CARD = "ring-1 ring-secondary ring-inset";
+const CARD: Record<"trader" | "party", Record<Side, string>> = {
+    trader: { owesUs: GREEN_CARD, weOwe: PLAIN_CARD, settled: PLAIN_CARD },
+    party: { owesUs: GREEN_CARD, weOwe: RED_CARD, settled: PLAIN_CARD },
+};
+const EDGE: Record<"trader" | "party", Record<Side, string>> = {
+    trader: { owesUs: "bg-utility-green-500", weOwe: "bg-utility-neutral-300", settled: "bg-utility-neutral-300" },
+    party: { owesUs: "bg-utility-green-500", weOwe: "bg-utility-red-500", settled: "bg-utility-neutral-300" },
+};
 
 /** A steady colour per person, so each trader is recognised at a glance (like contacts in a phone). */
 const AVATAR = [
@@ -58,7 +93,7 @@ export interface BalanceCardItem {
     isInactive?: boolean;
 }
 
-/** Overall side of a card: any debt to us wins, so a trader who owes is always red. */
+/** Overall side of a card: any debt to us wins, so a trader who owes is always green (ours to collect). */
 export function sideOf(balance: Record<Currency, string>): Side {
     const sides = (["USD", "IQD"] as Currency[]).map((c) => balanceSide(balance[c], c));
     if (sides.includes("owesUs")) return "owesUs";
@@ -74,33 +109,39 @@ export function sideOf(balance: Record<Currency, string>): Side {
 export function BalanceCard({ item, kind }: { item: BalanceCardItem; kind: "trader" | "party" }) {
     const side = sideOf(item.balance);
     const parts = (["USD", "IQD"] as Currency[]).filter((c) => balanceSide(item.balance[c], c) !== "settled");
+    const trader = kind === "trader";
     return (
         <Link
             href={item.href}
             className={cx(
-                "group flex h-full w-full min-w-0 flex-col gap-4 surface p-4 outline-focus-ring transition-[box-shadow,transform] duration-150 ease-smooth hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.985] md:p-5",
+                "group relative flex h-full w-full min-w-0 flex-col gap-4 overflow-hidden surface p-4 outline-focus-ring transition-[box-shadow,transform] duration-150 ease-smooth hover:shadow-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.985] md:p-5",
+                CARD[kind][side],
                 item.isInactive && "opacity-70",
             )}
         >
+            <span aria-hidden="true" className={cx("absolute inset-x-0 top-0 h-1.5", EDGE[kind][side])} />
             <span className="flex items-start gap-3">
                 {kind === "trader" ? (
                     <span
                         aria-hidden="true"
                         className={cx(
-                            "inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-display-xs font-bold text-white shadow-sm",
+                            "inline-flex size-14 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-display-sm font-bold text-white shadow-md",
                             avatarTone(item.name),
                         )}
                     >
                         {initials(item.name)}
                     </span>
                 ) : (
-                    <IconTile icon={Building07} color={side === "owesUs" ? "red" : side === "weOwe" ? "green" : "gray"} size="lg" soft />
+                    <IconTile icon={Building07} color={side === "owesUs" ? "green" : side === "weOwe" ? "red" : "gray"} size="lg" soft />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate text-lg font-semibold text-primary">{item.name}</span>
+                    <span className={cx("truncate font-semibold text-primary", trader ? "text-xl font-bold" : "text-lg")}>{item.name}</span>
                     <span className="flex flex-wrap items-center gap-1.5">
                         <span
-                            className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium ring-1 ring-inset", PILL_TONE[side])}
+                            className={cx(
+                                "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium ring-1 ring-inset",
+                                PILL_TONE[kind][side],
+                            )}
                         >
                             {side === "settled" && <CheckCircle className="size-3.5" aria-hidden="true" />}
                             {PILL[kind][side]}
@@ -125,9 +166,18 @@ export function BalanceCard({ item, kind }: { item: BalanceCardItem; kind: "trad
                     {parts.map((c) => {
                         const s = balanceSide(item.balance[c], c) as Owing;
                         return (
-                            <span key={c} className={cx("flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-2xl px-4 py-3", INSET[s])}>
-                                <span className="text-md font-medium text-secondary">{WORDS[kind][s]}</span>
-                                <bdi className={cx("num text-display-xs font-bold", FIGURE[s])}>{formatMoney(item.balance[c].replace(/^-/, ""), c)}</bdi>
+                            <span
+                                key={c}
+                                className={cx(
+                                    "flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-2xl px-4",
+                                    LOUD[kind][s] ? "py-4" : "py-3",
+                                    INSET[kind][s],
+                                )}
+                            >
+                                <span className={cx("text-md font-medium", LOUD[kind][s] ? "text-white/90" : QUIET_LABEL)}>{WORDS[kind][s]}</span>
+                                <bdi className={cx("num font-bold", LOUD[kind][s] ? "text-display-sm text-white" : QUIET_FIGURE)}>
+                                    {formatMoney(item.balance[c].replace(/^-/, ""), c)}
+                                </bdi>
                             </span>
                         );
                     })}
@@ -165,12 +215,12 @@ export function lastPaidText(on: string | null, today: string, what = "آخر د
 /** A grid of balance cards: 1 column on phones, 2 on tablets, 3 on computers. */
 export function BalanceCards({ items, kind, label }: { items: BalanceCardItem[]; kind: "trader" | "party"; label: string }) {
     return (
-        <ul aria-label={label} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <GlideIn role="list" aria-label={label} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {items.map((it) => (
-                <li key={it.id} className="flex">
+                <div role="listitem" key={it.id} className="flex">
                     <BalanceCard item={it} kind={kind} />
-                </li>
+                </div>
             ))}
-        </ul>
+        </GlideIn>
     );
 }

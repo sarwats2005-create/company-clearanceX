@@ -15,7 +15,7 @@ import {
     vaults,
 } from "@/db/schema";
 import { audit } from "@/features/audit/log";
-import { hasArrived } from "@/features/containers/status";
+import { expensesOpen } from "@/features/containers/status";
 import { postEntry } from "@/features/ledger/post-entry";
 import * as postings from "@/features/ledger/postings";
 import { reverseEntry } from "@/features/ledger/reverse-entry";
@@ -40,7 +40,7 @@ interface ContainerCtx {
     splitUnit: SplitUnit | null;
     shares: { traderId: string; shareValue: string | null }[];
     /** Arrived or delivered: every expense is open. Before that only sea freight (owner, 2026-11-30). */
-    hasArrived: boolean;
+    expensesOpen: boolean;
 }
 
 async function loadContainer(tx: DbOrTx, containerId: string, lock: boolean): Promise<ContainerCtx> {
@@ -59,7 +59,7 @@ async function loadContainer(tx: DbOrTx, containerId: string, lock: boolean): Pr
         isShared: c.isShared,
         splitUnit: c.isShared ? c.splitUnit : null,
         shares,
-        hasArrived: hasArrived(c.status),
+        expensesOpen: expensesOpen(c.status),
     };
 }
 
@@ -80,8 +80,8 @@ async function prepareRow(tx: DbOrTx, ctx: ContainerCtx, row: ChargeRow, i: numb
     const f = (name: string) => `rows.${i}.${name}`;
     const [type] = await tx.select().from(chargeTypes).where(eq(chargeTypes.id, row.chargeTypeId));
     if (!type || !type.isActive) throw new DomainError("نوع المصروف غير موجود أو موقوف", f("chargeTypeId"));
-    // Expenses open when the container reaches Umm Qasr (owner, 2026-12-05).
-    if (!ctx.hasArrived) throw new DomainError("المصاريف تُدخل بعد «وصول إلى أم قصر». اختر «موعد الوصول» أولاً", f("chargeTypeId"));
+    // Expenses open when the container exits Umm Qasr (owner, 2026-12-05).
+    if (!ctx.expensesOpen) throw new DomainError("المصاريف تُدخل بعد «خروج من أم قصر». انقل الحاوية إلى هذه المرحلة أولاً", f("chargeTypeId"));
 
     let payer: Payer;
     if (type.isFee) {

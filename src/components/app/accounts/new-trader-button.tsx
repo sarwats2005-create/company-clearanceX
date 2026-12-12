@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { UserPlus01 } from "@untitledui/icons";
+import { AnimatedUserAdd } from "@/components/app/animated-icons";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { NewTraderDialog } from "@/components/app/quick-add-dialogs";
 import { Button } from "@/components/base/buttons/button";
@@ -23,7 +23,7 @@ export function NewTraderButton() {
     }, [params]);
     return (
         <>
-            <Button size="lg" color="secondary" iconLeading={UserPlus01} onClick={() => setOpen(true)}>
+            <Button size="lg" color="secondary" iconLeading={AnimatedUserAdd} onClick={() => setOpen(true)}>
                 تاجر جديد
             </Button>
             <NewTraderDialog initialName="" isOpen={open} onOpenChange={setOpen} onCreated={(t) => router.push(`/accounts/traders/${t.id}`)} />

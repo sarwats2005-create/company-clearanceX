@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Edit05, FileDownload02, Printer, SlashCircle01 } from "@untitledui/icons";
+import { FileDownload02, SlashCircle01 } from "@untitledui/icons";
+import { AnimatedEdit, AnimatedPrinter } from "@/components/app/animated-icons";
 import { toast } from "sonner";
 import { AppDialog } from "@/components/app/app-dialog";
 import { WhatsAppShareButton } from "@/components/app/whatsapp-share";
@@ -39,7 +40,7 @@ export function ReceiptActions({
     return (
         <>
             <div className="no-print flex flex-wrap items-center gap-2">
-                <Button size="lg" iconLeading={Printer} onClick={() => window.open(printUrl, "_blank", "noopener")}>
+                <Button size="lg" iconLeading={AnimatedPrinter} onClick={() => window.open(printUrl, "_blank", "noopener")}>
                     طباعة
                 </Button>
                 <Button
@@ -55,7 +56,7 @@ export function ReceiptActions({
                 </Button>
                 <WhatsAppShareButton text={shareText} phone={phone} targetId="receipt-doc" fileName={`وصل ${receiptNo}`} />
                 {editHref && (
-                    <Button size="lg" color="secondary" href={editHref} iconLeading={Edit05}>
+                    <Button size="lg" color="secondary" href={editHref} iconLeading={AnimatedEdit}>
                         تعديل الوصل
                     </Button>
                 )}

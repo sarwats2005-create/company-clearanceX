@@ -1,7 +1,8 @@
-import { ArrowLeft, ArrowRight, BellRinging01, ClockRewind, Edit05, InfoCircle, Receipt, Route, Users01 } from "@untitledui/icons";
+import { ArrowLeft, ArrowRight, BellRinging01, ClockRewind, InfoCircle, Receipt, Route, Users01 } from "@untitledui/icons";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AnimatedEdit } from "@/components/app/animated-icons";
 import { AddChargesButton, ChargesSheetProvider } from "@/components/app/charges-sheet";
 import { ChargesSection, ResplitAlert } from "@/components/app/containers/charges-section";
 import { ContainerMenu } from "@/components/app/containers/container-menu";
@@ -17,6 +18,7 @@ import { db } from "@/db";
 import { type ContainerStatus, containers } from "@/db/schema";
 import { type ContainerChargeRow, getChargeSheetData, getContainerCharges, getContainerMoney } from "@/features/charges/queries";
 import { planResplit } from "@/features/charges/service";
+import { getDeliveryCheck, owedText } from "@/features/containers/delivery";
 import { type ContainerDetail, getContainer } from "@/features/containers/queries";
 import { capacityFor } from "@/features/containers/shares";
 import { requireSession } from "@/lib/auth";
@@ -35,7 +37,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 function reachedDates(c: ContainerDetail): Partial<Record<ContainerStatus, string>> {
     const out: Partial<Record<ContainerStatus, string>> = {};
     for (const h of c.history) out[h.toStatus] = h.changedOn;
-    if (c.arrivedOn) out.arrived = c.arrivedOn;
     if (c.exitedOn) out.exited = c.exitedOn;
     if (c.deliveredOn) out.delivered = c.deliveredOn;
     return out;
@@ -55,7 +56,7 @@ function shareText(c: ContainerDetail, total?: Record<"IQD" | "USD", string>) {
         `التاجر: ${c.shares.map((s) => s.traderName).join("، ")}`,
         `خط الشحن: ${c.shippingLineName}`,
         c.billOfLadingNumber ? `البوليصة: ${c.billOfLadingNumber}` : null,
-        c.arrivedOn ? `تاريخ الوصول: ${formatDate(c.arrivedOn)}` : null,
+        c.exitedOn ? `تاريخ الخروج من أم قصر: ${formatDate(c.exitedOn)}` : null,
         sum ? `مجموع المصاريف: ${sum}` : null,
     ]
         .filter(Boolean)
@@ -75,15 +76,16 @@ export default async function ContainerPage({ params, searchParams }: { params: 
     const today = todayISO();
     const archived = !!c.archivedAt;
     const charges = await getContainerCharges(db, id);
-    const [money, sheetData, resplit] = await Promise.all([
+    const [money, sheetData, resplit, delivery] = await Promise.all([
         getContainerMoney(db, id, charges),
         archived ? null : getChargeSheetData(db, id),
         archived || !c.isShared ? [] : planResplit(db, id),
+        getDeliveryCheck(db, id),
     ]);
     // Tabs (owner, 2026-12-12): one part of the container at a time. Before arrival the next step is the arrival date, so
     // the stages open first; after it, the expenses.
     const tabs: Tab[] = TABS.filter((t) => t !== "shares" || c.isShared);
-    const tab: Tab = tabs.find((t) => t === asked) ?? (c.hasArrived ? "charges" : "stages");
+    const tab: Tab = tabs.find((t) => t === asked) ?? (c.expensesOpen ? "charges" : "stages");
     const tabHref = (t: Tab) => `/containers/${c.id}?tab=${t}#tabs`;
     const goods = c.shares.map((s) => s.goods).filter(Boolean);
     const meta = [c.shares.map((s) => s.traderName).join("، "), goods.join("، "), c.sizeLabel, c.shippingLineName, c.portName].filter(Boolean) as string[];
@@ -132,7 +134,7 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                         {!archived && (
                             <div className="no-print flex flex-wrap items-center gap-2">
                                 <WhatsAppShareButton text={shareText(c, money.total)} targetId="container-card" fileName={`الحاوية ${c.containerNumber}`} />
-                                <Button size="lg" color="secondary" iconLeading={<Edit05 data-icon aria-hidden="true" />} href={`/containers/${c.id}/edit`}>
+                                <Button size="lg" color="secondary" iconLeading={AnimatedEdit} href={`/containers/${c.id}/edit`}>
                                     {t("action.edit")}
                                 </Button>
                                 <ContainerMenu containerId={c.id} containerNumber={c.containerNumber} canArchive={c.activeCharges === 0} />
@@ -153,7 +155,7 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                         <div className="flex items-center gap-4">
                             <IconTile icon={BellRinging01} color="orange" size="lg" />
                             <div className="flex flex-col gap-1">
-                                <p className="text-md font-semibold text-warning-primary">وصلت الحاوية بدون مصاريف</p>
+                                <p className="text-md font-semibold text-warning-primary">خرجت الحاوية من أم قصر بدون مصاريف</p>
                                 <p className="text-md text-secondary">سجّل ما دُفع عليها (الكمرك، الغرامات، النقل، والأتعاب) ليظهر على حساب التاجر.</p>
                             </div>
                         </div>
@@ -168,7 +170,12 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                     id="tabs"
                     className="scroll-mt-24"
                     items={[
-                        { href: tabHref("charges"), label: `المصاريف${c.activeCharges ? ` (${c.activeCharges})` : ""}`, icon: Receipt, isActive: tab === "charges" },
+                        {
+                            href: tabHref("charges"),
+                            label: `المصاريف${c.activeCharges ? ` (${c.activeCharges})` : ""}`,
+                            icon: Receipt,
+                            isActive: tab === "charges",
+                        },
                         { href: tabHref("stages"), label: "المراحل", icon: Route, isActive: tab === "stages" },
                         ...(c.isShared ? [{ href: tabHref("shares"), label: `الحصص (${c.shares.length})`, icon: Users01, isActive: tab === "shares" }] : []),
                         { href: tabHref("info"), label: "المعلومات", icon: InfoCircle, isActive: tab === "info" },
@@ -177,17 +184,18 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                 />
 
                 {tab === "stages" && (
-                <section aria-labelledby="steps-title" className="flex flex-col gap-5 surface p-5 md:p-6">
-                    <CardTitle id="steps-title" icon={Route} color="orange" title="مراحل الحاوية" hint="اضغط على المرحلة التالية عندما تحصل" />
-                    <StatusSteps
-                        containerId={c.id}
-                        status={c.status}
-                        reachedOn={reachedDates(c)}
-                        today={today}
-                        registeredOn={c.registeredOn}
-                        isArchived={archived}
-                    />
-                </section>
+                    <section aria-labelledby="steps-title" className="flex flex-col gap-5 surface p-5 md:p-6">
+                        <CardTitle id="steps-title" icon={Route} color="orange" title="مراحل الحاوية" hint="اضغط على المرحلة التالية عندما تحصل" />
+                        <StatusSteps
+                            delivery={{ hasCharges: delivery.hasCharges, owing: delivery.owing.map((o) => ({ name: o.name, text: owedText(o.balance) })) }}
+                            containerId={c.id}
+                            status={c.status}
+                            reachedOn={reachedDates(c)}
+                            today={today}
+                            registeredOn={c.registeredOn}
+                            isArchived={archived}
+                        />
+                    </section>
                 )}
 
                 {tab === "shares" && c.isShared && (
@@ -201,11 +209,13 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                     />
                 )}
 
-                {tab === "charges" && <ChargesSection charges={charges} money={money} isShared={c.isShared} canEdit={!archived} hasArrived={c.hasArrived} sheet={sheetData} />}
+                {tab === "charges" && (
+                    <ChargesSection charges={charges} money={money} isShared={c.isShared} canEdit={!archived} expensesOpen={c.expensesOpen} sheet={sheetData} />
+                )}
                 {tab === "info" && <ContainerInfo c={c} />}
                 {tab === "history" && <ContainerHistory c={c} charges={charges} />}
 
-                {!archived && c.hasArrived && (
+                {!archived && c.expensesOpen && (
                     <div className="no-print fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5rem)] z-20 lg:hidden">
                         <AddChargesButton size="lg" className="w-full shadow-hero" />
                     </div>
@@ -261,7 +271,6 @@ function ContainerInfo({ c }: { c: ContainerDetail }) {
                     <bdi className="num">{formatDate(c.registeredOn)}</bdi>
                 </InfoRow>
                 <InfoRow label="تاريخ الوصول المتوقع">{c.expectedArrivalOn ? <bdi className="num">{formatDate(c.expectedArrivalOn)}</bdi> : null}</InfoRow>
-                <InfoRow label="تاريخ الوصول إلى أم قصر">{c.arrivedOn ? <bdi className="num">{formatDate(c.arrivedOn)}</bdi> : null}</InfoRow>
                 <InfoRow label="تاريخ الخروج من أم قصر">{c.exitedOn ? <bdi className="num">{formatDate(c.exitedOn)}</bdi> : null}</InfoRow>
                 <InfoRow label="تاريخ التسليم">{c.deliveredOn ? <bdi className="num">{formatDate(c.deliveredOn)}</bdi> : null}</InfoRow>
             </dl>

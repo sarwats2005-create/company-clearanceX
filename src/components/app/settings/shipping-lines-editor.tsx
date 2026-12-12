@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Image01, Trash01, Upload01 } from "@untitledui/icons";
+import { Image01, Upload01 } from "@untitledui/icons";
+import { AnimatedDelete } from "@/components/app/animated-icons";
 import { AppDialog } from "@/components/app/app-dialog";
 import { ShippingLineLogo } from "@/components/app/shipping-line-logo";
 import { Button } from "@/components/base/buttons/button";
@@ -93,7 +94,7 @@ export function ShippingLinesEditor({ items }: { items: Line[] }) {
                                     رفع صورة
                                 </Button>
                                 {logo && (
-                                    <Button size="md" color="tertiary-destructive" iconLeading={Trash01} onClick={() => setLogo(null)}>
+                                    <Button size="md" color="tertiary-destructive" iconLeading={AnimatedDelete} onClick={() => setLogo(null)}>
                                         إزالة الصورة
                                     </Button>
                                 )}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Printer, SlashCircle01 } from "@untitledui/icons";
+import { SlashCircle01 } from "@untitledui/icons";
+import { AnimatedPrinter } from "@/components/app/animated-icons";
 import { useRouter } from "next/navigation";
 import { AppDialog } from "@/components/app/app-dialog";
 import { Button } from "@/components/base/buttons/button";
@@ -37,7 +38,7 @@ export function ContainerMenu({
                             if (key === "archive") setConfirm(true);
                         }}
                     >
-                        <Dropdown.Item id="print" label="طباعة كشف الحاوية" icon={Printer} />
+                        <Dropdown.Item id="print" label="طباعة كشف الحاوية" icon={AnimatedPrinter} />
                         <Dropdown.Item id="archive" label="إلغاء الحاوية" icon={SlashCircle01} isDisabled={!canArchive} />
                     </Dropdown.Menu>
                 </Dropdown.Popover>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Edit05, Plus, Receipt, Star01 } from "@untitledui/icons";
+import { ArrowDown, ArrowUp, Receipt, Star01 } from "@untitledui/icons";
+import { AnimatedEdit, AnimatedPlus } from "@/components/app/animated-icons";
 import { Button as AriaButton } from "react-aria-components";
 import { AppDialog } from "@/components/app/app-dialog";
 import { IconButton } from "@/components/app/icon-button";
@@ -79,7 +80,7 @@ export function ChargeTypesEditor({
                     <Star01 className="mt-1 size-5 shrink-0 fill-current text-utility-yellow-500" aria-hidden="true" />
                     الأنواع المعلّمة بالنجمة تظهر وحدها كسطور جاهزة كلما فتحت صفحة المصاريف، بعملتها الافتراضية. يمكنك أيضاً تعليمها من صفحة المصاريف نفسها.
                 </p>
-                <Button size="lg" iconLeading={Plus} onClick={() => open()} className="shrink-0">
+                <Button size="lg" iconLeading={AnimatedPlus} onClick={() => open()} className="shrink-0">
                     نوع جديد
                 </Button>
             </div>
@@ -136,7 +137,7 @@ export function ChargeTypesEditor({
                             isDisabled={i === types.length - 1 || move.pending}
                             onPress={() => move.run("charge_types", t.id, "down")}
                         />
-                        <IconButton icon={Edit05} label="تعديل" onPress={() => open(t)} />
+                        <IconButton icon={AnimatedEdit} label="تعديل" onPress={() => open(t)} />
                         <Toggle
                             size="md"
                             aria-label={t.isActive ? "إيقاف" : "تفعيل"}

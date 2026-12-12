@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MoneyCount } from "@/components/app/effects/money-count";
 import type { Currency } from "@/db/schema";
 import { balanceSide, formatMoney } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -28,9 +29,9 @@ export function BalanceBand({ items, title }: { items: BandItem[]; title: string
     );
 }
 
-const TONE = { owesUs: "text-error-primary", weOwe: "text-success-primary", settled: "text-quaternary" } as const;
+const TONE = { owesUs: "text-success-primary", weOwe: "text-tertiary", settled: "text-quaternary" } as const;
 
-/** One currency as a big figure: "عليه 2,400 $" (red) / "له 100 $" (green) / "مسدد". */
+/** A trader's balance as a big figure: "عليه 2,400 $" (green, ours to collect) / "له 100 $" (grey, his credit) / "مسدد". */
 export function SideFigure({ amount, currency }: { amount: string; currency: Currency }) {
     const side = balanceSide(amount, currency);
     if (side === "settled") return <span className={TONE.settled}>{t("balance.settled")}</span>;
@@ -49,7 +50,7 @@ export function AmountsLine({ amounts, tone }: { amounts: Record<Currency, strin
         <span className={cx("flex flex-wrap gap-x-4", tone)}>
             {parts.map((c) => (
                 <bdi key={c} className="num whitespace-nowrap">
-                    {formatMoney(amounts[c].replace(/^-/, ""), c)}
+                    <MoneyCount amount={amounts[c].replace(/^-/, "")} currency={c} />
                 </bdi>
             ))}
         </span>

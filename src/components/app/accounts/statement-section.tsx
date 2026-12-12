@@ -1,4 +1,5 @@
-import { File06, Printer } from "@untitledui/icons";
+import { File06 } from "@untitledui/icons";
+import { AnimatedPrinter } from "@/components/app/animated-icons";
 import { DownloadLink } from "@/components/app/download-link";
 import { CardTitle } from "@/components/app/icon-tile";
 import { WhatsAppShareButton } from "@/components/app/whatsapp-share";
@@ -31,7 +32,7 @@ export async function StatementSection({ target, params }: { target: StatementTa
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <CardTitle id="statement-title" icon={File06} color="indigo" title={isVault ? "حركة القاصة" : "كشف الحساب"} />
                 <div className="no-print flex flex-wrap gap-2">
-                    <Button size="md" color="secondary" iconLeading={<Printer data-icon aria-hidden="true" />} href={printHref} target="_blank" rel="noopener">
+                    <Button size="md" color="secondary" iconLeading={AnimatedPrinter} href={printHref} target="_blank" rel="noopener">
                         طباعة
                     </Button>
                     <DownloadLink size="md" href={`/export/statement/${target.segment}/${target.id}${query}`}>

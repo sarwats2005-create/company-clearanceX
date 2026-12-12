@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Download01 } from "@untitledui/icons";
+import { AnimatedDownload } from "@/components/app/animated-icons";
 import { cx } from "@/utils/cx";
 
 /**
@@ -17,7 +17,7 @@ export function DownloadLink({ href, children, size = "lg", className }: { href:
                 className,
             )}
         >
-            <Download01 className="size-5 text-fg-quaternary" aria-hidden="true" />
+            <AnimatedDownload className="size-5 text-fg-quaternary" />
             {children}
         </a>
     );

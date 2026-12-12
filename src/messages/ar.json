@@ -22,17 +22,17 @@
     },
     "status": {
         "confirmed": "تم التسجيل",
-        "on_the_way": "في الطريق إلى أم قصر",
-        "arrived": "وصول إلى أم قصر",
+        "on_the_way": "تم التسجيل",
+        "arrived": "وصول إلى أم قصر (مرحلة قديمة)",
         "exited": "خروج من أم قصر",
         "delivered": "تم التسليم"
     },
     "statusShort": {
         "confirmed": "تم التسجيل",
         "on_the_way": "في الطريق",
-        "arrived": "في أم قصر",
-        "exited": "خرجت من أم قصر",
-        "delivered": "سُلّمت"
+        "arrived": "وصول إلى أم قصر (قديم)",
+        "exited": "خروج من أم قصر",
+        "delivered": "تم التسليم"
     },
     "balance": {
         "owesUs": "عليه",

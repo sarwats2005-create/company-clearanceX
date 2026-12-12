@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Edit05, Plus } from "@untitledui/icons";
+import { AnimatedEdit, AnimatedPlus } from "@/components/app/animated-icons";
 import { AppDialog } from "@/components/app/app-dialog";
 import { IconButton } from "@/components/app/icon-button";
 import { SelectField } from "@/components/app/select-field";
@@ -44,7 +44,7 @@ export function PartiesEditor({ parties, defaultCompanyId }: { parties: Party[];
         <div className="flex flex-col gap-6">
             <div className="surface flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
                 <p className="text-md text-tertiary">الجهة هي من يدفع مصاريف الحاوية عنك، ويصبح لها رصيد في الحسابات (المستحق لهم علينا).</p>
-                <Button size="lg" iconLeading={Plus} onClick={() => open()} className="shrink-0">
+                <Button size="lg" iconLeading={AnimatedPlus} onClick={() => open()} className="shrink-0">
                     جهة جديدة
                 </Button>
             </div>
@@ -75,7 +75,7 @@ export function PartiesEditor({ parties, defaultCompanyId }: { parties: Party[];
                                 )}
                             </span>
                         </div>
-                        <IconButton icon={Edit05} label="تعديل" onPress={() => open(p)} />
+                        <IconButton icon={AnimatedEdit} label="تعديل" onPress={() => open(p)} />
                     </li>
                 ))}
             </ul>

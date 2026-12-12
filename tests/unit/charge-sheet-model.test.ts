@@ -45,7 +45,7 @@ const base = (shared: boolean): ChargeSheetData => ({
               containerNumber: "CMAU3390418",
               isShared: true,
               splitUnit: "meters",
-              hasArrived: true,
+              expensesOpen: true,
               shares: [
                   { traderId: A, name: "أحمد", shareValue: "4.000" },
                   { traderId: H, name: "حيدر", shareValue: "5.500" },
@@ -56,7 +56,7 @@ const base = (shared: boolean): ChargeSheetData => ({
               containerNumber: "MSCU4829175",
               isShared: false,
               splitUnit: null,
-              hasArrived: true,
+              expensesOpen: true,
               shares: [{ traderId: A, name: "أحمد", shareValue: null }],
           },
     chargeTypes: types,

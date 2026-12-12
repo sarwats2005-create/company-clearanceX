@@ -9,7 +9,7 @@ export function OverviewSkeleton() {
             <div className="h-72 rounded-[1.75rem] bg-hero opacity-90 motion-safe:animate-pulse md:h-64" />
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="surface flex h-36 flex-col justify-between p-4">
+                    <div key={i} className="flex h-36 flex-col justify-between surface p-4">
                         <span className={cx(bar, "size-10 rounded-xl")} />
                         <span className={cx(bar, "h-8 w-16")} />
                     </div>
@@ -21,7 +21,7 @@ export function OverviewSkeleton() {
 
 export function ListSkeleton() {
     return (
-        <div aria-hidden="true" className="surface flex flex-col gap-4 p-4 md:p-6">
+        <div aria-hidden="true" className="flex flex-col gap-4 surface p-4 md:p-6">
             <div className="flex items-end justify-between gap-3">
                 <div className="flex flex-col gap-2">
                     <span className={cx(bar, "h-6 w-36")} />

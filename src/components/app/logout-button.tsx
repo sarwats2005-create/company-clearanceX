@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut01 } from "@untitledui/icons";
+import { AnimatedLogout } from "@/components/app/animated-icons";
 import { IconButton } from "@/components/app/icon-button";
 import { Button } from "@/components/base/buttons/button";
 import { logoutAction } from "@/features/auth/actions";
@@ -8,7 +8,7 @@ import { logoutAction } from "@/features/auth/actions";
 export function LogoutIconButton({ onDark = false }: { onDark?: boolean }) {
     return (
         <form action={logoutAction}>
-            <IconButton type="submit" icon={LogOut01} label="تسجيل الخروج" tone={onDark ? "onDark" : "default"} />
+            <IconButton type="submit" icon={AnimatedLogout} label="تسجيل الخروج" tone={onDark ? "onDark" : "default"} />
         </form>
     );
 }
@@ -16,7 +16,7 @@ export function LogoutIconButton({ onDark = false }: { onDark?: boolean }) {
 export function LogoutButton() {
     return (
         <form action={logoutAction}>
-            <Button type="submit" color="secondary" size="lg" iconLeading={LogOut01} className="w-full">
+            <Button type="submit" color="secondary" size="lg" iconLeading={AnimatedLogout} className="w-full">
                 تسجيل الخروج
             </Button>
         </form>

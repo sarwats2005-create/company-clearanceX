@@ -75,10 +75,10 @@ export async function closeDb() {
 }
 
 /**
- * Marks a container as arrived, so all of its expenses can be entered (before arrival only sea freight can,
- * owner's rule 2026-11-30). Tests about money use it right after creating a container.
+ * Moves a container to «خروج من أم قصر», so its expenses can be entered (owner's rule 2026-12-05).
+ * Tests about money use it right after creating a container.
  */
 export async function arrived<T extends { id: string }>(c: T, on = "2026-11-01"): Promise<T> {
-    await db.execute(sql`update containers set status = 'arrived', arrived_on = ${on} where id = ${c.id}`);
+    await db.execute(sql`update containers set status = 'exited', exited_on = ${on} where id = ${c.id}`);
     return c;
 }

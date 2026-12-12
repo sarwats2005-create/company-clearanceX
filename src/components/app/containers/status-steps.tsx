@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Anchor, Check, Receipt } from "@untitledui/icons";
+import { AlertTriangle, Check, PackageCheck, Receipt, Truck01, XCircle } from "@untitledui/icons";
 import { AppDialog } from "@/components/app/app-dialog";
 import { useChargesSheet } from "@/components/app/charges-sheet";
 import { DateField } from "@/components/app/date-field";
@@ -25,19 +25,30 @@ interface StatusStepsProps {
     today: string;
     registeredOn: string;
     isArchived?: boolean;
+    /** Why «تم التسليم» is not allowed yet (owner, 2026-12-05): no expenses, or traders who still owe us. */
+    delivery: DeliveryBlock;
 }
 
-/** The big button for the next stage: picking the arrival date is "موعد الوصول" (owner, 2026-11-30). */
-const NEXT_LABEL: Partial<Record<ContainerStatus, string>> = { arrived: "موعد الوصول إلى أم قصر", exited: "خروج من أم قصر", delivered: "تم التسليم" };
+export interface DeliveryBlock {
+    hasCharges: boolean;
+    owing: { name: string; text: string }[];
+}
+
+/** The big button for the next stage, with its own icon. */
+const NEXT: Partial<Record<ContainerStatus, { label: string; icon: typeof Truck01 }>> = {
+    exited: { label: "خروج من أم قصر", icon: Truck01 },
+    delivered: { label: "تم التسليم", icon: PackageCheck },
+};
 
 /**
- * (1) تم التسجيل · في الطريق ── (2) وصول إلى أم قصر ── (3) خروج من أم قصر ── (4) تم التسليم, each with its date
- * (owner, 2026-12-05). A container is on the way from the moment it is registered. One tap moves to the next stage (PRD §5.1, §8.6).
+ * Exactly three stages (owner, 2026-12-05): (1) تم التسجيل ── (2) خروج من أم قصر (expenses open) ── (3) تم التسليم
+ * (only with expenses and every trader paid up), each with its date. One tap moves to the next stage (PRD §5.1, §8.6).
  */
-export function StatusSteps({ containerId, status, reachedOn, today, registeredOn, isArchived }: StatusStepsProps) {
+export function StatusSteps({ containerId, status, reachedOn, today, registeredOn, isArchived, delivery }: StatusStepsProps) {
     const [target, setTarget] = useState<ContainerStatus | null>(null);
     const [askCharges, setAskCharges] = useState(false);
     const { open: openCharges } = useChargesSheet();
+    // An old «وصول إلى أم قصر» row sits on the first step until it is moved on.
     const current = Math.max(STATUS_ORDER.indexOf(status), 0);
     const next = STATUS_ORDER[current + 1];
 
@@ -47,9 +58,8 @@ export function StatusSteps({ containerId, status, reachedOn, today, registeredO
                 {STATUS_ORDER.map((s, i) => {
                     const done = i < current;
                     const isCurrent = i === current;
-                    // Registering puts a container on the way, so the first stop is "تم التسجيل · في الطريق" (owner, 2026-12-05).
                     const date = s === "on_the_way" ? registeredOn : i <= current ? reachedOn[s] : undefined;
-                    const label = s === "on_the_way" ? "تم التسجيل · في الطريق" : t(`status.${s}`);
+                    const label = t(`status.${s}`);
                     return (
                         <li key={s} className="relative flex flex-1 gap-3 pb-6 last:pb-0 md:flex-col md:items-center md:gap-2 md:pb-0 md:text-center">
                             {i < STATUS_ORDER.length - 1 && (
@@ -88,12 +98,12 @@ export function StatusSteps({ containerId, status, reachedOn, today, registeredO
             {next && !isArchived && (
                 <Button
                     size="lg"
-                    color={next === "arrived" ? "primary" : "secondary"}
-                    iconLeading={next === "arrived" ? Anchor : undefined}
+                    color="primary"
+                    iconLeading={NEXT[next]?.icon}
                     className="self-stretch sm:self-start md:self-center"
                     onClick={() => setTarget(next)}
                 >
-                    {NEXT_LABEL[next] ?? `نقل إلى: ${t(`statusShort.${next}`)}`}
+                    {NEXT[next]?.label ?? `نقل إلى: ${t(`statusShort.${next}`)}`}
                 </Button>
             )}
             {target && (
@@ -102,15 +112,20 @@ export function StatusSteps({ containerId, status, reachedOn, today, registeredO
                     from={status}
                     to={target}
                     today={today}
+                    delivery={delivery}
                     onClose={() => setTarget(null)}
-                    onArrived={() => setAskCharges(true)}
+                    onExited={() => setAskCharges(true)}
+                    onAddCharges={() => {
+                        setTarget(null);
+                        openCharges();
+                    }}
                 />
             )}
             <AppDialog
                 isOpen={askCharges}
                 onOpenChange={(o) => !o && setAskCharges(false)}
                 size="sm"
-                title="وصلت الحاوية. أدخل المصاريف الآن؟"
+                title="خرجت الحاوية من أم قصر. أدخل المصاريف الآن؟"
                 description="الكمرك، الغرامات، النقل والأتعاب. يمكنك إدخالها لاحقاً، وسيذكّرك التطبيق في الصفحة الرئيسية."
                 footer={
                     <>
@@ -132,7 +147,7 @@ export function StatusSteps({ containerId, status, reachedOn, today, registeredO
             >
                 <div className="flex items-center gap-3 rounded-2xl bg-secondary p-4">
                     <IconTile icon={Receipt} color="pink" size="md" />
-                    <p className="text-md text-secondary">إذا اخترت «لاحقاً» تظهر الحاوية بعلامة «بدون مصاريف» حتى تدخلها.</p>
+                    <p className="text-md text-secondary">إذا اخترت «لاحقاً» تظهر الحاوية بعلامة «بدون مصاريف» حتى تدخلها، ولا يمكن تسليمها قبل ذلك.</p>
                 </div>
             </AppDialog>
         </div>
@@ -144,25 +159,30 @@ function StatusDialog({
     from,
     to,
     today,
+    delivery,
     onClose,
-    onArrived,
+    onExited,
+    onAddCharges,
 }: {
     containerId: string;
     from: ContainerStatus;
     to: ContainerStatus;
     today: string;
+    delivery: DeliveryBlock;
     onClose: () => void;
-    onArrived: () => void;
+    onExited: () => void;
+    onAddCharges: () => void;
 }) {
     const [date, setDate] = useState<string | null>(today);
     const [note, setNote] = useState("");
     const backward = statusIndex(to) < statusIndex(from);
+    const blocked = to === "delivered" && !backward && (!delivery.hasCharges || delivery.owing.length > 0);
     const skipped = backward ? [] : STATUS_ORDER.slice(STATUS_ORDER.indexOf(from) + 1, STATUS_ORDER.indexOf(to));
     const move = useAction(changeStatusAction, {
         success: `تم نقل الحاوية إلى «${t(`status.${to}`)}»`,
         onSuccess: () => {
             onClose();
-            if (!backward && statusIndex(from) < statusIndex("arrived") && statusIndex(to) >= statusIndex("arrived")) onArrived();
+            if (!backward && statusIndex(from) < statusIndex("exited") && statusIndex(to) >= statusIndex("exited") && !delivery.hasCharges) onExited();
         },
     });
     const err = move.fieldErrors;
@@ -173,33 +193,53 @@ function StatusDialog({
             onOpenChange={(o) => !o && onClose()}
             size="sm"
             isDismissable={!move.pending}
-            title={
-                backward ? `إرجاع الحاوية إلى «${t(`status.${to}`)}»` : to === "arrived" ? "موعد الوصول إلى أم قصر" : `نقل الحاوية إلى «${t(`status.${to}`)}»`
-            }
+            title={blocked ? "لا يمكن تسليم الحاوية بعد" : backward ? `إرجاع الحاوية إلى «${t(`status.${to}`)}»` : `نقل الحاوية إلى «${t(`status.${to}`)}»`}
             description={
-                backward
-                    ? undefined
-                    : to === "arrived"
-                      ? "اختر يوم وصول الحاوية إلى أم قصر. اليوم مختار تلقائياً."
-                      : "اختر تاريخ هذه المرحلة. اليوم مختار تلقائياً."
+                blocked ? "تُسلَّم الحاوية فقط عندما تكون مصاريفها مُدخلة وكل ما على التاجر مسدداً." : backward ? undefined : "اختر تاريخ هذه المرحلة. اليوم مختار تلقائياً."
             }
             footer={
                 <>
                     <Button size="lg" color="secondary" onClick={onClose} isDisabled={move.pending}>
-                        إلغاء
+                        {blocked ? "حسناً" : "إلغاء"}
                     </Button>
+                    {blocked && !delivery.hasCharges && (
+                        <Button size="lg" iconLeading={Receipt} onClick={onAddCharges}>
+                            أدخل المصاريف
+                        </Button>
+                    )}
+                    {!blocked && (
                     <Button
                         size="lg"
                         color={backward ? "primary-destructive" : "primary"}
                         isLoading={move.pending}
                         showTextWhileLoading
-                        onClick={() => move.run(containerId, { to: to as "on_the_way" | "arrived" | "exited" | "delivered", date: date ?? "", note })}
+                        onClick={() => move.run(containerId, { to: to as "on_the_way" | "exited" | "delivered", date: date ?? "", note })}
                     >
-                        {backward ? "تأكيد الرجوع" : to === "arrived" ? "حفظ موعد الوصول" : "تأكيد النقل"}
+                        {backward ? "تأكيد الرجوع" : "تأكيد النقل"}
                     </Button>
+                    )}
                 </>
             }
         >
+            {blocked ? (
+                <ul className="flex flex-col gap-2">
+                    {!delivery.hasCharges && (
+                        <li className="flex gap-3 rounded-2xl bg-error-primary p-4 text-md text-error-primary ring-1 ring-utility-red-200 ring-inset">
+                            <XCircle className="size-5 shrink-0" aria-hidden="true" />
+                            لم تُدخل مصاريف هذه الحاوية بعد.
+                        </li>
+                    )}
+                    {delivery.owing.map((o) => (
+                        <li key={o.name} className="flex gap-3 rounded-2xl bg-error-primary p-4 text-md text-error-primary ring-1 ring-utility-red-200 ring-inset">
+                            <XCircle className="size-5 shrink-0" aria-hidden="true" />
+                            <span>
+                                التاجر <b>{o.name}</b> لم يسدّد كل ما عليه: <bdi className="num font-semibold">{o.text}</bdi>
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <>
             {backward && (
                 <div className="ring-warning-200 flex gap-3 rounded-lg bg-warning-primary p-3 text-sm text-warning-primary ring-1 ring-inset">
                     <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
@@ -212,7 +252,7 @@ function StatusDialog({
                 </p>
             )}
             <DateField
-                label={to === "arrived" && !backward ? "تاريخ الوصول" : "التاريخ"}
+                label="التاريخ"
                 isRequired
                 value={date}
                 onChange={setDate}
@@ -229,6 +269,8 @@ function StatusDialog({
                 hint={err.note}
                 placeholder={backward ? "مثال: نُقلت بالخطأ" : undefined}
             />
+                </>
+            )}
         </AppDialog>
     );
 }

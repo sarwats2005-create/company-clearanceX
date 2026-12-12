@@ -1,7 +1,8 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { ArrowDown, ArrowUp, Edit05 } from "@untitledui/icons";
+import { ArrowDown, ArrowUp } from "@untitledui/icons";
+import { AnimatedEdit } from "@/components/app/animated-icons";
 import { AppDialog } from "@/components/app/app-dialog";
 import { IconButton } from "@/components/app/icon-button";
 import { Badge } from "@/components/base/badges/badges";
@@ -93,7 +94,7 @@ export function SimpleListEditor<T extends Item>({
                         <IconButton icon={ArrowUp} label="تحريك للأعلى" isDisabled={i === 0 || move.pending} onPress={() => move.run(kind, item.id, "up")} />
                         <IconButton icon={ArrowDown} label="تحريك للأسفل" isDisabled={i === items.length - 1 || move.pending} onPress={() => move.run(kind, item.id, "down")} />
                         <IconButton
-                            icon={Edit05}
+                            icon={AnimatedEdit}
                             label="تعديل الاسم"
                             onPress={() => {
                                 setEditing(item);
