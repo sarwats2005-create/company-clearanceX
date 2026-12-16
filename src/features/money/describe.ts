@@ -137,7 +137,7 @@ export function receiptLines(type: EntryType, m: MoneyMeta, fxRate: string | nul
     };
     switch (type) {
         case "receive_from_trader":
-            add("استلمنا من التاجر", m.traderName);
+            add("استلمنا من السيد", m.traderName);
             fxLines("مقابل دين");
             if (m.covered?.length && m.balanceCurrency)
                 add(
@@ -145,8 +145,8 @@ export function receiptLines(type: EntryType, m: MoneyMeta, fxRate: string | nul
                     m.covered.map((c) => `${c.containerNumber} (${formatMoney(c.amount, m.balanceCurrency!)})`).join("، "),
                 );
             if (m.balanceBefore !== undefined && m.balanceCurrency) {
-                add("الرصيد قبل الدفعة", balanceWords(m.balanceBefore, m.balanceCurrency));
-                add("الرصيد بعد الدفعة", balanceWords(m.balanceAfter ?? "0", m.balanceCurrency));
+                add("حساب الكلي", balanceWords(m.balanceBefore, m.balanceCurrency));
+                add("باقي حساب المطلوب", balanceWords(m.balanceAfter ?? "0", m.balanceCurrency));
             }
             break;
         case "receive_from_party":
@@ -194,7 +194,7 @@ export function receiptLines(type: EntryType, m: MoneyMeta, fxRate: string | nul
         default:
             break;
     }
-    add("البيان", m.note);
+    if (type !== "receive_from_trader") add("البيان", m.note);
     return out;
 }
 
