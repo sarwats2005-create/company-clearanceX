@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { cookies, headers } from "next/headers";
+import { getCompanySettings } from "@/features/settings/queries";
 import { AppProviders } from "@/providers/app-providers";
 import "@/styles/globals.css";
 import { cx } from "@/utils/cx";
@@ -21,10 +23,29 @@ const plexMono = IBM_Plex_Mono({
     variable: "--font-plex-mono",
 });
 
-export const metadata: Metadata = {
-    title: { default: t("app.name"), template: `%s · ${t("app.name")}` },
-    description: t("app.tagline"),
-};
+export async function generateMetadata(): Promise<Metadata> {
+    let iconVersion = "default";
+    let companyName = t("app.name");
+    try {
+        const company = await getCompanySettings();
+        companyName = company.name || companyName;
+        if (company.logo) {
+            iconVersion = createHash("sha1").update(company.logo).digest("hex").slice(0, 10);
+        }
+    } catch {
+        // Keep default metadata if DB is unavailable.
+    }
+    const iconUrl = `/api/company-icon?v=${iconVersion}`;
+    return {
+        title: { default: companyName, template: `%s · ${companyName}` },
+        description: t("app.tagline"),
+        icons: {
+            icon: iconUrl,
+            shortcut: iconUrl,
+            apple: iconUrl,
+        },
+    };
+}
 
 export const viewport: Viewport = {
     themeColor: "#1E3A8A",

@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-const PUBLIC = ["/login", "/api/health"];
+const PUBLIC = ["/login", "/api/health", "/api/company-icon"];
 const SESSION_COOKIE_NAMES = ["__Host-cc_session", "cc_session"];
 
 /**

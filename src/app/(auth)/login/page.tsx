@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { CompanyLogo } from "@/components/app/company-logo";
 import { AuroraBackdrop } from "@/components/app/effects/aurora-backdrop";
-import { LogoMark } from "@/components/app/logo";
-import { getCompanyName } from "@/features/settings/queries";
+import { getCompanySettings } from "@/features/settings/queries";
 import { getSession } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "تسجيل الدخول" };
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
     if (await getSession()) redirect("/");
     const { next } = await searchParams;
-    const company = await getCompanyName();
+    const company = await getCompanySettings();
 
     return (
         <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-hero px-4 py-12">
@@ -25,9 +25,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </svg>
             <div className="rise-in relative flex w-full max-w-md flex-col gap-8 rounded-[2rem] bg-primary p-7 shadow-hero sm:p-9">
                 <div className="flex flex-col items-center gap-4 text-center">
-                    <LogoMark className="size-16" />
+                    <CompanyLogo logo={company.logo} name={company.name} className="size-16 shrink-0 rounded-2xl" />
                     <div className="flex flex-col gap-1">
-                        <h1 className="text-display-xs font-semibold text-primary">{company}</h1>
+                        <h1 className="text-display-xs font-semibold text-primary">{company.name}</h1>
                         <p className="text-md text-tertiary">ادخل لمتابعة الحاويات والحسابات</p>
                     </div>
                 </div>
