@@ -1,4 +1,4 @@
-name: Build
+name: CI
 
 on:
     pull_request:
@@ -7,19 +7,50 @@ on:
             - main
 
 jobs:
-    build:
+    check:
         runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:16
+                env:
+                    POSTGRES_USER: postgres
+                    POSTGRES_PASSWORD: postgres
+                    POSTGRES_DB: clearance_test
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clearance_test
+            DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/clearance_test
+            TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clearance_test
+            TZ: Asia/Baghdad
         steps:
             - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 10.28.0
 
             - uses: actions/setup-node@v4
               with:
                   node-version: "22"
+                  cache: pnpm
 
-            # No lockfile, like a fresh `npx untitledui init`: the build must pass with
-            # the latest versions package.json allows.
             - name: Install dependencies
-              run: npm install --no-package-lock
+              run: pnpm install --frozen-lockfile
+
+            - name: Typecheck
+              run: pnpm typecheck
+
+            - name: Lint (RTL classes)
+              run: pnpm lint
+
+            - name: Unit and integration tests
+              run: pnpm test
 
             - name: Build
-              run: npm run build
+              run: pnpm build

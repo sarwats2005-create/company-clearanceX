@@ -2,6 +2,7 @@ import { ArrowCircleDown, ArrowCircleUp, ChevronLeft, CoinsSwap01, SlashCircle01
 import { IconTile } from "@/components/app/icon-tile";
 import type { JournalRow } from "@/features/money/queries";
 import { formatDate, formatMoney } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 import { ENTRY_TYPE_LABEL } from "./money-kinds";
 
@@ -24,7 +25,7 @@ function TypeLabel({ r }: { r: JournalRow }) {
     return (
         <span className="inline-flex min-w-0 items-center gap-2 text-sm text-secondary">
             <IconTile icon={tile.icon} color={tile.color} size="sm" soft />
-            <span className="truncate">{isCancel ? `إلغاء · ${r.reversesType ? ENTRY_TYPE_LABEL[r.reversesType] : ""}` : ENTRY_TYPE_LABEL[r.type]}</span>
+            <span className="truncate">{isCancel ? t("moneyUi.journal.cancelLabel", { type: r.reversesType ? ENTRY_TYPE_LABEL[r.reversesType] : "" }) : ENTRY_TYPE_LABEL[r.type]}</span>
         </span>
     );
 }
@@ -34,7 +35,7 @@ function Flow({ r }: { r: JournalRow }) {
     return (
         <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5">
             <bdi className="truncate">{r.from || "—"}</bdi>
-            <ChevronLeft className="size-4 shrink-0 text-fg-quaternary" aria-label="إلى" />
+            <ChevronLeft className="size-4 shrink-0 text-fg-quaternary" aria-label={t("moneyUi.journal.toAria")} />
             <bdi className="truncate">{r.to || "—"}</bdi>
         </span>
     );
@@ -52,8 +53,8 @@ function Amount({ r }: { r: JournalRow }) {
 }
 
 function State({ r }: { r: JournalRow }) {
-    if (r.cancelledAt) return <span className="text-sm text-error-primary">ملغى</span>;
-    if (r.type === "reversal") return <span className="text-sm text-tertiary">قيد إلغاء</span>;
+    if (r.cancelledAt) return <span className="text-sm text-error-primary">{t("moneyUi.journal.cancelled")}</span>;
+    if (r.type === "reversal") return <span className="text-sm text-tertiary">{t("moneyUi.journal.pendingCancel")}</span>;
     return null;
 }
 
@@ -67,22 +68,22 @@ export function JournalList({ rows, empty }: { rows: JournalRow[]; empty?: React
                     <thead>
                         <tr className="border-b border-secondary text-start text-sm text-tertiary">
                             <th scope="col" className="w-[13%] px-3 py-3 text-start font-medium">
-                                الوصل
+                                {t("moneyUi.journal.colReceipt")}
                             </th>
                             <th scope="col" className="w-[11%] px-3 py-3 text-start font-medium">
-                                التاريخ
+                                {t("moneyUi.journal.colDate")}
                             </th>
                             <th scope="col" className="w-[18%] px-3 py-3 text-start font-medium">
-                                العملية
+                                {t("moneyUi.journal.colOperation")}
                             </th>
                             <th scope="col" className="px-3 py-3 text-start font-medium">
-                                من ← إلى
+                                {t("moneyUi.journal.colFlow")}
                             </th>
                             <th scope="col" className="w-[15%] px-3 py-3 text-end font-medium">
-                                المبلغ
+                                {t("moneyUi.journal.colAmount")}
                             </th>
                             <th scope="col" className="w-[9%] px-3 py-3 text-start font-medium">
-                                الحالة
+                                {t("moneyUi.journal.colStatus")}
                             </th>
                         </tr>
                     </thead>

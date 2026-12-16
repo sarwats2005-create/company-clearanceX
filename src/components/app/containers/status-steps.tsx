@@ -36,8 +36,8 @@ export interface DeliveryBlock {
 
 /** The big button for the next stage, with its own icon. */
 const NEXT: Partial<Record<ContainerStatus, { label: string; icon: typeof Truck01 }>> = {
-    exited: { label: "خروج من أم قصر", icon: Truck01 },
-    delivered: { label: "تم التسليم", icon: PackageCheck },
+    exited: { label: t("statusSteps.next.exited"), icon: Truck01 },
+    delivered: { label: t("statusSteps.next.delivered"), icon: PackageCheck },
 };
 
 /**
@@ -75,7 +75,7 @@ export function StatusSteps({ containerId, status, reachedOn, today, registeredO
                                 type="button"
                                 disabled={isCurrent || isArchived}
                                 onClick={() => setTarget(s)}
-                                aria-label={isCurrent ? `${t(`status.${s}`)} (المرحلة الحالية)` : `نقل إلى: ${t(`status.${s}`)}`}
+                                aria-label={isCurrent ? t("statusSteps.currentAria", { status: t(`status.${s}`) }) : t("statusSteps.moveAria", { status: t(`status.${s}`) })}
                                 className={cx(
                                     "relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums outline-focus-ring transition-[background-color,transform] duration-150 ease-smooth focus-visible:outline-2 focus-visible:outline-offset-2 enabled:cursor-pointer enabled:active:scale-[0.97]",
                                     done && "bg-brand-solid text-white",
@@ -103,7 +103,7 @@ export function StatusSteps({ containerId, status, reachedOn, today, registeredO
                     className="self-stretch sm:self-start md:self-center"
                     onClick={() => setTarget(next)}
                 >
-                    {NEXT[next]?.label ?? `نقل إلى: ${t(`statusShort.${next}`)}`}
+                    {NEXT[next]?.label ?? t("statusSteps.moveAria", { status: t(`statusShort.${next}`) })}
                 </Button>
             )}
             {target && (
@@ -125,12 +125,12 @@ export function StatusSteps({ containerId, status, reachedOn, today, registeredO
                 isOpen={askCharges}
                 onOpenChange={(o) => !o && setAskCharges(false)}
                 size="sm"
-                title="خرجت الحاوية من أم قصر. أدخل المصاريف الآن؟"
-                description="الكمرك، الغرامات، النقل والأتعاب. يمكنك إدخالها لاحقاً، وسيذكّرك التطبيق في الصفحة الرئيسية."
+                title={t("statusSteps.askTitle")}
+                description={t("statusSteps.askDesc")}
                 footer={
                     <>
                         <Button size="lg" color="secondary" onClick={() => setAskCharges(false)}>
-                            لاحقاً
+                            {t("statusSteps.later")}
                         </Button>
                         <Button
                             size="lg"
@@ -140,14 +140,14 @@ export function StatusSteps({ containerId, status, reachedOn, today, registeredO
                                 openCharges();
                             }}
                         >
-                            الآن
+                            {t("statusSteps.now")}
                         </Button>
                     </>
                 }
             >
                 <div className="flex items-center gap-3 rounded-2xl bg-secondary p-4">
                     <IconTile icon={Receipt} color="pink" size="md" />
-                    <p className="text-md text-secondary">إذا اخترت «لاحقاً» تظهر الحاوية بعلامة «بدون مصاريف» حتى تدخلها، ولا يمكن تسليمها قبل ذلك.</p>
+                    <p className="text-md text-secondary">{t("statusSteps.laterNote")}</p>
                 </div>
             </AppDialog>
         </div>
@@ -179,7 +179,7 @@ function StatusDialog({
     const blocked = to === "delivered" && !backward && (!delivery.hasCharges || delivery.owing.length > 0);
     const skipped = backward ? [] : STATUS_ORDER.slice(STATUS_ORDER.indexOf(from) + 1, STATUS_ORDER.indexOf(to));
     const move = useAction(changeStatusAction, {
-        success: `تم نقل الحاوية إلى «${t(`status.${to}`)}»`,
+        success: t("statusSteps.moved", { status: t(`status.${to}`) }),
         onSuccess: () => {
             onClose();
             if (!backward && statusIndex(from) < statusIndex("exited") && statusIndex(to) >= statusIndex("exited") && !delivery.hasCharges) onExited();
@@ -193,18 +193,18 @@ function StatusDialog({
             onOpenChange={(o) => !o && onClose()}
             size="sm"
             isDismissable={!move.pending}
-            title={blocked ? "لا يمكن تسليم الحاوية بعد" : backward ? `إرجاع الحاوية إلى «${t(`status.${to}`)}»` : `نقل الحاوية إلى «${t(`status.${to}`)}»`}
+            title={blocked ? t("statusSteps.blockedTitle") : backward ? t("statusSteps.backTitle", { status: t(`status.${to}`) }) : t("statusSteps.moveTitle", { status: t(`status.${to}`) })}
             description={
-                blocked ? "تُسلَّم الحاوية فقط عندما تكون مصاريفها مُدخلة وكل ما على التاجر مسدداً." : backward ? undefined : "اختر تاريخ هذه المرحلة. اليوم مختار تلقائياً."
+                blocked ? t("statusSteps.blockedDesc") : backward ? undefined : t("statusSteps.moveDesc")
             }
             footer={
                 <>
                     <Button size="lg" color="secondary" onClick={onClose} isDisabled={move.pending}>
-                        {blocked ? "حسناً" : "إلغاء"}
+                        {blocked ? t("statusSteps.ok") : t("action.cancel")}
                     </Button>
                     {blocked && !delivery.hasCharges && (
                         <Button size="lg" iconLeading={Receipt} onClick={onAddCharges}>
-                            أدخل المصاريف
+                            {t("statusSteps.enterCharges")}
                         </Button>
                     )}
                     {!blocked && (
@@ -215,7 +215,7 @@ function StatusDialog({
                         showTextWhileLoading
                         onClick={() => move.run(containerId, { to: to as "on_the_way" | "exited" | "delivered", date: date ?? "", note })}
                     >
-                        {backward ? "تأكيد الرجوع" : "تأكيد النقل"}
+                        {backward ? t("statusSteps.confirmBack") : t("statusSteps.confirmMove")}
                     </Button>
                     )}
                 </>
@@ -226,14 +226,14 @@ function StatusDialog({
                     {!delivery.hasCharges && (
                         <li className="flex gap-3 rounded-2xl bg-error-primary p-4 text-md text-error-primary ring-1 ring-utility-red-200 ring-inset">
                             <XCircle className="size-5 shrink-0" aria-hidden="true" />
-                            لم تُدخل مصاريف هذه الحاوية بعد.
+                            {t("statusSteps.noChargesYet")}
                         </li>
                     )}
                     {delivery.owing.map((o) => (
                         <li key={o.name} className="flex gap-3 rounded-2xl bg-error-primary p-4 text-md text-error-primary ring-1 ring-utility-red-200 ring-inset">
                             <XCircle className="size-5 shrink-0" aria-hidden="true" />
                             <span>
-                                التاجر <b>{o.name}</b> لم يسدّد كل ما عليه: <bdi className="num font-semibold">{o.text}</bdi>
+                                {t("statusSteps.owing", { name: o.name, amount: o.text })}
                             </span>
                         </li>
                     ))}
@@ -243,31 +243,31 @@ function StatusDialog({
             {backward && (
                 <div className="ring-warning-200 flex gap-3 rounded-lg bg-warning-primary p-3 text-sm text-warning-primary ring-1 ring-inset">
                     <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
-                    <p>الرجوع إلى مرحلة سابقة يُسجَّل في السجل مع السبب، وتُمسح تواريخ المراحل اللاحقة.</p>
+                    <p>{t("statusSteps.backwardWarn")}</p>
                 </div>
             )}
             {skipped.length > 0 && (
                 <p className="rounded-lg bg-secondary p-3 text-sm text-secondary">
-                    ستُسجَّل المراحل التي تخطيتها ({skipped.map((s) => t(`statusShort.${s}`)).join("، ")}) بنفس التاريخ.
+                    {t("statusSteps.skipped", { list: skipped.map((s) => t(`statusShort.${s}`)).join("، ") })}
                 </p>
             )}
             <DateField
-                label="التاريخ"
+                label={t("statusSteps.date")}
                 isRequired
                 value={date}
                 onChange={setDate}
                 isInvalid={!!err.date}
-                hint={err.date ?? (date === today ? "اليوم" : undefined)}
+                hint={err.date ?? (date === today ? t("statusSteps.today") : undefined)}
             />
             <TextArea
-                label={backward ? "سبب الرجوع" : optionalLabel("ملاحظة")}
+                label={backward ? t("statusSteps.backReason") : optionalLabel(t("statusSteps.note"))}
                 isRequired={backward}
                 rows={2}
                 value={note}
                 onChange={setNote}
                 isInvalid={!!err.note}
                 hint={err.note}
-                placeholder={backward ? "مثال: نُقلت بالخطأ" : undefined}
+                placeholder={backward ? t("statusSteps.notePlaceholder") : undefined}
             />
                 </>
             )}

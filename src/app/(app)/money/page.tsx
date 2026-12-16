@@ -13,20 +13,21 @@ import { SLUG_BY_KIND } from "@/features/money/form-model";
 import { getMonthFlow, listJournal, listVaultBalances } from "@/features/money/queries";
 import { requireSession } from "@/lib/auth";
 import { formatMoney, todayISO } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 
-export const metadata: Metadata = { title: "المالية" };
+export const metadata: Metadata = { title: t("nav.money") };
 
 const GROUP_WORD: Record<MoneyGroup, { label: string; dot: string }> = {
-    in: { label: "دخول مال", dot: "bg-success-solid" },
-    out: { label: "خروج مال", dot: "bg-error-solid" },
-    internal: { label: "بين القاصتين", dot: "bg-utility-indigo-500" },
+    in: { label: t("moneyKind.group.in"), dot: "bg-success-solid" },
+    out: { label: t("moneyKind.group.out"), dot: "bg-error-solid" },
+    internal: { label: t("moneyKind.group.internal"), dot: "bg-utility-indigo-500" },
 };
 
 /** "+ 1,200 $ · + 3,000,000 د.ع" for one direction; "لا شيء" when nothing moved. */
 function FlowAmounts({ amounts, sign }: { amounts: Record<Currency, string>; sign: "+" | "−" }) {
     const parts = (["IQD", "USD"] as Currency[]).filter((c) => Number(amounts[c]) !== 0);
-    if (!parts.length) return <span className="text-md font-semibold text-white/70">لا شيء</span>;
+    if (!parts.length) return <span className="text-md font-semibold text-white/70">{t("moneyPage.nothing")}</span>;
     return (
         <span className="flex flex-col items-end sm:items-start">
             {parts.map((c) => (
@@ -56,19 +57,19 @@ export default async function MoneyPage() {
             <PageHeader
                 icon={Wallet02}
                 iconColor="teal"
-                title="المالية"
-                description="كل مبلغ يدخل أو يخرج من القاصتين، ولكل عملية وصل مرقّم."
+                title={t("nav.money")}
+                description={t("moneyPage.description")}
                 actions={
                     <Button size="lg" color="secondary" href="/money/journal" iconLeading={<ClockRewind data-icon aria-hidden="true" />}>
-                        سجل المعاملات
+                        {t("journalPage.navTitle")}
                     </Button>
                 }
             />
 
-            <section aria-label="أموالك الآن" className="relative overflow-hidden rounded-[1.75rem] bg-hero p-5 text-white shadow-hero md:p-7">
+            <section aria-label={t("moneyPage.ariaBalance")} className="relative overflow-hidden rounded-[1.75rem] bg-hero p-5 text-white shadow-hero md:p-7">
                 <span aria-hidden="true" className="pointer-events-none absolute -end-20 -top-24 size-72 rounded-full bg-white/10 blur-2xl" />
                 <div className="relative flex flex-col gap-6">
-                    <h2 className="text-lg font-semibold text-white">أموالك الآن</h2>
+                    <h2 className="text-lg font-semibold text-white">{t("moneyPage.headingBalance")}</h2>
                     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {vaults.map((v) => (
                             <li key={v.id}>
@@ -103,14 +104,14 @@ export default async function MoneyPage() {
                         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-2xl bg-white/12 p-4 ring-1 ring-white/20 ring-inset sm:flex-col sm:flex-nowrap sm:items-start sm:justify-start">
                             <span className="inline-flex items-center gap-1.5 text-sm font-medium text-white/85">
                                 <ArrowCircleDown className="size-5 text-utility-green-300" aria-hidden="true" />
-                                دخل هذا الشهر
+                                {t("moneyPage.flowIn")}
                             </span>
                             <FlowAmounts amounts={flow.in} sign="+" />
                         </div>
                         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-2xl bg-white/12 p-4 ring-1 ring-white/20 ring-inset sm:flex-col sm:flex-nowrap sm:items-start sm:justify-start">
                             <span className="inline-flex items-center gap-1.5 text-sm font-medium text-white/85">
                                 <ArrowCircleUp className="size-5 text-utility-red-300" aria-hidden="true" />
-                                خرج هذا الشهر
+                                {t("moneyPage.flowOut")}
                             </span>
                             <FlowAmounts amounts={flow.out} sign="−" />
                         </div>
@@ -118,7 +119,7 @@ export default async function MoneyPage() {
                 </div>
             </section>
 
-            <Section id="new-title" icon={Wallet02} color="teal" title="معاملة جديدة" hint="اختر ما حصل، وسيُكتب الوصل تلقائياً">
+            <Section id="new-title" icon={Wallet02} color="teal" title={t("moneyPage.newTitle")} hint={t("moneyPage.newHint")}>
                 <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     {kinds.map(({ kind, group }) => {
                         const m = MONEY_KIND_META[kind];
@@ -148,11 +149,11 @@ export default async function MoneyPage() {
                 id="recent-title"
                 icon={ClockRewind}
                 color="gray"
-                title="آخر المعاملات"
+                title={t("moneyPage.recentTitle")}
                 actions={
                     recent.total > 0 && (
                         <Button size="md" color="link-color" href="/money/journal" iconTrailing={<ChevronLeft data-icon aria-hidden="true" />}>
-                            السجل كاملاً
+                            {t("moneyPage.allJournal")}
                         </Button>
                     )
                 }
@@ -162,7 +163,7 @@ export default async function MoneyPage() {
                         <ActivityList rows={recent.rows.slice(0, 12)} today={today} />
                     </div>
                 ) : (
-                    <p className="surface py-10 text-center text-md text-tertiary">لا توجد معاملات بعد. اختر نوع العملية من الأعلى لتسجيل أول مبلغ.</p>
+                    <p className="surface py-10 text-center text-md text-tertiary">{t("moneyPage.empty")}</p>
                 )}
             </Section>
         </div>

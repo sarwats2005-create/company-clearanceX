@@ -3,6 +3,7 @@
 import { Check, Plus } from "@untitledui/icons";
 import { Radio as AriaRadio, RadioGroup as AriaRadioGroup, Label as AriaLabel } from "react-aria-components";
 import { ShippingLineLogo } from "@/components/app/shipping-line-logo";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 
 export interface PickerLine {
@@ -37,7 +38,7 @@ export function ShippingLinePicker({
         <div className="flex flex-col gap-2">
             <AriaRadioGroup value={value ?? ""} onChange={onChange} isInvalid={isInvalid} aria-describedby={hint ? "line-hint" : undefined} className="flex flex-col gap-2">
                 <AriaLabel className="text-sm font-medium text-secondary">
-                    خط الشحن <span className="text-brand-tertiary">*</span>
+                    {t("containerForm.line")} <span className="text-brand-tertiary">*</span>
                 </AriaLabel>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
                     {shown.map((l) => (
@@ -73,7 +74,7 @@ export function ShippingLinePicker({
                         <span aria-hidden="true" className="inline-flex size-14 items-center justify-center rounded-2xl bg-secondary">
                             <Plus className="size-6" />
                         </span>
-                        خط جديد
+                        {t("containerForm.newLine")}
                     </button>
                 </div>
             </AriaRadioGroup>

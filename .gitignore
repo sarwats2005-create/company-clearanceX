@@ -47,6 +47,10 @@ next-env.d.ts
 # superpowers scratch
 /.superpowers/
 
+# local tool files
+.serena/
+.claude/worktrees/
+
 # playwright
 /test-results/
 /screenshots/

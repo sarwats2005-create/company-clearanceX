@@ -2,6 +2,7 @@
 
 import { db } from "@/db";
 import { requireSession } from "@/lib/auth";
+import { logError } from "@/lib/logger";
 import { type SearchResults, globalSearch } from "./queries";
 
 const EMPTY: SearchResults = { containers: [], traders: [], parties: [], receipts: [] };
@@ -12,7 +13,7 @@ export async function searchAction(q: string): Promise<SearchResults> {
     try {
         return await globalSearch(db, String(q ?? ""));
     } catch (err) {
-        console.error("[search]", err);
+        logError("search", err);
         return EMPTY;
     }
 }

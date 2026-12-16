@@ -244,6 +244,7 @@ export async function getContainer(db: DbOrTx, id: string) {
             sizeLengthM: containerSizes.lengthM,
             sizeVolumeM3: containerSizes.volumeM3,
             companyPartyName: parties.name,
+            needsCharges: needsChargesSql,
         })
         .from(containers)
         .innerJoin(shippingLines, eq(shippingLines.id, containers.shippingLineId))
@@ -287,7 +288,6 @@ export async function getContainer(db: DbOrTx, id: string) {
             .orderBy(asc(containerStatusHistory.createdAt), asc(containerStatusHistory.toStatus)),
         activeChargeCount(db, id),
     ]);
-    const [{ needsCharges }] = await db.select({ needsCharges: needsChargesSql }).from(containers).where(eq(containers.id, id));
 
     return {
         ...c.container,
@@ -301,7 +301,7 @@ export async function getContainer(db: DbOrTx, id: string) {
         shares,
         history,
         activeCharges,
-        needsCharges: Boolean(needsCharges),
+        needsCharges: Boolean(c.needsCharges),
         expensesOpen: expensesOpen(c.container.status),
     };
 }

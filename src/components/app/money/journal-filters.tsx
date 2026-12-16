@@ -9,15 +9,16 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import type { ReceiptKind } from "@/db/schema";
 import { type JournalParams, journalQuery } from "@/features/money/journal-params";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 import { GROUP_COLOR, RECEIPT_KIND_GROUP } from "./money-kinds";
 
 const KINDS: { value: ReceiptKind | undefined; label: string }[] = [
-    { value: undefined, label: "الكل" },
-    { value: "in", label: "قبض" },
-    { value: "out", label: "صرف" },
-    { value: "transfer", label: "تحويل" },
-    { value: "exchange", label: "تصريف" },
+    { value: undefined, label: t("moneyUi.filters.all") },
+    { value: "in", label: t("moneyUi.filters.in") },
+    { value: "out", label: t("moneyUi.filters.out") },
+    { value: "transfer", label: t("moneyUi.filters.transfer") },
+    { value: "exchange", label: t("moneyUi.filters.exchange") },
 ];
 
 /** Search, receipt-kind chips and a date range for the journal. Everything lives in the URL. */
@@ -43,12 +44,12 @@ export function JournalFilters({ params }: { params: JournalParams }) {
     return (
         <div className="flex flex-col gap-4">
             <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-end">
-                <Input aria-label="بحث" size="lg" icon={SearchLg} placeholder="رقم الوصل، اسم التاجر أو الجهة، ملاحظة…" value={q} onChange={setQ} />
-                <DateField label="من تاريخ" aria-label="من تاريخ" value={params.from ?? null} onChange={(d) => go({ from: d ?? undefined })} />
-                <DateField label="إلى تاريخ" aria-label="إلى تاريخ" value={params.to ?? null} onChange={(d) => go({ to: d ?? undefined })} />
+                <Input aria-label={t("moneyUi.filters.searchAria")} size="lg" icon={SearchLg} placeholder={t("moneyUi.filters.searchPlaceholder")} value={q} onChange={setQ} />
+                <DateField label={t("moneyUi.filters.fromDate")} aria-label={t("moneyUi.filters.fromDate")} value={params.from ?? null} onChange={(d) => go({ from: d ?? undefined })} />
+                <DateField label={t("moneyUi.filters.toDate")} aria-label={t("moneyUi.filters.toDate")} value={params.to ?? null} onChange={(d) => go({ to: d ?? undefined })} />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-                <div role="group" aria-label="نوع الوصل" className="flex flex-wrap gap-2">
+                <div role="group" aria-label={t("moneyUi.filters.kindGroup")} className="flex flex-wrap gap-2">
                     {KINDS.map((k) => {
                         const on = params.kind === k.value;
                         return (
@@ -69,7 +70,7 @@ export function JournalFilters({ params }: { params: JournalParams }) {
                             router.replace(pathname, { scroll: false });
                         }}
                     >
-                        مسح التصفية
+                        {t("moneyUi.filters.clear")}
                     </Button>
                 )}
             </div>

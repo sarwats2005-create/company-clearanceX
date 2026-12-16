@@ -13,21 +13,22 @@ import { listEdits, listJournal, receiptTabTotals } from "@/features/money/queri
 import { listReceiptSequences } from "@/features/settings/queries";
 import { requireSession } from "@/lib/auth";
 import { formatDate, formatDateTime, formatMoney, formatNumber, todayISO } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 
-export const metadata: Metadata = { title: "الوصلات" };
+export const metadata: Metadata = { title: t("nav.receipts") };
 
 const TABS = ["in", "out", "exchange", "cancelled", "edited", "history", "design"] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_META: Record<Tab, { label: string; hint: string; icon: FC<SVGProps<SVGSVGElement>>; color: TileColor }> = {
-    in: { label: "سندات القبض", hint: "مال دخل القاصة", icon: ArrowCircleDown, color: "green" },
-    out: { label: "سندات الصرف", hint: "مال خرج من القاصة", icon: ArrowCircleUp, color: "red" },
-    exchange: { label: "التصريف", hint: "دينار ⇄ دولار", icon: CoinsSwap01, color: "indigo" },
-    cancelled: { label: "الملغاة", hint: "مع وصولات الإلغاء", icon: SlashCircle01, color: "gray" },
-    edited: { label: "المعدّلة", hint: "وصولات عُدّلت بعد حفظها", icon: Edit05, color: "blue" },
-    history: { label: "سجل التعديلات", hint: "القيمة القديمة والجديدة", icon: ClockRewind, color: "orange" },
-    design: { label: "تخصيص الوصل", hint: "الأرقام والشعار والنص", icon: Palette, color: "pink" },
+    in: { label: t("receiptsPage.tab.in.label"), hint: t("receiptsPage.tab.in.hint"), icon: ArrowCircleDown, color: "green" },
+    out: { label: t("receiptsPage.tab.out.label"), hint: t("receiptsPage.tab.out.hint"), icon: ArrowCircleUp, color: "red" },
+    exchange: { label: t("receiptsPage.tab.exchange.label"), hint: t("receiptsPage.tab.exchange.hint"), icon: CoinsSwap01, color: "indigo" },
+    cancelled: { label: t("receiptsPage.tab.cancelled.label"), hint: t("receiptsPage.tab.cancelled.hint"), icon: SlashCircle01, color: "gray" },
+    edited: { label: t("receiptsPage.tab.edited.label"), hint: t("receiptsPage.tab.edited.hint"), icon: Edit05, color: "blue" },
+    history: { label: t("receiptsPage.tab.history.label"), hint: t("receiptsPage.tab.history.hint"), icon: ClockRewind, color: "orange" },
+    design: { label: t("receiptsPage.tab.design.label"), hint: t("receiptsPage.tab.design.hint"), icon: Palette, color: "pink" },
 };
 
 function Totals({ total }: { total: Record<Currency, string> }) {
@@ -44,7 +45,14 @@ function Totals({ total }: { total: Record<Currency, string> }) {
     );
 }
 
-const LABEL: Record<string, string> = { type: "النوع", amount: "المبلغ", date: "التاريخ", counterparty: "الطرف", payer: "من دفع", note: "البيان" };
+const LABEL: Record<string, string> = {
+    type: t("receiptsPage.field.type"),
+    amount: t("receiptsPage.field.amount"),
+    date: t("receiptsPage.field.date"),
+    counterparty: t("receiptsPage.field.counterparty"),
+    payer: t("receiptsPage.field.payer"),
+    note: t("receiptsPage.field.note"),
+};
 
 /**
  * الوصلات (owner, 2026-12-05): one page for every receipt, by kind, each tab with its count and total; an «تعديل» button on
@@ -82,16 +90,16 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
             <PageHeader
                 icon={Receipt}
                 iconColor="teal"
-                title="الوصلات"
-                description="كل سندات القبض والصرف حسب النوع. عدّل أي وصل في أي وقت، وتتحدث القاصة تلقائياً."
+                title={t("nav.receipts")}
+                description={t("receiptsPage.description")}
                 actions={
                     <Button size="lg" color="secondary" href="/money/journal" iconLeading={<ClockRewind data-icon aria-hidden="true" />}>
-                        سجل المعاملات
+                        {t("journalPage.navTitle")}
                     </Button>
                 }
             />
 
-            <nav aria-label="أنواع الوصلات">
+            <nav aria-label={t("receiptsPage.navLabel")}>
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
                     {TABS.map((t) => {
                         const m = TAB_META[t];
@@ -129,14 +137,14 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                         title={TAB_META[tab].label}
                         hint={
                             list.total > list.rows.length
-                                ? `آخر ${formatNumber(list.rows.length)} من ${formatNumber(list.total)}. الباقي في سجل المعاملات`
+                                ? t("receiptsPage.listHint", { shown: formatNumber(list.rows.length), total: formatNumber(list.total) })
                                 : undefined
                         }
                     />
                     {list.rows.length ? (
                         <ActivityList rows={list.rows} today={today} editable />
                     ) : (
-                        <p className="rounded-2xl bg-secondary py-10 text-center text-md text-tertiary">لا توجد وصولات هنا بعد.</p>
+                        <p className="rounded-2xl bg-secondary py-10 text-center text-md text-tertiary">{t("receiptsPage.empty")}</p>
                     )}
                 </section>
             )}
@@ -147,8 +155,8 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                         id="history-title"
                         icon={ClockRewind}
                         color="orange"
-                        title="سجل التعديلات"
-                        hint="كل تعديل على وصل أو مصروف حاوية: القديم والجديد، من عدّله ومتى"
+                        title={t("receiptsPage.historyTitle")}
+                        hint={t("receiptsPage.historyHint")}
                     />
                     {edits.length ? (
                         <ol className="flex flex-col divide-y divide-secondary">
@@ -156,7 +164,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                                 <li key={i} className="flex flex-col gap-1.5 py-3">
                                     <span className="flex flex-wrap items-center gap-2 text-sm text-tertiary">
                                         <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary">
-                                            {e.what === "receipt" ? "وصل" : "مصروف حاوية"}
+                                            {e.what === "receipt" ? t("receiptsPage.whatReceipt") : t("receiptsPage.whatCharge")}
                                         </span>
                                         {typeof e.after.receiptNo === "string" && <bdi className="num font-semibold text-primary">{e.after.receiptNo}</bdi>}
                                         {typeof e.after.container === "string" && <bdi className="cn font-semibold text-primary">{e.after.container}</bdi>}
@@ -175,21 +183,21 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                                                 </span>
                                             );
                                         })}
-                                        {typeof e.after.reason === "string" && <span className="text-tertiary">السبب: {e.after.reason}</span>}
+                                        {typeof e.after.reason === "string" && <span className="text-tertiary">{t("receiptsPage.reason", { reason: e.after.reason })}</span>}
                                     </span>
                                     {e.what === "receipt" && e.recordId && (
                                         <Link
                                             href={`/money/receipts/${e.recordId}`}
                                             className="self-start text-sm font-semibold text-brand-secondary hover:underline"
                                         >
-                                            فتح الوصل
+                                            {t("receiptsPage.openReceipt")}
                                         </Link>
                                     )}
                                 </li>
                             ))}
                         </ol>
                     ) : (
-                        <p className="rounded-2xl bg-secondary py-10 text-center text-md text-tertiary">لم يُعدَّل أي وصل بعد.</p>
+                        <p className="rounded-2xl bg-secondary py-10 text-center text-md text-tertiary">{t("receiptsPage.noEdits")}</p>
                     )}
                 </section>
             )}
@@ -199,16 +207,16 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                     <section className="flex flex-col gap-4 surface p-4 sm:flex-row sm:items-center md:p-6">
                         <IconTile icon={Building07} color="brand" size="lg" />
                         <div className="flex flex-1 flex-col gap-1">
-                            <p className="text-md font-semibold text-primary">الشعار واسم الشركة والعنوان</p>
-                            <p className="text-sm text-tertiary">تظهر في أعلى كل وصل. ارفع الشعار وشاهد الوصل مباشرة قبل الحفظ.</p>
+                            <p className="text-md font-semibold text-primary">{t("receiptsPage.designCompanyTitle")}</p>
+                            <p className="text-sm text-tertiary">{t("receiptsPage.designCompanyHint")}</p>
                         </div>
                         <Button size="lg" color="secondary" href="/settings/company">
-                            تعديل معلومات الشركة
+                            {t("receiptsPage.editCompany")}
                         </Button>
                     </section>
                     <section aria-labelledby="numbers-title" className="flex flex-col gap-3">
                         <h2 id="numbers-title" className="text-lg font-semibold text-primary">
-                            أرقام الوصولات
+                            {t("receiptsPage.numbersTitle")}
                         </h2>
                         <ReceiptsEditor rows={sequences} />
                     </section>

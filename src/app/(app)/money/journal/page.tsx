@@ -12,9 +12,16 @@ import { countAr } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { ClockRewind } from "@untitledui/icons";
 
-export const metadata: Metadata = { title: "سجل المعاملات" };
+export const metadata: Metadata = { title: t("journalPage.navTitle") };
 
-const entriesText = (n: number) => countAr(n, { one: "عملية واحدة", two: "عمليتان", few: "عمليات", many: "عملية", other: "عملية" });
+const entriesText = (n: number) =>
+    countAr(n, {
+        one: t("journalPage.entries.one"),
+        two: t("journalPage.entries.two"),
+        few: t("journalPage.entries.few"),
+        many: t("journalPage.entries.many"),
+        other: t("journalPage.entries.other"),
+    });
 
 export default async function JournalPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
     await requireSession();
@@ -31,11 +38,11 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
                 iconColor="gray"
                 eyebrow={
                     <a href="/money" className="rounded-md outline-focus-ring hover:text-secondary focus-visible:outline-2">
-                        المالية
+                        {t("nav.money")}
                     </a>
                 }
-                title="سجل المعاملات"
-                description={filtered ? `نتائج البحث: ${entriesText(total)}` : `كل ما دخل وخرج، الأحدث أولاً · ${entriesText(total)}`}
+                title={t("journalPage.navTitle")}
+                description={filtered ? t("journalPage.results", { text: entriesText(total) }) : t("journalPage.all", { text: entriesText(total) })}
                 actions={
                     total > 0 && <DownloadLink href={`/export/journal${journalQuery(params, { page: undefined })}`}>{t("action.exportExcel")}</DownloadLink>
                 }
@@ -45,33 +52,33 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
                 rows={rows}
                 empty={
                     <div className="surface flex flex-col items-center gap-2 py-16 text-center">
-                        <p className="text-lg font-semibold text-primary">{filtered ? "لا توجد معاملات تطابق البحث" : "لا توجد معاملات بعد"}</p>
+                        <p className="text-lg font-semibold text-primary">{filtered ? t("journalPage.emptyFilteredTitle") : t("journalPage.emptyTitle")}</p>
                         <p className="text-md text-tertiary">
-                            {filtered ? "جرّب كلمة أخرى، أو امسح التصفية." : "كل مبلغ تسجله من صفحة المالية يظهر هنا مع رقم وصله."}
+                            {filtered ? t("journalPage.emptyFilteredHint") : t("journalPage.emptyHint")}
                         </p>
                         {!filtered && (
                             <Button size="md" color="link-color" href="/money">
-                                الذهاب إلى المالية
+                                {t("journalPage.goMoney")}
                             </Button>
                         )}
                     </div>
                 }
             />
             {pages > 1 && (
-                <nav aria-label="الصفحات" className="flex items-center justify-between gap-3 text-md">
+                <nav aria-label={t("journalPage.pages")} className="flex items-center justify-between gap-3 text-md">
                     {page > 1 ? (
                         <Button size="md" color="secondary" href={journalQuery(params, { page: page - 1 }) || "?"}>
-                            السابق
+                            {t("journalPage.previous")}
                         </Button>
                     ) : (
                         <span />
                     )}
                     <span className="text-tertiary">
-                        صفحة <bdi className="num">{page}</bdi> من <bdi className="num">{pages}</bdi>
+                        {t("journalPage.pagePrefix")} <bdi className="num">{page}</bdi> {t("journalPage.pageOf")} <bdi className="num">{pages}</bdi>
                     </span>
                     {page < pages ? (
                         <Button size="md" color="secondary" href={journalQuery(params, { page: page + 1 })}>
-                            التالي
+                            {t("journalPage.next")}
                         </Button>
                     ) : (
                         <span />

@@ -11,6 +11,7 @@ import { Input } from "@/components/base/input/input";
 import { Toggle } from "@/components/base/toggle/toggle";
 import { moveItemAction, saveSimpleItemAction, setItemActiveAction } from "@/features/settings/actions";
 import { useAction } from "@/hooks/use-action";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 
 type Kind = "shipping_lines" | "ports_of_loading" | "expense_categories";
@@ -45,10 +46,10 @@ export function SimpleListEditor<T extends Item>({
     const [name, setName] = useState("");
     const [editing, setEditing] = useState<Item | null>(null);
     const [editName, setEditName] = useState("");
-    const add = useAction(saveSimpleItemAction, { success: "تمت الإضافة", onSuccess: () => setName("") });
-    const rename = useAction(saveSimpleItemAction, { success: "تم الحفظ", onSuccess: () => setEditing(null) });
+    const add = useAction(saveSimpleItemAction, { success: t("editor.common.added"), onSuccess: () => setName("") });
+    const rename = useAction(saveSimpleItemAction, { success: t("toast.saved"), onSuccess: () => setEditing(null) });
     const move = useAction(moveItemAction);
-    const activate = useAction(setItemActiveAction, { success: "تم الحفظ" });
+    const activate = useAction(setItemActiveAction, { success: t("toast.saved") });
 
     return (
         <div className="flex flex-col gap-6">
@@ -71,7 +72,7 @@ export function SimpleListEditor<T extends Item>({
                     inputClassName={dirLtr ? "[direction:ltr] text-end" : undefined}
                 />
                 <Button type="submit" size="lg" isLoading={add.pending} isDisabled={!name.trim()}>
-                    إضافة
+                    {t("action.add")}
                 </Button>
             </form>
 
@@ -84,24 +85,24 @@ export function SimpleListEditor<T extends Item>({
                                 <bdi>{item.name}</bdi>
                                 {!item.isActive && (
                                     <Badge size="sm" color="gray">
-                                        موقوف
+                                        {t("editor.common.inactive")}
                                     </Badge>
                                 )}
                             </span>
                             {item.secondary && <span className="text-sm text-tertiary">{item.secondary}</span>}
                         </div>
                         {extra?.(item)}
-                        <IconButton icon={ArrowUp} label="تحريك للأعلى" isDisabled={i === 0 || move.pending} onPress={() => move.run(kind, item.id, "up")} />
-                        <IconButton icon={ArrowDown} label="تحريك للأسفل" isDisabled={i === items.length - 1 || move.pending} onPress={() => move.run(kind, item.id, "down")} />
+                        <IconButton icon={ArrowUp} label={t("editor.common.moveUp")} isDisabled={i === 0 || move.pending} onPress={() => move.run(kind, item.id, "up")} />
+                        <IconButton icon={ArrowDown} label={t("editor.common.moveDown")} isDisabled={i === items.length - 1 || move.pending} onPress={() => move.run(kind, item.id, "down")} />
                         <IconButton
                             icon={AnimatedEdit}
-                            label="تعديل الاسم"
+                            label={t("editor.list.editName")}
                             onPress={() => {
                                 setEditing(item);
                                 setEditName(item.name);
                             }}
                         />
-                        <Toggle size="md" aria-label={item.isActive ? "إيقاف" : "تفعيل"} isSelected={item.isActive} onChange={(v) => activate.run(kind, item.id, v)} className="ms-2" />
+                        <Toggle size="md" aria-label={item.isActive ? t("editor.common.stop") : t("editor.common.activate")} isSelected={item.isActive} onChange={(v) => activate.run(kind, item.id, v)} className="ms-2" />
                     </li>
                 ))}
             </ul>
@@ -109,20 +110,20 @@ export function SimpleListEditor<T extends Item>({
             <AppDialog
                 isOpen={!!editing}
                 onOpenChange={(o) => !o && setEditing(null)}
-                title="تعديل الاسم"
+                title={t("editor.list.editName")}
                 size="sm"
                 footer={
                     <>
                         <Button color="secondary" size="lg" onClick={() => setEditing(null)}>
-                            إلغاء
+                            {t("action.cancel")}
                         </Button>
                         <Button size="lg" isLoading={rename.pending} onClick={() => editing && rename.run(kind, { id: editing.id, name: editName })}>
-                            حفظ
+                            {t("action.save")}
                         </Button>
                     </>
                 }
             >
-                <Input label="الاسم" size="lg" value={editName} onChange={setEditName} autoFocus isInvalid={!!rename.fieldErrors.name} hint={rename.fieldErrors.name} />
+                <Input label={t("editor.common.name")} size="lg" value={editName} onChange={setEditName} autoFocus isInvalid={!!rename.fieldErrors.name} hint={rename.fieldErrors.name} />
             </AppDialog>
         </div>
     );

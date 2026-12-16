@@ -38,13 +38,13 @@ export interface ChargePrefill {
 type Errors = Record<string, Partial<Record<"amount" | "paidByPartyId" | "vaultId" | "splitTraderId" | "manual" | "chargeTypeId", string>>>;
 
 const CURRENCY_OPTIONS = [
-    { value: "IQD" as const, label: "دينار" },
-    { value: "USD" as const, label: "دولار" },
+    { value: "IQD" as const, label: t("chargesSheet.currency.IQD") },
+    { value: "USD" as const, label: t("chargesSheet.currency.USD") },
 ];
 const SPLIT_OPTIONS = [
-    { value: "by_share" as const, label: "حسب الحصص" },
-    { value: "single_trader" as const, label: "على تاجر واحد" },
-    { value: "manual" as const, label: "يدوي" },
+    { value: "by_share" as const, label: t("chargesSheet.split.byShare") },
+    { value: "single_trader" as const, label: t("chargesSheet.split.singleTrader") },
+    { value: "manual" as const, label: t("chargesSheet.split.manual") },
 ];
 
 const moneyLine = (x: Record<Currency, string>) =>
@@ -176,7 +176,9 @@ function ChargesSheet({
     const usedTypes = types.filter((x) => used.has(x.id));
 
     const save = useAction(addChargesAction, {
-        success: (r) => (flow ? "تم! أُضيفت الحاوية ومصاريفها" : "تم حفظ المصاريف") + (r.receiptNos.length ? ` · رقم الوصل ${r.receiptNos.join("، ")}` : ""),
+        success: (r) =>
+            (flow ? t("chargesSheet.savedFlow") : t("chargesSheet.saved")) +
+            (r.receiptNos.length ? t("chargesSheet.receiptNo", { nos: r.receiptNos.join("، ") }) : ""),
         onSuccess: () => {
             setConfirm(null);
             onClose();
@@ -210,7 +212,7 @@ function ChargesSheet({
         const res = await pin.run({ id, isDefaultLine: on, defaultCurrency: on ? currency : undefined });
         if (!res.ok) return;
         setTypes((list) => list.map((x) => (x.id === id ? { ...x, isDefaultLine: on, defaultCurrency: on ? currency : x.defaultCurrency } : x)));
-        toast.success(on ? `«${type.name}» سطر افتراضي الآن: يظهر وحده في كل مرة` : `«${type.name}» لم يعد سطراً افتراضياً`);
+        toast.success(on ? t("chargesSheet.pinnedOn", { name: type.name }) : t("chargesSheet.pinnedOff", { name: type.name }));
     };
 
     /** Save the currency this line shows now as the type's default currency. */
@@ -221,7 +223,7 @@ function ChargesSheet({
         const res = await pin.run({ id, isDefaultLine: type.isDefaultLine, defaultCurrency: currency });
         if (!res.ok) return;
         setTypes((list) => list.map((x) => (x.id === id ? { ...x, defaultCurrency: currency } : x)));
-        toast.success(`عملة «${type.name}» الافتراضية: ${currency === "USD" ? "دولار" : "دينار"}`);
+        toast.success(t("chargesSheet.currencySaved", { name: type.name, currency: currency === "USD" ? t("chargesSheet.currency.USD") : t("chargesSheet.currency.IQD") }));
     };
     const patch = (id: string, p: Partial<SheetRow>) => {
         setDirty(true);
@@ -236,10 +238,10 @@ function ChargesSheet({
             const type = data.chargeTypes.find((x) => x.id === id)!;
             const e: Errors[string] = {};
             const amount = parseAmount(row.amount, row.currency);
-            if (amount === null || Number(amount) <= 0) e.amount = "اكتب المبلغ";
-            if (!type.isFee && !row.paidByPartyId) e.paidByPartyId = "اختر من دفع المبلغ";
-            if (!type.isFee && data.parties.find((p) => p.id === row.paidByPartyId)?.isSelf && !row.vaultId) e.vaultId = "اختر القاصة التي دُفع منها";
-            if (c.isShared && row.splitMode === "single_trader" && !row.splitTraderId) e.splitTraderId = "اختر التاجر";
+            if (amount === null || Number(amount) <= 0) e.amount = t("chargesSheet.errors.amount");
+            if (!type.isFee && !row.paidByPartyId) e.paidByPartyId = t("chargesSheet.errors.payer");
+            if (!type.isFee && data.parties.find((p) => p.id === row.paidByPartyId)?.isSelf && !row.vaultId) e.vaultId = t("chargesSheet.errors.vault");
+            if (c.isShared && row.splitMode === "single_trader" && !row.splitTraderId) e.splitTraderId = t("chargesSheet.errors.trader");
             if (c.isShared && !e.amount) {
                 const p = rowPreview(row, data);
                 if (p.kind === "remaining")
@@ -260,9 +262,9 @@ function ChargesSheet({
     const onSave = async () => {
         const e = validate();
         setErrors(e);
-        if (!date) return toast.error("اختر التاريخ");
+        if (!date) return toast.error(t("chargesSheet.errors.date"));
         if (Object.keys(e).length) {
-            toast.error("راجع الحقول المعلّمة بالأحمر");
+            toast.error(t("chargesSheet.errors.review"));
             return scrollToFirstError();
         }
         toast.dismiss();
@@ -297,7 +299,7 @@ function ChargesSheet({
                 onOpenChange={(o) => !o && requestClose()}
                 isDismissable={false}
                 isKeyboardDismissDisabled={dirty}
-                dialogLabel={`إضافة مصاريف على الحاوية ${c.containerNumber}`}
+                dialogLabel={t("chargesSheet.dialogLabel", { no: c.containerNumber })}
                 sheetClassName="max-w-none md:max-w-[44rem]"
             >
                 <SlideoutMenu.Header onClose={requestClose}>
@@ -305,11 +307,11 @@ function ChargesSheet({
                         <IconTile icon={Receipt} color="pink" size="lg" />
                         <div className="flex min-w-0 flex-col">
                             <h2 className="text-lg font-semibold text-primary">
-                                {flow ? "الخطوة 2: مصاريف الحاوية" : used.size ? "إضافة مصاريف أخرى" : "مصاريف الحاوية"}
+                                {flow ? t("chargesSheet.headingFlow") : used.size ? t("chargesSheet.headingMore") : t("chargesSheet.heading")}
                             </h2>
                             <p className="text-md text-tertiary">
-                                على الحاوية <bdi className="cn">{c.containerNumber}</bdi>
-                                {c.isShared ? ` · مشتركة بين ${c.shares.map((s) => s.name).join(" و ")}` : c.shares[0] ? ` · ${c.shares[0].name}` : ""}
+                                {t("chargesSheet.onContainer")} <bdi className="cn">{c.containerNumber}</bdi>
+                                {c.isShared ? t("chargesSheet.sharedWith", { names: c.shares.map((s) => s.name).join(" و ") }) : c.shares[0] ? ` · ${c.shares[0].name}` : ""}
                             </p>
                         </div>
                     </div>
@@ -318,11 +320,11 @@ function ChargesSheet({
                 <SlideoutMenu.Content>
                     <div ref={bodyRef} className="flex flex-col gap-5 pb-2">
                         <div className="max-w-xs">
-                            <DateField label="التاريخ" isRequired value={date} onChange={setDate} hint={date === today ? "اليوم" : undefined} />
+                            <DateField label={t("chargesSheet.date")} isRequired value={date} onChange={setDate} hint={date === today ? t("chargesSheet.today") : undefined} />
                         </div>
 
                         {order.length > 0 ? (
-                            <ol aria-label="سطور المصاريف" className="flex flex-col gap-3">
+                            <ol aria-label={t("chargesSheet.listAria")} className="flex flex-col gap-3">
                                 {order.map((id) => (
                                     <ChargeRowEditor
                                         key={id}
@@ -344,8 +346,8 @@ function ChargesSheet({
                         ) : (
                             <div className="flex flex-col items-center gap-2 rounded-2xl bg-secondary px-4 py-8 text-center">
                                 <IconTile icon={Receipt} color="gray" size="lg" />
-                                <p className="text-md text-secondary">لا توجد مصاريف بعد. اضغط «إضافة مصاريف أخرى» واختر نوع المصروف.</p>
-                                <p className="text-sm text-tertiary">علّم السطر بالنجمة ليظهر وحده في كل مرة.</p>
+                                <p className="text-md text-secondary">{t("chargesSheet.empty")}</p>
+                                <p className="text-sm text-tertiary">{t("chargesSheet.pinHint")}</p>
                             </div>
                         )}
 
@@ -364,31 +366,31 @@ function ChargesSheet({
                     {summary.count > 0 && (
                         <div className="flex flex-col gap-1 text-md" aria-live="polite">
                             <p className="flex flex-wrap items-baseline justify-between gap-x-4">
-                                <span className="text-secondary">المجموع</span>
+                                <span className="text-secondary">{t("chargesSheet.total")}</span>
                                 <bdi className="num text-lg font-semibold text-primary">{moneyLine(summary.total) || "—"}</bdi>
                             </p>
                             {moneyLine(summary.fees) && (
                                 <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-tertiary">
-                                    <span>منها أتعاب (ربح الشركة)</span>
+                                    <span>{t("chargesSheet.fees")}</span>
                                     <bdi className="num">{moneyLine(summary.fees)}</bdi>
                                 </p>
                             )}
                             {c.isShared &&
                                 c.shares.map((s) => (
                                     <p key={s.traderId} className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-tertiary">
-                                        <span>على {s.name}</span>
+                                        <span>{t("chargesSheet.on", { name: s.name })}</span>
                                         <bdi className="num">{summary.perTrader[s.traderId] ? moneyLine(summary.perTrader[s.traderId]) || "0" : "0"}</bdi>
                                     </p>
                                 ))}
-                            {summary.unsplit > 0 && <p className="text-sm text-warning-primary">توزيع بعض المبالغ على التجار لم يكتمل بعد.</p>}
+                            {summary.unsplit > 0 && <p className="text-sm text-warning-primary">{t("chargesSheet.unsplit")}</p>}
                         </div>
                     )}
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                         <Button size="lg" color="secondary" onClick={requestClose}>
-                            {flow ? "تخطي الآن" : t("action.cancel")}
+                            {flow ? t("chargesSheet.skip") : t("action.cancel")}
                         </Button>
                         <Button size="xl" onClick={onSave} isDisabled={!order.length} isLoading={check.pending} showTextWhileLoading>
-                            {flow ? "حفظ المصاريف وإنهاء" : "حفظ المصاريف"}
+                            {flow ? t("chargesSheet.saveAndFinish") : t("chargesSheet.saveCharges")}
                         </Button>
                     </div>
                 </SlideoutMenu.Footer>
@@ -399,14 +401,14 @@ function ChargesSheet({
                 onOpenChange={(o) => !o && !save.pending && setConfirm(null)}
                 isDismissable={!save.pending}
                 size="md"
-                title="تأكيد حفظ المصاريف"
+                title={t("chargesSheet.confirmTitle")}
                 footer={
                     <>
                         <Button size="lg" color="secondary" onClick={() => setConfirm(null)} isDisabled={save.pending}>
-                            رجوع
+                            {t("chargesSheet.back")}
                         </Button>
                         <Button size="lg" onClick={onConfirm} isLoading={save.pending} showTextWhileLoading>
-                            {confirm?.shortfalls.length ? "نعم، احفظ رغم ذلك" : "نعم، احفظ المصاريف"}
+                            {confirm?.shortfalls.length ? t("chargesSheet.confirmNegative") : t("chargesSheet.confirmYes")}
                         </Button>
                     </>
                 }
@@ -418,7 +420,7 @@ function ChargesSheet({
                             {order.map((id) => {
                                 const row = rows[id];
                                 const type = data.chargeTypes.find((x) => x.id === id)!;
-                                const payer = type.isFee ? "ربح الشركة" : data.parties.find((p) => p.id === row.paidByPartyId)?.name;
+                                const payer = type.isFee ? t("chargesSheet.companyProfit") : data.parties.find((p) => p.id === row.paidByPartyId)?.name;
                                 const vault = data.parties.find((p) => p.id === row.paidByPartyId)?.isSelf
                                     ? data.vaults.find((v) => v.id === row.vaultId)?.name
                                     : null;
@@ -440,7 +442,7 @@ function ChargesSheet({
                             })}
                         </ul>
                         <p className="text-sm text-tertiary">
-                            التاريخ: <bdi className="num">{date ? formatDate(date) : "—"}</bdi>
+                            {t("chargesSheet.dateLine")} <bdi className="num">{date ? formatDate(date) : "—"}</bdi>
                         </p>
                         {confirm.shortfalls.length > 0 && (
                             <div
@@ -451,7 +453,7 @@ function ChargesSheet({
                                 <div className="flex flex-col gap-1">
                                     {confirm.shortfalls.map((s) => (
                                         <p key={`${s.vaultId}:${s.currency}`}>
-                                            رصيد «{s.vaultName}» سيصبح <bdi className="num">{formatMoney(s.after, s.currency)}</bdi>.
+                                            {t("moneyForm.shortfall", { vault: s.vaultName, amount: formatMoney(s.after, s.currency) })}
                                         </p>
                                     ))}
                                     <p className="font-semibold">{t("warn.negativeVault")}</p>
@@ -466,12 +468,12 @@ function ChargesSheet({
                 isOpen={leaving}
                 onOpenChange={setLeaving}
                 size="sm"
-                title="تجاهل المصاريف؟"
-                description="لم تُحفظ المصاريف التي اخترتها بعد."
+                title={t("chargesSheet.leaveTitle")}
+                description={t("chargesSheet.leaveDesc")}
                 footer={
                     <>
                         <Button size="lg" color="secondary" onClick={() => setLeaving(false)}>
-                            متابعة
+                            {t("chargesSheet.continue")}
                         </Button>
                         <Button
                             size="lg"
@@ -481,7 +483,7 @@ function ChargesSheet({
                                 onClose();
                             }}
                         >
-                            تجاهل وإغلاق
+                            {t("chargesSheet.discardClose")}
                         </Button>
                     </>
                 }
@@ -537,7 +539,7 @@ function ChargeRowEditor({
                     <IconTile icon={Receipt} color={type.isFee ? "green" : "pink"} size="md" />
                     <h4 className="min-w-0 text-md font-semibold text-balance text-primary">
                         {type.name}
-                        {type.isFee && <span className="ms-2 rounded-full bg-success-primary px-2 py-0.5 text-xs text-success-primary">ربح</span>}
+                        {type.isFee && <span className="ms-2 rounded-full bg-success-primary px-2 py-0.5 text-xs text-success-primary">{t("chargesSheet.row.profit")}</span>}
                     </h4>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -545,7 +547,7 @@ function ChargeRowEditor({
                         onPress={onTogglePin}
                         isDisabled={isSavingPin}
                         aria-pressed={type.isDefaultLine}
-                        aria-label={type.isDefaultLine ? `«${type.name}» سطر افتراضي. اضغط لإلغاء ذلك` : `اجعل «${type.name}» سطراً افتراضياً`}
+                        aria-label={type.isDefaultLine ? t("editor.chargeTypes.pinnedOff", { name: type.name }) : t("editor.chargeTypes.pinOn", { name: type.name })}
                         className={({ isFocusVisible }) =>
                             cx(
                                 "inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold ring-1 transition-[background-color,color,transform] duration-150 ease-smooth ring-inset disabled:cursor-wait disabled:opacity-60 data-pressed:scale-[0.96]",
@@ -557,15 +559,15 @@ function ChargeRowEditor({
                         }
                     >
                         <Star01 className={cx("size-5", type.isDefaultLine && "fill-current")} aria-hidden="true" />
-                        {type.isDefaultLine ? "افتراضي" : "اجعله افتراضياً"}
+                        {type.isDefaultLine ? t("editor.chargeTypes.default") : t("chargesSheet.row.makeDefault")}
                     </AriaButton>
-                    <IconButton icon={AnimatedDelete} label={`إزالة سطر ${type.name}`} tone="danger" onPress={onRemove} />
+                    <IconButton icon={AnimatedDelete} label={t("chargesSheet.row.removeLine", { name: type.name })} tone="danger" onPress={onRemove} />
                 </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
                 <Input
-                    label="المبلغ"
+                    label={t("chargesSheet.row.amount")}
                     isRequired
                     size="lg"
                     inputMode="decimal"
@@ -578,7 +580,7 @@ function ChargeRowEditor({
                 />
                 <div className="flex flex-col gap-1.5">
                     <SegmentedControl
-                        label="العملة"
+                        label={t("chargesSheet.row.currency")}
                         value={row.currency}
                         onChange={(cur) => onChange({ currency: cur, vaultId: payerIsSelf ? vaultFor(data, cur, row.vaultId) : row.vaultId })}
                         options={CURRENCY_OPTIONS}
@@ -591,18 +593,18 @@ function ChargeRowEditor({
                             className="inline-flex min-h-9 cursor-pointer items-center gap-1 self-start rounded-md text-sm font-semibold text-brand-secondary outline-focus-ring hover:underline focus-visible:outline-2 disabled:opacity-60"
                         >
                             <Star01 className="size-4" aria-hidden="true" />
-                            اجعل {row.currency === "USD" ? "الدولار" : "الدينار"} عملته الافتراضية
+                            {t("chargesSheet.row.setDefault", { currency: row.currency === "USD" ? t("chargesSheet.row.usd") : t("chargesSheet.row.iqd") })}
                         </button>
                     )}
                 </div>
             </div>
 
             {type.isFee ? (
-                <p className="text-sm text-tertiary">الأتعاب ربح للشركة: تُسجَّل على التاجر ولا يدفعها أحد.</p>
+                <p className="text-sm text-tertiary">{t("chargesSheet.row.feeNote")}</p>
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2">
                     <SelectField
-                        label="من دفع المبلغ؟"
+                        label={t("chargesSheet.row.payer")}
                         isRequired
                         items={partyItems}
                         value={row.paidByPartyId}
@@ -615,14 +617,14 @@ function ChargeRowEditor({
                     />
                     {payerIsSelf && (
                         <SelectField
-                            label="من أي قاصة؟"
+                            label={t("chargesSheet.row.vault")}
                             isRequired
                             items={vaultItems}
                             value={row.vaultId}
                             onChange={(id) => onChange({ vaultId: id })}
                             isInvalid={!!errors.vaultId}
-                            hint={errors.vaultId ?? (vaultItems.length ? "يصدر لها وصل صرف" : "لا توجد قاصة بهذه العملة")}
-                            placeholder="اختر القاصة"
+                            hint={errors.vaultId ?? (vaultItems.length ? t("chargesSheet.row.vaultHint") : t("chargesSheet.row.noVault"))}
+                            placeholder={t("chargesSheet.row.chooseVault")}
                         />
                     )}
                 </div>
@@ -631,7 +633,7 @@ function ChargeRowEditor({
             {c.isShared && (
                 <div className="flex flex-col gap-3">
                     <SegmentedControl
-                        label="التوزيع على التجار"
+                        label={t("chargesSheet.row.splitLabel")}
                         value={row.splitMode}
                         onChange={(m) => onChange({ splitMode: m })}
                         options={SPLIT_OPTIONS}
@@ -639,7 +641,7 @@ function ChargeRowEditor({
                     />
                     {row.splitMode === "single_trader" && (
                         <SelectField
-                            label="على أي تاجر؟"
+                            label={t("chargesSheet.row.singleTrader")}
                             isRequired
                             items={traderItems}
                             value={row.splitTraderId}
@@ -678,7 +680,7 @@ function ChargeRowEditor({
                     )}
                     {preview?.kind === "remaining" && (
                         <p className={cx("text-sm", errors.manual ? "text-error-primary" : "text-warning-primary")} aria-live="polite">
-                            المتبقي: <bdi className="num font-semibold">{formatMoney(preview.remaining, row.currency)}</bdi>
+                            {t("chargesSheet.row.remaining")} <bdi className="num font-semibold">{formatMoney(preview.remaining, row.currency)}</bdi>
                         </p>
                     )}
                     {errors.manual && preview?.kind !== "remaining" && <p className="text-sm text-error-primary">{errors.manual}</p>}
@@ -687,11 +689,11 @@ function ChargeRowEditor({
 
             {showNote ? (
                 <Input
-                    label={optionalLabel("ملاحظة")}
+                    label={optionalLabel(t("chargesSheet.row.note"))}
                     size="lg"
                     value={row.note}
                     onChange={(v) => onChange({ note: v })}
-                    placeholder="مثال: رقم وصل الكمرك"
+                    placeholder={t("chargesSheet.row.notePlaceholder")}
                     autoFocus={!row.note}
                 />
             ) : (
@@ -701,7 +703,7 @@ function ChargeRowEditor({
                     className="inline-flex cursor-pointer items-center gap-1 self-start rounded-md text-sm text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2"
                 >
                     <Plus className="size-4" aria-hidden="true" />
-                    إضافة ملاحظة
+                    {t("chargesSheet.row.addNote")}
                 </button>
             )}
         </li>
@@ -724,7 +726,7 @@ function AddLineMenu({
     parties: ChargeSheetData["parties"];
     onAdd: (id: string) => void;
 }) {
-    const payer = (x: ChargeSheetData["chargeTypes"][number]) => (x.isFee ? "ربح الشركة" : (parties.find((p) => p.id === x.defaultPartyId)?.name ?? ""));
+    const payer = (x: ChargeSheetData["chargeTypes"][number]) => (x.isFee ? t("chargesSheet.addMenu.profit") : (parties.find((p) => p.id === x.defaultPartyId)?.name ?? ""));
     return (
         <div className="flex flex-col gap-2">
             <Dropdown.Root>
@@ -743,10 +745,10 @@ function AddLineMenu({
                     >
                         <Plus className="size-5" strokeWidth={2.5} />
                     </span>
-                    {types.length ? "إضافة مصاريف أخرى" : "أُضيفت كل أنواع المصاريف"}
+                    {types.length ? t("chargesSheet.addMenu.addMore") : t("chargesSheet.addMenu.allAdded")}
                 </AriaButton>
                 <Dropdown.Popover className="max-h-[60vh] w-[min(22rem,calc(100vw-2rem))] rounded-2xl py-1.5 shadow-xl" placement="top">
-                    <Dropdown.Menu aria-label="أنواع المصاريف" disabledKeys={used.map((x) => x.id)} onAction={(key) => onAdd(String(key))}>
+                    <Dropdown.Menu aria-label={t("chargesSheet.addMenu.typesAria")} disabledKeys={used.map((x) => x.id)} onAction={(key) => onAdd(String(key))}>
                         {types.map((x) => (
                             <Dropdown.Item key={x.id} id={x.id} textValue={x.name} className="group outline-none" unstyled>
                                 <span className="mx-1.5 flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 transition-colors duration-100 group-data-focused:bg-primary_hover group-data-hovered:bg-primary_hover">
@@ -754,7 +756,7 @@ function AddLineMenu({
                                     <span className="flex min-w-0 flex-1 flex-col">
                                         <span className="text-md font-medium text-primary">{x.name}</span>
                                         <span className="truncate text-sm text-tertiary">
-                                            {[payer(x), x.defaultCurrency === "USD" ? "دولار" : "دينار"].filter(Boolean).join(" · ")}
+                                            {[payer(x), x.defaultCurrency === "USD" ? t("chargesSheet.currency.USD") : t("chargesSheet.currency.IQD")].filter(Boolean).join(" · ")}
                                             {x.defaultAmount && (
                                                 <>
                                                     {" · "}
@@ -763,7 +765,7 @@ function AddLineMenu({
                                             )}
                                         </span>
                                     </span>
-                                    {x.isDefaultLine && <Star01 className="size-4 shrink-0 fill-current text-utility-yellow-500" aria-label="افتراضي" />}
+                                    {x.isDefaultLine && <Star01 className="size-4 shrink-0 fill-current text-utility-yellow-500" aria-label={t("chargesSheet.addMenu.defaultAria")} />}
                                 </span>
                             </Dropdown.Item>
                         ))}
@@ -773,7 +775,7 @@ function AddLineMenu({
                                     <IconTile icon={Receipt} color="gray" size="sm" />
                                     <span className="flex min-w-0 flex-1 flex-col">
                                         <span className="text-md font-medium text-tertiary line-through">{x.name}</span>
-                                        <span className="text-sm text-tertiary">مسجّل على هذه الحاوية · غيّره بـ«تعديل»</span>
+                                        <span className="text-sm text-tertiary">{t("chargesSheet.addMenu.usedLine")}</span>
                                     </span>
                                 </span>
                             </Dropdown.Item>
@@ -786,7 +788,7 @@ function AddLineMenu({
                 className="inline-flex min-h-9 items-center gap-1.5 self-center rounded-md text-sm text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2"
             >
                 <Settings01 className="size-4" aria-hidden="true" />
-                إضافة نوع مصروف جديد أو تعديله
+                {t("chargesSheet.addMenu.settingsLink")}
             </a>
         </div>
     );

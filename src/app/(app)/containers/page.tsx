@@ -12,7 +12,7 @@ import { requireSession } from "@/lib/auth";
 import { containersText } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
-export const metadata: Metadata = { title: "الحاويات" };
+export const metadata: Metadata = { title: t("nav.containers") };
 
 export default async function ContainersPage({ searchParams }: { searchParams: Promise<ListSearchParams> }) {
     await requireSession();
@@ -26,8 +26,8 @@ export default async function ContainersPage({ searchParams }: { searchParams: P
             <PageHeader
                 icon={Container}
                 iconColor="orange"
-                title="الحاويات"
-                description={filtered ? `نتائج البحث: ${containersText(total)}` : containersText(total)}
+                title={t("nav.containers")}
+                description={filtered ? t("containersPage.results", { text: containersText(total) }) : containersText(total)}
                 actions={
                     <>
                         {total > 0 && <DownloadLink href={`/export/containers${listQuery({ ...filters, page: 1 })}`}>{t("action.exportExcel")}</DownloadLink>}
@@ -52,34 +52,34 @@ export default async function ContainersPage({ searchParams }: { searchParams: P
                 </div>
             ) : filtered ? (
                 <div className="surface flex flex-col items-center gap-2 py-16 text-center">
-                    <p className="text-lg font-semibold text-primary">لا توجد حاويات تطابق البحث</p>
-                    <p className="text-md text-tertiary">جرّب كلمة أخرى، أو امسح التصفية.</p>
+                    <p className="text-lg font-semibold text-primary">{t("containersPage.emptyFilteredTitle")}</p>
+                    <p className="text-md text-tertiary">{t("containersPage.emptyFilteredHint")}</p>
                     <Button size="md" color="link-color" href="/containers">
-                        عرض كل الحاويات
+                        {t("containersPage.showAll")}
                     </Button>
                 </div>
             ) : (
                 <div className="surface flex flex-col items-center gap-3 py-16 text-center">
-                    <p className="text-lg font-semibold text-primary">لا توجد حاويات بعد</p>
-                    <p className="text-md text-tertiary">ابدأ بإضافة أول حاوية. تحتاج فقط رقم الحاوية وخط الشحن والتاجر.</p>
+                    <p className="text-lg font-semibold text-primary">{t("containersPage.emptyTitle")}</p>
+                    <p className="text-md text-tertiary">{t("containersPage.emptyHint")}</p>
                 </div>
             )}
 
             {pages > 1 && (
-                <nav aria-label="الصفحات" className="flex items-center justify-between gap-3 text-md">
+                <nav aria-label={t("containersPage.pages")} className="flex items-center justify-between gap-3 text-md">
                     {page > 1 ? (
                         <Button size="md" color="secondary" href={listQuery(filters, { page: page - 1 }) || "?"}>
-                            السابق
+                            {t("containersPage.previous")}
                         </Button>
                     ) : (
                         <span />
                     )}
                     <span className="text-tertiary">
-                        صفحة <bdi className="num">{page}</bdi> من <bdi className="num">{pages}</bdi>
+                        {t("containersPage.pagePrefix")} <bdi className="num">{page}</bdi> {t("containersPage.pageOf")} <bdi className="num">{pages}</bdi>
                     </span>
                     {page < pages ? (
                         <Button size="md" color="secondary" href={listQuery(filters, { page: page + 1 })}>
-                            التالي
+                            {t("containersPage.next")}
                         </Button>
                     ) : (
                         <span />

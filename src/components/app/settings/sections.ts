@@ -1,6 +1,7 @@
 import type { FC, SVGProps } from "react";
-import { Anchor, Building07, ClockRewind, Container, CurrencyDollarCircle, Lock01, MarkerPin01, Receipt, ReceiptCheck, Safe, Tag01, Type01, Users01 } from "@untitledui/icons";
+import { Anchor, Building07, ClockCheck, ClockRewind, Container, CurrencyDollarCircle, Lock01, MarkerPin01, Receipt, ReceiptCheck, Safe, Tag01, Type01, Users01 } from "@untitledui/icons";
 import type { TileColor } from "@/components/app/icon-tile";
+import { t } from "@/lib/i18n";
 
 export interface SettingsSection {
     slug: string;
@@ -17,51 +18,46 @@ export interface SettingsGroup {
 
 /**
  * Settings in small groups, each item with its own colored icon (like a phone's Settings app, which this
- * owner already knows how to use). Opening balances, import and the audit log viewer arrive in Phase 2.
+ * owner already knows how to use). Titles and descriptions live in src/messages/ar.json.
  */
 export const SETTINGS_GROUPS: SettingsGroup[] = [
     {
-        title: "الشركة والمال",
+        title: t("settings.groups.companyMoney"),
         sections: [
-            { slug: "company", title: "معلومات الشركة", description: "الاسم والهاتف والعنوان ونص أسفل الوصل", icon: Building07, color: "brand" },
-            { slug: "vaults", title: "القاصات", description: "القاصة التي تُختار أولاً لكل عملة", icon: Safe, color: "gold" },
-            { slug: "currency", title: "سعر الصرف والتنبيهات", description: "سعر الدولار الافتراضي وأيام التنبيه", icon: CurrencyDollarCircle, color: "green" },
-            { slug: "receipts", title: "الوصولات", description: "حرف الوصل والرقم التالي", icon: ReceiptCheck, color: "teal" },
+            { slug: "company", title: t("settings.sections.company.title"), description: t("settings.sections.company.description"), icon: Building07, color: "brand" },
+            { slug: "vaults", title: t("settings.sections.vaults.title"), description: t("settings.sections.vaults.description"), icon: Safe, color: "gold" },
+            { slug: "currency", title: t("settings.sections.currency.title"), description: t("settings.sections.currency.description"), icon: CurrencyDollarCircle, color: "green" },
+            { slug: "receipts", title: t("settings.sections.receipts.title"), description: t("settings.sections.receipts.description"), icon: ReceiptCheck, color: "teal" },
         ],
     },
     {
-        title: "المصاريف",
+        title: t("settings.groups.expenses"),
         sections: [
-            { slug: "charge-types", title: "أنواع المصاريف", description: "كمرك، غرامات، نقل، أتعاب… والسطور الافتراضية وعملتها", icon: Receipt, color: "pink" },
-            { slug: "parties", title: "الجهات", description: "شركات التخليص والشركاء الذين يدفعون المصاريف", icon: Users01, color: "purple" },
-            { slug: "expense-categories", title: "تصنيفات المصاريف العامة", description: "إيجار، رواتب، وقود…", icon: Tag01, color: "red" },
+            { slug: "charge-types", title: t("settings.sections.chargeTypes.title"), description: t("settings.sections.chargeTypes.description"), icon: Receipt, color: "pink" },
+            { slug: "parties", title: t("settings.sections.parties.title"), description: t("settings.sections.parties.description"), icon: Users01, color: "purple" },
+            { slug: "expense-categories", title: t("settings.sections.expenseCategories.title"), description: t("settings.sections.expenseCategories.description"), icon: Tag01, color: "red" },
         ],
     },
     {
-        title: "الحاويات",
+        title: t("settings.groups.containers"),
         sections: [
-            { slug: "shipping-lines", title: "خطوط الشحن", description: "الخطوط وشعاراتها: MSC، Maersk، CMA CGM…", icon: Anchor, color: "blue" },
-            { slug: "ports", title: "موانئ التحميل", description: "الموانئ التي تُحمَّل منها الحاويات", icon: MarkerPin01, color: "sky" },
-            { slug: "sizes", title: "أحجام الحاويات", description: "الطول والحجم لتقسيم الحاويات المشتركة", icon: Container, color: "orange" },
+            { slug: "shipping-lines", title: t("settings.sections.shippingLines.title"), description: t("settings.sections.shippingLines.description"), icon: Anchor, color: "blue" },
+            { slug: "ports", title: t("settings.sections.ports.title"), description: t("settings.sections.ports.description"), icon: MarkerPin01, color: "sky" },
+            { slug: "sizes", title: t("settings.sections.sizes.title"), description: t("settings.sections.sizes.description"), icon: Container, color: "orange" },
         ],
     },
     {
-        title: "الحماية",
+        title: t("settings.groups.protection"),
         sections: [
-            {
-                slug: "restore",
-                title: "نقاط الاسترجاع",
-                description: "احفظ نسخة من كل بياناتك وارجع إليها، أو ابدأ من جديد",
-                icon: ClockRewind,
-                color: "teal",
-            },
+            { slug: "restore", title: t("settings.sections.restore.title"), description: t("settings.sections.restore.description"), icon: ClockRewind, color: "teal" },
+            { slug: "audit", title: t("audit.title"), description: t("audit.description"), icon: ClockCheck, color: "gray" },
         ],
     },
     {
-        title: "هذا الجهاز وحسابي",
+        title: t("settings.groups.deviceAccount"),
         sections: [
-            { slug: "display", title: "العرض", description: "حجم الخط على هذا الجهاز", icon: Type01, color: "indigo" },
-            { slug: "account", title: "الحساب", description: "تغيير كلمة المرور وتسجيل الخروج", icon: Lock01, color: "gray" },
+            { slug: "display", title: t("settings.sections.display.title"), description: t("settings.sections.display.description"), icon: Type01, color: "indigo" },
+            { slug: "account", title: t("settings.sections.account.title"), description: t("settings.sections.account.description"), icon: Lock01, color: "gray" },
         ],
     },
 ];

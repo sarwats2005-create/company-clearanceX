@@ -9,6 +9,7 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { saveShippingLineBrandAction } from "@/features/settings/actions";
 import { useAction } from "@/hooks/use-action";
+import { t } from "@/lib/i18n";
 import { imageToDataUrl } from "@/lib/image-to-data-url";
 import { SimpleListEditor } from "./simple-list-editor";
 
@@ -27,7 +28,7 @@ export function ShippingLinesEditor({ items }: { items: Line[] }) {
     const [website, setWebsite] = useState("");
     const [reading, setReading] = useState(false);
     const fileRef = useRef<HTMLInputElement>(null);
-    const save = useAction(saveShippingLineBrandAction, { success: "تم حفظ الشعار", onSuccess: () => setEditing(null) });
+    const save = useAction(saveShippingLineBrandAction, { success: t("editor.shippingLines.saved"), onSuccess: () => setEditing(null) });
 
     const open = (l: Line) => {
         setEditing(l);
@@ -40,13 +41,13 @@ export function ShippingLinesEditor({ items }: { items: Line[] }) {
             <SimpleListEditor
                 kind="shipping_lines"
                 items={items}
-                addLabel="خط شحن جديد"
-                placeholder="مثال: PIL"
+                addLabel={t("editor.shippingLines.addLabel")}
+                placeholder={t("editor.shippingLines.placeholder")}
                 dirLtr
                 leading={(l) => <ShippingLineLogo line={l} size="lg" />}
                 extra={(l) => (
                     <Button size="md" color="secondary" iconLeading={Image01} onClick={() => open(l)}>
-                        الشعار
+                        {t("editor.shippingLines.logo")}
                     </Button>
                 )}
             />
@@ -54,16 +55,16 @@ export function ShippingLinesEditor({ items }: { items: Line[] }) {
             <AppDialog
                 isOpen={!!editing}
                 onOpenChange={(o) => !save.pending && !o && setEditing(null)}
-                title={editing ? `شعار ${editing.name}` : ""}
-                description="ارفع صورة الشعار من جهازك، أو اكتب موقع الخط ليظهر شعاره تلقائياً."
+                title={editing ? t("editor.shippingLines.logoTitle", { name: editing.name }) : ""}
+                description={t("editor.shippingLines.description")}
                 size="sm"
                 footer={
                     <>
                         <Button color="secondary" size="lg" onClick={() => setEditing(null)} isDisabled={save.pending}>
-                            إلغاء
+                            {t("action.cancel")}
                         </Button>
                         <Button size="lg" isLoading={save.pending} showTextWhileLoading onClick={() => editing && save.run({ id: editing.id, logo, website })}>
-                            حفظ
+                            {t("action.save")}
                         </Button>
                     </>
                 }
@@ -91,24 +92,24 @@ export function ShippingLinesEditor({ items }: { items: Line[] }) {
                                     }}
                                 />
                                 <Button size="md" iconLeading={Upload01} isLoading={reading} onClick={() => fileRef.current?.click()}>
-                                    رفع صورة
+                                    {t("editor.shippingLines.upload")}
                                 </Button>
                                 {logo && (
                                     <Button size="md" color="tertiary-destructive" iconLeading={AnimatedDelete} onClick={() => setLogo(null)}>
-                                        إزالة الصورة
+                                        {t("editor.shippingLines.remove")}
                                     </Button>
                                 )}
                             </div>
                         </div>
                         <Input
-                            label="موقع الخط (اختياري)"
+                            label={t("editor.shippingLines.websiteLabel")}
                             size="lg"
                             placeholder="maersk.com"
                             value={website}
                             onChange={setWebsite}
                             inputClassName="[direction:ltr] text-end"
                             isInvalid={!!save.fieldErrors.website}
-                            hint={save.fieldErrors.website ?? "إن لم ترفع صورة، نعرض شعار الخط المحفوظ في البرنامج، أو شعار هذا الموقع."}
+                            hint={save.fieldErrors.website ?? t("editor.shippingLines.websiteHint")}
                         />
                         {save.fieldErrors.logo && <p className="text-sm text-error-primary">{save.fieldErrors.logo}</p>}
                     </div>

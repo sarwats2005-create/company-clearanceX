@@ -196,12 +196,23 @@ CREATE TRIGGER cc_restore_points_immutable
 REVOKE EXECUTE ON FUNCTION cc_lock_tables(text[], text) FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION cc_wipe_tables(text[]) FROM PUBLIC;
 
+-- Data-changing functions are not callable by PUBLIC (every role that can connect). Only the owner and the
+-- app's restricted user may call them, so a leaked login for another role cannot wipe or restore data.
+REVOKE EXECUTE ON FUNCTION cc_create_restore_point(text, restore_point_kind, uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION cc_restore_from_point(uuid, uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION cc_reset_data(boolean, uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION cc_delete_restore_point(uuid) FROM PUBLIC;
+
 -- The app's restricted user (when it exists) reads points but writes them only through the functions.
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'clearance_app') THEN
         REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON restore_points FROM clearance_app;
         GRANT SELECT ON restore_points TO clearance_app;
+        GRANT EXECUTE ON FUNCTION cc_create_restore_point(text, restore_point_kind, uuid) TO clearance_app;
+        GRANT EXECUTE ON FUNCTION cc_restore_from_point(uuid, uuid) TO clearance_app;
+        GRANT EXECUTE ON FUNCTION cc_reset_data(boolean, uuid) TO clearance_app;
+        GRANT EXECUTE ON FUNCTION cc_delete_restore_point(uuid) TO clearance_app;
     END IF;
 END;
 $$;

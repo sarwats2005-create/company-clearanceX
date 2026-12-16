@@ -12,6 +12,7 @@ import type { ReceiptView } from "@/features/money/queries";
 import { updateCompanyAction } from "@/features/settings/actions";
 import { useAction } from "@/hooks/use-action";
 import { todayISO } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { imageToDataUrl } from "@/lib/image-to-data-url";
 
 interface Values {
@@ -27,22 +28,22 @@ interface Values {
 function sample(v: Values): ReceiptView {
     return {
         id: "preview",
-        receiptNo: "ق-000001",
+        receiptNo: t("editor.company.sample.receiptNo"),
         receiptKind: "in",
         type: "receive_from_trader",
-        title: "وصل قبض",
+        title: t("editor.company.sample.title"),
         date: todayISO(),
         description: "",
         amount: "1500000",
         currency: "IQD",
-        words: "مليون وخمسمائة ألف دينار عراقي",
+        words: t("editor.company.sample.words"),
         lines: [
-            ["استلمنا من", "التاجر أحمد كاظم"],
-            ["إلى", "القاصة الرئيسية"],
-            ["البيان", "دفعة عن الحاوية MSCU4829175"],
+            [t("editor.company.sample.fromLabel"), t("editor.company.sample.fromValue")],
+            [t("editor.company.sample.toLabel"), t("editor.company.sample.toValue")],
+            [t("editor.company.sample.noteLabel"), t("editor.company.sample.noteValue")],
         ],
         company: {
-            name: v.name || "اسم الشركة",
+            name: v.name || t("editor.company.sample.companyFallback"),
             nameEn: v.nameEn || null,
             logo: v.logo,
             phone: v.phone || null,
@@ -68,7 +69,7 @@ export function CompanyForm({ initial }: { initial: Values }) {
     const [v, setV] = useState(initial);
     const [reading, setReading] = useState(false);
     const fileRef = useRef<HTMLInputElement>(null);
-    const save = useAction(updateCompanyAction, { success: "تم الحفظ. الوصولات الجديدة والقديمة تظهر بهذه المعلومات" });
+    const save = useAction(updateCompanyAction, { success: t("editor.company.saved") });
     const set = (k: Exclude<keyof Values, "logo">) => (value: string) => setV((s) => ({ ...s, [k]: value }));
     const err = save.fieldErrors;
 
@@ -81,20 +82,20 @@ export function CompanyForm({ initial }: { initial: Values }) {
                     save.run(v);
                 }}
             >
-                <CardTitle icon={Building07} color="brand" title="بيانات الشركة" hint="تظهر في أعلى كل وصل وكشف حساب" />
+                <CardTitle icon={Building07} color="brand" title={t("editor.company.title")} hint={t("editor.company.hint")} />
 
                 <div className="flex flex-col gap-3 rounded-2xl bg-secondary p-4 sm:flex-row sm:items-center">
                     <div className="flex size-24 shrink-0 items-center justify-center self-center rounded-full border-2 border-dashed border-primary bg-primary p-2">
                         {v.logo ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={v.logo} alt="شعار الشركة" className="size-full rounded-full object-contain" />
+                            <img src={v.logo} alt={t("editor.company.logoAlt")} className="size-full rounded-full object-contain" />
                         ) : (
-                            <span className="text-center text-sm text-tertiary">بدون شعار</span>
+                            <span className="text-center text-sm text-tertiary">{t("editor.company.noLogo")}</span>
                         )}
                     </div>
                     <div className="flex flex-1 flex-col gap-2">
-                        <p className="text-md font-semibold text-primary">شعار الشركة</p>
-                        <p className="text-sm text-tertiary">يظهر في وسط أعلى الوصل. يفضّل صورة مربعة بخلفية بيضاء أو شفافة.</p>
+                        <p className="text-md font-semibold text-primary">{t("editor.company.logoTitle")}</p>
+                        <p className="text-sm text-tertiary">{t("editor.company.logoHint")}</p>
                         <input
                             ref={fileRef}
                             type="file"
@@ -115,11 +116,11 @@ export function CompanyForm({ initial }: { initial: Values }) {
                         />
                         <div className="flex flex-wrap gap-2">
                             <Button size="md" color="secondary" iconLeading={Upload01} isLoading={reading} onClick={() => fileRef.current?.click()}>
-                                {v.logo ? "تغيير الشعار" : "رفع الشعار"}
+                                {v.logo ? t("editor.company.changeLogo") : t("editor.company.uploadLogo")}
                             </Button>
                             {v.logo && (
                                 <Button size="md" color="tertiary-destructive" iconLeading={AnimatedDelete} onClick={() => setV((s) => ({ ...s, logo: null }))}>
-                                    إزالة الشعار
+                                    {t("editor.company.removeLogo")}
                                 </Button>
                             )}
                         </div>
@@ -128,36 +129,36 @@ export function CompanyForm({ initial }: { initial: Values }) {
                 </div>
 
                 <Input
-                    label="اسم الشركة"
+                    label={t("editor.company.name")}
                     size="lg"
                     isRequired
                     value={v.name}
                     onChange={set("name")}
                     isInvalid={!!err.name}
-                    hint={err.name ?? "بالعربي، يظهر على يمين الوصل"}
+                    hint={err.name ?? t("editor.company.nameHint")}
                 />
                 <Input
-                    label="اسم الشركة بالإنجليزي (اختياري)"
+                    label={t("editor.company.nameEn")}
                     size="lg"
                     value={v.nameEn}
                     onChange={set("nameEn")}
                     inputClassName="[direction:ltr] text-start"
                     placeholder="Al-Basra Clearance Co."
                     isInvalid={!!err.nameEn}
-                    hint={err.nameEn ?? "يظهر على يسار الوصل، مثل أوراق الشركات العراقية"}
+                    hint={err.nameEn ?? t("editor.company.nameEnHint")}
                 />
-                <Input label="الهاتف" size="lg" value={v.phone} onChange={set("phone")} inputClassName="[direction:ltr] text-end" placeholder="0770 000 0000" />
-                <Input label="العنوان" size="lg" value={v.address} onChange={set("address")} placeholder="البصرة - العشار" />
-                <TextArea label="نص أسفل الوصل" rows={3} value={v.receiptFooter} onChange={set("receiptFooter")} placeholder="مثال: شكراً لتعاملكم معنا" />
+                <Input label={t("editor.common.phone")} size="lg" value={v.phone} onChange={set("phone")} inputClassName="[direction:ltr] text-end" placeholder="0770 000 0000" />
+                <Input label={t("editor.company.address")} size="lg" value={v.address} onChange={set("address")} placeholder={t("editor.company.addressPlaceholder")} />
+                <TextArea label={t("editor.company.footer")} rows={3} value={v.receiptFooter} onChange={set("receiptFooter")} placeholder={t("editor.company.footerPlaceholder")} />
                 <div>
                     <Button type="submit" size="lg" isLoading={save.pending}>
-                        حفظ
+                        {t("action.save")}
                     </Button>
                 </div>
             </form>
 
             <section aria-labelledby="preview-title" className="flex flex-col gap-4 surface p-4 md:p-6">
-                <CardTitle id="preview-title" icon={Eye} color="gray" title="هكذا يظهر الوصل" hint="معاينة مباشرة. اضغط «حفظ» لتطبيقها على كل الوصولات" />
+                <CardTitle id="preview-title" icon={Eye} color="gray" title={t("editor.company.previewTitle")} hint={t("editor.company.previewHint")} />
                 <div className="overflow-hidden rounded-xl ring-1 ring-secondary">
                     <ReceiptDocument r={sample(v)} />
                 </div>

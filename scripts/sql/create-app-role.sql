@@ -26,6 +26,11 @@ REVOKE UPDATE, DELETE, TRUNCATE ON journal_lines, container_charge_allocations, 
 REVOKE DELETE, TRUNCATE ON journal_entries, container_charges, entry_containers FROM clearance_app;
 -- Restore points are written only by the database's own functions (src/db/sql/0003_restore_points.sql).
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON restore_points FROM clearance_app;
+-- The app calls these guarded functions; PUBLIC (any other role) cannot.
+GRANT EXECUTE ON FUNCTION cc_create_restore_point(text, restore_point_kind, uuid) TO clearance_app;
+GRANT EXECUTE ON FUNCTION cc_restore_from_point(uuid, uuid) TO clearance_app;
+GRANT EXECUTE ON FUNCTION cc_reset_data(boolean, uuid) TO clearance_app;
+GRANT EXECUTE ON FUNCTION cc_delete_restore_point(uuid) TO clearance_app;
 
 -- 5. Never let the app create objects in the schema (default since Postgres 15; stated explicitly).
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;

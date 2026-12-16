@@ -36,8 +36,8 @@ export function FillBar({ unit, rows, capacity, sizeLabel, className }: { unit: 
 
     return (
         <div className={cx("flex flex-col gap-2", className)}>
-            <span className="text-sm font-medium text-secondary">امتلاء الحاوية{captionCapacity}</span>
-            <div className="flex h-3 w-full overflow-hidden rounded-full bg-secondary ring-1 ring-secondary ring-inset" role="img" aria-label="امتلاء الحاوية">
+            <span className="text-sm font-medium text-secondary">{t("containerForm.fill")}{captionCapacity}</span>
+            <div className="flex h-3 w-full overflow-hidden rounded-full bg-secondary ring-1 ring-secondary ring-inset" role="img" aria-label={t("containerForm.fill")}>
                 {rows.map((r, i) => (
                     <span
                         key={r.traderId + i}
@@ -50,25 +50,25 @@ export function FillBar({ unit, rows, capacity, sizeLabel, className }: { unit: 
                 {rows.map((r, i) => (
                     <span key={r.traderId + i} className="inline-flex items-center gap-1.5">
                         <span aria-hidden="true" className={cx("size-2 rounded-full", SHARE_COLORS[i % SHARE_COLORS.length])} />
-                        {r.name || `تاجر ${i + 1}`}
+                        {r.name || t("containerForm.traderN", { n: i + 1 })}
                         {unit !== "equal" && r.shareValue ? <bdi className="num">{unitText(unit, r.shareValue)}</bdi> : null}
                     </span>
                 ))}
                 {fill.free !== null && unit !== "percent" && Number(fill.free) > 0 && (
                     <span className="inline-flex items-center gap-1.5">
                         <span aria-hidden="true" className="size-2 rounded-full bg-quaternary ring-1 ring-secondary" />
-                        فارغ <bdi className="num">{unitText(unit, fill.free)}</bdi>
+                        {t("containerForm.free")} <bdi className="num">{unitText(unit, fill.free)}</bdi>
                     </span>
                 )}
             </p>
             {fill.over && unit !== "percent" && <p className="text-sm text-warning-primary">{t("warn.sharesOverCapacity")}</p>}
             {rows.length > 1 && (
                 <p className="text-sm text-secondary">
-                    ستُقسَّم المصاريف:{" "}
+                    {t("containerForm.splitCharges")}{" "}
                     {rows.map((r, i) => (
                         <span key={r.traderId + i}>
                             {i > 0 && " · "}
-                            {r.name || `تاجر ${i + 1}`} <bdi className="num">{percents[i]?.percent ?? "0"}%</bdi>
+                            {r.name || t("containerForm.traderN", { n: i + 1 })} <bdi className="num">{percents[i]?.percent ?? "0"}%</bdi>
                         </span>
                     ))}
                 </p>

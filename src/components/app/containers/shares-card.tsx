@@ -23,7 +23,7 @@ interface Share {
 
 /** "الحصص" on a shared container's page (PRD §8.6): fill bar, one row per trader, and the per-trader delivered tick. */
 export function SharesCard({ containerId, unit, shares, capacity, sizeLabel, today }: { containerId: string; unit: SplitUnit | null; shares: Share[]; capacity: string | null; sizeLabel: string | null; today: string }) {
-    const tick = useAction(setShareDeliveredAction, { success: "تم الحفظ" });
+    const tick = useAction(setShareDeliveredAction, { success: t("toast.saved") });
     const percents = sharePercents(unit, shares);
 
     return (
@@ -32,11 +32,11 @@ export function SharesCard({ containerId, unit, shares, capacity, sizeLabel, tod
                 id="shares-title"
                 icon={Users01}
                 color="purple"
-                title="الحصص"
+                title={t("containersUi.shares.title")}
                 hint={unit ? t(`splitUnit.${unit}`) : undefined}
                 actions={
                     <Button size="md" color="link-color" href={`/containers/${containerId}/edit#sec-shares`}>
-                        تعديل الحصص
+                        {t("containersUi.shares.editShares")}
                     </Button>
                 }
             />
@@ -57,13 +57,13 @@ export function SharesCard({ containerId, unit, shares, capacity, sizeLabel, tod
                                     </bdi>
                                 ) : null}
                                 {unit !== "equal" && s.shareValue ? " · " : ""}
-                                <bdi className="num">{percents[i]?.percent}%</bdi> من المصاريف
+                                <bdi className="num">{percents[i]?.percent}%</bdi> {t("containersUi.shares.fromCharges")}
                                 {s.goods ? ` · ${s.goods}` : ""}
                             </span>
                         </div>
                         <Checkbox
                             size="md"
-                            label={s.deliveredOn ? `سُلّم ${formatDate(s.deliveredOn)}` : "سُلّم للتاجر"}
+                            label={s.deliveredOn ? t("containersUi.shares.deliveredOn", { date: formatDate(s.deliveredOn) }) : t("containersUi.shares.delivered")}
                             isSelected={!!s.deliveredOn}
                             isDisabled={tick.pending}
                             onChange={(on) => tick.run(containerId, s.traderId, on ? today : null)}

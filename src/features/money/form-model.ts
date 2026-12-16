@@ -1,10 +1,9 @@
 /** Pure state of the money forms (PRD §8.7): defaults, linked cross-currency fields, checks, and the action input. */
 import Decimal from "decimal.js";
 import type { Currency, VaultKind } from "@/db/schema";
-import { formatMoney } from "@/lib/format";
 import { normalizeDigits, parseAmount } from "@/lib/money";
 import { type SentenceInput, convertAtRate, moneySentence, rateOf } from "./describe";
-import { type PaymentPlan, type TraderDebts, defaultPasses, planPayment } from "./payment-plan";
+import { type PaymentPlan, type TraderDebts, planPayment } from "./payment-plan";
 import { type MoneyInput, type MoneyKind, type PayReason, otherCurrency } from "./schemas";
 
 export type Balances = Record<Currency, string>;
@@ -48,10 +47,6 @@ export interface MoneyFormState {
     /** The reason (البيان). Optional (the app writes one when empty); for a customer's payment it is written for the owner until he edits it. */
     note: string;
     noteTouched: boolean;
-    /** Customer payment: hand the companies' share to them now ("أسلّمها الآن"). */
-    passOn: boolean;
-    /** Amounts the owner typed per company (empty = the suggested amount). */
-    passAmounts: Record<string, string>;
     /** "الدفع بعملة أخرى" (receive from a trader / pay a party). */
     fxOn: boolean;
     rate: string;
@@ -99,8 +94,6 @@ export function emptyForm(kind: MoneyKind, o: MoneyFormOptions, today: string, p
         payee: "",
         note: "",
         noteTouched: false,
-        passOn: false,
-        passAmounts: {},
         fxOn: false,
         rate: o.defaultRate,
         debtAmount: "",
@@ -175,24 +168,13 @@ export type FormErrors = Record<string, string>;
 const needsVault: MoneyKind[] = ["receive_trader", "receive_party", "deposit", "pay_party", "pay_trader", "withdraw", "expense"];
 
 /** What the form can tell the owner before asking the server. Keys match the server's field names. */
-export function validateForm(kind: MoneyKind, f: MoneyFormState, extra?: PaymentExtra): FormErrors {
+export function validateForm(kind: MoneyKind, f: MoneyFormState): FormErrors {
     const e: FormErrors = {};
     const pos = (raw: string, c: Currency) => {
         const a = parseAmount(raw, c);
         return a !== null && Number(a) > 0;
     };
     if (!f.date) e.date = "اختر التاريخ";
-    if (kind === "receive_trader" && extra?.plan && f.passOn) {
-        const debtCur = f.fxOn ? otherCurrency(f.currency) : f.currency;
-        const debt = parseAmount(f.fxOn ? f.debtAmount : f.amount, debtCur);
-        const passes = passesFor(f, extra);
-        for (const p of passes) {
-            if (parseAmount(p.amount, debtCur) === null) e[`passes.${p.partyId}`] = "اكتب المبلغ";
-            else if (new Decimal(parseAmount(p.amount, debtCur)!).gt(extra.debts?.owed[p.partyId] ?? 0)) e[`passes.${p.partyId}`] = "أكبر مما لها علينا";
-        }
-        const total = passes.reduce((s, p) => s.plus(parseAmount(p.amount, debtCur) ?? 0), new Decimal(0));
-        if (debt !== null && total.gt(debt)) e.passes = "ما يُسلَّم للجهات أكبر من الدفعة";
-    }
     if ((kind === "receive_trader" || kind === "pay_trader") && !f.traderId) e.traderId = "اختر التاجر";
     if ((kind === "receive_party" || kind === "pay_party") && !f.partyId) e.partyId = "اختر الجهة";
     if (kind === "expense" && !f.categoryId) e.categoryId = "اختر التصنيف";
@@ -221,7 +203,8 @@ export function toMoneyInput(kind: MoneyKind, f: MoneyFormState, allowNegative: 
                 ...cash,
                 traderId: f.traderId ?? "",
                 fx,
-                passes: f.passOn ? passesFor(f, extra).map(({ partyId, amount }) => ({ partyId, amount })) : [],
+                // Every payment goes whole into the vault (owner, 2026-12-05): no hand-over rows are sent.
+                passes: [],
             };
         case "pay_party":
             return { kind, ...common, ...cash, partyId: f.partyId ?? "", fx };
@@ -298,24 +281,6 @@ export function paymentPlanFor(f: MoneyFormState, debts: TraderDebts | null | un
     const d = debtSide(f);
     if (!debts || !d.amount || debts.currency !== d.currency || Number(d.amount) <= 0) return null;
     return planPayment(debts.buckets, debts.paidBefore, d.amount);
-}
-
-/** Per company: the suggested hand-over, replaced by what the owner typed. */
-export function passesFor(f: MoneyFormState, extra?: PaymentExtra): { partyId: string; partyName: string; suggested: string; amount: string }[] {
-    if (!extra?.plan || !extra.debts) return [];
-    const suggested = new Map(defaultPasses(extra.plan, extra.debts.owed).map((p) => [p.partyId, p.amount]));
-    return extra.plan.byParty
-        .filter((p) => Number(extra.debts!.owed[p.partyId] ?? 0) > 0)
-        .map((p) => {
-            const s = suggested.get(p.partyId) ?? "0";
-            const typed = f.passAmounts[p.partyId];
-            return {
-                partyId: p.partyId,
-                partyName: p.partyName,
-                suggested: s,
-                amount: typed !== undefined && typed.trim() !== "" ? typed : formatMoney(s, extra.debts!.currency, { symbol: false }),
-            };
-        });
 }
 
 /** The reason written for the owner on a customer's payment: "دفعة من أحمد عن الحاوية MSCU…". */

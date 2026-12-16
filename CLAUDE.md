@@ -61,8 +61,10 @@ This applies to all file types including:
 
 ```bash
 # Development
-npm run dev               # Start Vite development server (http://localhost:5173)
-npm run build            # Build for production (TypeScript compilation + Vite build)
+pnpm dev                 # Start Next.js dev server (http://localhost:3000)
+pnpm build               # Build for production
+pnpm typecheck           # TypeScript check
+pnpm test                # Vitest unit and integration tests
 ```
 
 ## Project Structure

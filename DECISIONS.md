@@ -149,5 +149,19 @@ whole into the vault. Stage `exited` (خروج من أم قصر, `exited_on`) si
 Bright gradient `IconTile`s are for tap targets only; section titles and list rows use `IconTile soft` (tinted background, ring).
 A page section is a `Section` zone (soft tile + `h2` + hint + bottom line); cards inside it hold content and never nest. Long
 detail pages split into server-rendered `LinkTabs` driven by `?tab=` with `#tabs` anchors; the top card and main buttons stay
-above the tabs, and no feature moved off the page. The home list shows `HOME_PAGE_SIZE = 6` and links to `/containers` with the
-same status filter.
+above the tabs, and no feature moved off the page. The home list shows `HOME_PAGE_SIZE = 6` and links to `/containers` with the same status filter.
+
+## Quality pass (2026-12-15)
+- Removed the dead hand-over UI/code from the customer payment form (`PaymentCoverage`, `form-model`). Every payment goes whole into the vault (owner, 2026-12-05); the server still refuses `passes` and the old test stays.
+- CI (`.github/workflows/build.yml`) now uses pnpm with the frozen lockfile and runs typecheck, RTL lint, all tests against a Postgres 16 service, and the production build.
+- Restore/reset SQL functions (`cc_create_restore_point`, `cc_restore_from_point`, `cc_reset_data`, `cc_delete_restore_point`) are no longer executable by PUBLIC; only the owner and `clearance_app` may call them. `create-app-role.sql` grants them to `clearance_app`.
+- Server actions now validate list kinds, directions, ids and receipt kinds with zod (`settings/actions.ts`, `containers/actions.ts`).
+- Added `src/app/error.tsx`, `src/app/global-error.tsx` and `src/app/(app)/loading.tsx` (Next.js 16: `error: unknown`, `retry()`), plus `src/lib/logger.ts` for structured error lines.
+- Added expression trigram indexes (`src/db/sql/0005_search_indexes.sql`) that match the folded/compact search expressions.
+- Docs/config cleanup: real `README.md`, fixed dev commands in `CLAUDE.md`, removed `[TEMPLATE]` from `.env.example`, ignored local tool folders.
+
+## Next phase (2026-12-15)
+- Added the audit log viewer at Settings → الحماية → سجل العمليات (`src/app/(app)/settings/audit/page.tsx`, `src/features/audit/queries.ts`, `src/features/audit/model.ts`). It reads `audit_log` only (the table is already immutable), filters by action and section, pages 30 rows at a time, shows only owner-friendly field changes, and links to the changed page when one exists. New indexes: `src/db/sql/0006_audit_indexes.sql`.
+- Started the string move to `src/messages/ar.json`: all Settings group/section titles and descriptions, Settings descriptions, and every string of the new audit page now use `t()`.
+- `getContainer` now reads `needsCharges` inside its main query instead of a second query.
+- Review fixes: Settings pages pass a section `slug` to `SectionShell` instead of matching the title text, so section icons/colors never depend on string agreement. Settings page titles, metadata and small page strings now use `ar.json`. The audit page clamps and redirects page numbers that are too large or past the end, uses proper labels for filters and paging, and only formats currency when the field is `currency`.

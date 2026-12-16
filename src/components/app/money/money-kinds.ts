@@ -3,25 +3,26 @@ import { ArrowCircleDown, ArrowCircleUp, Building07, CoinsSwap01, Receipt, Switc
 import type { TileColor } from "@/components/app/icon-tile";
 import type { EntryType, ReceiptKind } from "@/db/schema";
 import type { MoneyKind } from "@/features/money/schemas";
+import { t } from "@/lib/i18n";
 
 export type MoneyGroup = "in" | "out" | "internal";
 
 export const MONEY_KIND_META: Record<MoneyKind, { title: string; hint: string; icon: FC<SVGProps<SVGSVGElement>>; group: MoneyGroup; color: TileColor }> = {
-    receive_trader: { title: "قبض من تاجر", hint: "تاجر يسدد ما عليه", icon: User01, group: "in", color: "green" },
-    receive_party: { title: "قبض من جهة", hint: "شركة أو شريك يرجع لنا مبلغاً", icon: Building07, group: "in", color: "teal" },
-    deposit: { title: "إيداع", hint: "من مالك الشخصي إلى القاصة", icon: ArrowCircleDown, group: "in", color: "sky" },
-    pay_party: { title: "دفع لجهة", hint: "تسديد ما علينا لشركة أو شريك", icon: Building07, group: "out", color: "red" },
-    pay_trader: { title: "دفع لتاجر", hint: "إرجاع مبلغ أو سلفة لتاجر", icon: User01, group: "out", color: "orange" },
-    withdraw: { title: "سحب", hint: "من القاصة لنفسك", icon: ArrowCircleUp, group: "out", color: "pink" },
-    expense: { title: "مصروف عام", hint: "إيجار، رواتب، وقود وغيرها", icon: Receipt, group: "out", color: "purple" },
-    transfer: { title: "تحويل بين القاصات", hint: "نقل مبلغ من قاصة إلى أخرى", icon: SwitchHorizontal01, group: "internal", color: "blue" },
-    exchange: { title: "تصريف عملة", hint: "دينار ⇄ دولار بسعر صرف تكتبه", icon: CoinsSwap01, group: "internal", color: "indigo" },
+    receive_trader: { title: t("moneyKind.meta.receive_trader.title"), hint: t("moneyKind.meta.receive_trader.hint"), icon: User01, group: "in", color: "green" },
+    receive_party: { title: t("moneyKind.meta.receive_party.title"), hint: t("moneyKind.meta.receive_party.hint"), icon: Building07, group: "in", color: "teal" },
+    deposit: { title: t("moneyKind.meta.deposit.title"), hint: t("moneyKind.meta.deposit.hint"), icon: ArrowCircleDown, group: "in", color: "sky" },
+    pay_party: { title: t("moneyKind.meta.pay_party.title"), hint: t("moneyKind.meta.pay_party.hint"), icon: Building07, group: "out", color: "red" },
+    pay_trader: { title: t("moneyKind.meta.pay_trader.title"), hint: t("moneyKind.meta.pay_trader.hint"), icon: User01, group: "out", color: "orange" },
+    withdraw: { title: t("moneyKind.meta.withdraw.title"), hint: t("moneyKind.meta.withdraw.hint"), icon: ArrowCircleUp, group: "out", color: "pink" },
+    expense: { title: t("moneyKind.meta.expense.title"), hint: t("moneyKind.meta.expense.hint"), icon: Receipt, group: "out", color: "purple" },
+    transfer: { title: t("moneyKind.meta.transfer.title"), hint: t("moneyKind.meta.transfer.hint"), icon: SwitchHorizontal01, group: "internal", color: "blue" },
+    exchange: { title: t("moneyKind.meta.exchange.title"), hint: t("moneyKind.meta.exchange.hint"), icon: CoinsSwap01, group: "internal", color: "indigo" },
 };
 
 export const MONEY_GROUPS: { group: MoneyGroup; title: string; kinds: MoneyKind[] }[] = [
-    { group: "in", title: "دخول مال", kinds: ["receive_trader"] },
-    { group: "out", title: "خروج مال", kinds: ["pay_party", "expense"] },
-    { group: "internal", title: "بين القاصتين", kinds: ["exchange"] },
+    { group: "in", title: t("moneyKind.group.in"), kinds: ["receive_trader"] },
+    { group: "out", title: t("moneyKind.group.out"), kinds: ["pay_party", "expense"] },
+    { group: "internal", title: t("moneyKind.group.internal"), kinds: ["exchange"] },
 ];
 
 /** Money direction: green in, red out, blue between vaults (PRD §8.7), as a strip or a dot. */
@@ -29,23 +30,23 @@ export const GROUP_TILE: Record<MoneyGroup, TileColor> = { in: "green", out: "re
 export const GROUP_COLOR: Record<MoneyGroup, string> = { in: "bg-success-solid", out: "bg-error-solid", internal: "bg-utility-blue-500" };
 
 export const RECEIPT_KIND_GROUP: Record<ReceiptKind, MoneyGroup> = { in: "in", out: "out", transfer: "internal", exchange: "internal" };
-export const RECEIPT_KIND_LABEL: Record<ReceiptKind, string> = { in: "وصل قبض", out: "وصل صرف", transfer: "وصل تحويل", exchange: "وصل تصريف" };
+export const RECEIPT_KIND_LABEL: Record<ReceiptKind, string> = { in: t("moneyKind.receipt.in"), out: t("moneyKind.receipt.out"), transfer: t("moneyKind.receipt.transfer"), exchange: t("moneyKind.receipt.exchange") };
 
 export const ENTRY_TYPE_LABEL: Record<EntryType, string> = {
-    container_charge: "مصروف حاوية",
-    receive_from_trader: "قبض من تاجر",
-    receive_from_party: "قبض من جهة",
-    pay_party: "دفع لجهة",
-    pay_trader: "دفع لتاجر",
-    deposit: "إيداع",
-    withdraw: "سحب",
-    transfer: "تحويل",
-    exchange: "تصريف عملة",
-    general_expense: "مصروف عام",
-    opening_balance: "رصيد افتتاحي",
-    trader_party_offset: "تسوية",
-    reversal: "إلغاء",
-    revision: "تعديل",
+    container_charge: t("moneyKind.entry.container_charge"),
+    receive_from_trader: t("moneyKind.entry.receive_from_trader"),
+    receive_from_party: t("moneyKind.entry.receive_from_party"),
+    pay_party: t("moneyKind.entry.pay_party"),
+    pay_trader: t("moneyKind.entry.pay_trader"),
+    deposit: t("moneyKind.entry.deposit"),
+    withdraw: t("moneyKind.entry.withdraw"),
+    transfer: t("moneyKind.entry.transfer"),
+    exchange: t("moneyKind.entry.exchange"),
+    general_expense: t("moneyKind.entry.general_expense"),
+    opening_balance: t("moneyKind.entry.opening_balance"),
+    trader_party_offset: t("moneyKind.entry.trader_party_offset"),
+    reversal: t("moneyKind.entry.reversal"),
+    revision: t("moneyKind.entry.revision"),
 };
 
 /** A balance as plain words for a picker's second line (shared with statements). */

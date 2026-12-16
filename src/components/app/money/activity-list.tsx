@@ -3,6 +3,7 @@ import Link from "next/link";
 import { IconTile, type TileColor } from "@/components/app/icon-tile";
 import type { JournalRow } from "@/features/money/queries";
 import { daysBetween, formatDate, formatMoney } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 import { ENTRY_TYPE_LABEL } from "./money-kinds";
 
@@ -35,8 +36,8 @@ const canEdit = (r: JournalRow) =>
 
 function dayLabel(day: string, today: string) {
     const d = daysBetween(day, today);
-    if (d === 0) return "اليوم";
-    if (d === 1) return "أمس";
+    if (d === 0) return t("moneyUi.activity.today");
+    if (d === 1) return t("moneyUi.activity.yesterday");
     return formatDate(day);
 }
 
@@ -74,7 +75,7 @@ export function ActivityList({ rows, today, editable = false }: { rows: JournalR
                                             </span>
                                             <span className="line-clamp-2 text-sm text-tertiary">
                                                 {r.type === "reversal"
-                                                    ? `إلغاء · ${r.reversesType ? ENTRY_TYPE_LABEL[r.reversesType] : ""}`
+                                                    ? t("moneyUi.journal.cancelLabel", { type: r.reversesType ? ENTRY_TYPE_LABEL[r.reversesType] : "" })
                                                     : ENTRY_TYPE_LABEL[r.type]}
                                                 {r.receiptNo && (
                                                     <>
@@ -95,7 +96,7 @@ export function ActivityList({ rows, today, editable = false }: { rows: JournalR
                                                     {formatMoney(r.amount, r.currency)}
                                                 </bdi>
                                             ) : null}
-                                            {off && <span className="text-xs font-medium text-error-primary">ملغى</span>}
+                                            {off && <span className="text-xs font-medium text-error-primary">{t("moneyUi.activity.cancelled")}</span>}
                                         </span>
                                         <ChevronLeft
                                             aria-hidden="true"
@@ -108,7 +109,7 @@ export function ActivityList({ rows, today, editable = false }: { rows: JournalR
                                             className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-brand-secondary ring-1 ring-secondary outline-focus-ring ring-inset hover:bg-primary_hover focus-visible:outline-2"
                                         >
                                             <Edit05 className="size-4" aria-hidden="true" />
-                                            تعديل
+                                            {t("moneyUi.activity.edit")}
                                         </Link>
                                     )}
                                 </li>

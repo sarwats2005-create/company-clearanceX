@@ -8,7 +8,6 @@ import {
     onAmountChange,
     onDebtChange,
     onRateChange,
-    passesFor,
     paymentPlanFor,
     toMoneyInput,
     validateForm,
@@ -154,6 +153,6 @@ describe("customer payment (owner's rules, 2026-11-28)", () => {
         const extra = { debts, plan: paymentPlanFor(base, debts), traderName: "أحمد" };
         expect(noteText("receive_trader", base, extra)).toBe("دفعة من أحمد عن الحاويات MSCU1111111، MSCU2222222");
         expect(noteText("receive_trader", { ...base, note: "نقداً", noteTouched: true }, extra)).toBe("نقداً");
-        expect(validateForm("receive_trader", base, extra).note).toBeUndefined();
+        expect(validateForm("receive_trader", base).note).toBeUndefined();
     });
 });

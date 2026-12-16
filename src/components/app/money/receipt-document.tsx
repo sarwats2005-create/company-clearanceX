@@ -2,10 +2,10 @@ import { CompanyLogo } from "@/components/app/company-logo";
 import type { ReceiptKind } from "@/db/schema";
 import type { ReceiptView } from "@/features/money/queries";
 import { formatDate, formatMoney } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 
 const TITLE_EN: Record<ReceiptKind, string> = { in: "Receipt Voucher", out: "Payment Voucher", exchange: "Exchange Voucher", transfer: "Transfer Voucher" };
-const CURRENCY_WORD = { IQD: "دينار عراقي", USD: "دولار أمريكي" } as const;
 
 /** A small boxed field of the title row: "رقم الوصل / No." above its value. */
 function Box({ ar, en, children, className }: { ar: string; en: string; children: React.ReactNode; className?: string }) {
@@ -44,7 +44,7 @@ export function ReceiptDocument({ r, className, id }: { r: ReceiptView; classNam
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 z-10 flex [transform:rotate(-24deg)] items-center justify-center text-[7rem] leading-none font-black text-error-primary/20 select-none"
                 >
-                    ملغى
+                    {t("moneyUi.receiptDoc.cancelled")}
                 </span>
             )}
 
@@ -67,7 +67,7 @@ export function ReceiptDocument({ r, className, id }: { r: ReceiptView; classNam
                         {c.address && <p className="text-xs leading-snug @lg:text-sm">{c.address}</p>}
                         {c.phone && (
                             <p className="text-xs @lg:text-sm">
-                                هاتف: <bdi className="num">{c.phone}</bdi>
+                                {t("moneyUi.receiptDoc.phone")} <bdi className="num">{c.phone}</bdi>
                             </p>
                         )}
                     </div>
@@ -94,7 +94,7 @@ export function ReceiptDocument({ r, className, id }: { r: ReceiptView; classNam
                 </div>
 
                 <div className="grid grid-cols-2 items-stretch gap-2 px-4 pt-4 @lg:grid-cols-[1fr_auto_1fr] @lg:gap-4 @lg:px-6">
-                    <Box ar="رقم الوصل" en="No.">
+                    <Box ar={t("moneyUi.receiptDoc.receiptNo")} en="No.">
                         <bdi className="num text-lg font-black text-error-primary @lg:text-xl">{r.receiptNo}</bdi>
                     </Box>
                     <div className="order-first col-span-2 flex flex-col items-center justify-center bg-brand-solid px-4 py-2 text-white @lg:order-none @lg:col-span-1 @lg:px-6">
@@ -103,7 +103,7 @@ export function ReceiptDocument({ r, className, id }: { r: ReceiptView; classNam
                             {titleEn}
                         </span>
                     </div>
-                    <Box ar="التاريخ" en="Date">
+                    <Box ar={t("moneyUi.receiptDoc.date")} en="Date">
                         <bdi className="num text-md font-bold @lg:text-lg">{formatDate(r.date)}</bdi>
                     </Box>
                 </div>
@@ -120,7 +120,7 @@ export function ReceiptDocument({ r, className, id }: { r: ReceiptView; classNam
                     ))}
                     {showContainer && (
                         <div className="flex items-end gap-2 py-1.5">
-                            <dt className="shrink-0 text-sm font-bold @lg:text-md">الحاوية:</dt>
+                            <dt className="shrink-0 text-sm font-bold @lg:text-md">{t("moneyUi.receiptDoc.container")}</dt>
                             <dd className="min-w-0 flex-1 border-b-2 border-dotted border-current/50 pb-0.5">
                                 <bdi className="cn">{r.containerNumber}</bdi>
                             </dd>
@@ -132,27 +132,27 @@ export function ReceiptDocument({ r, className, id }: { r: ReceiptView; classNam
                 <div className="mx-4 mt-4 border-2 border-current @lg:mx-6">
                     <div className="grid grid-cols-[auto_1fr]">
                         <span className="flex items-center border-e-2 border-current bg-brand-solid px-3 py-2 text-sm font-bold text-white @lg:px-4">
-                            المبلغ
+                            {t("moneyUi.receiptDoc.amount")}
                         </span>
                         <span className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2 @lg:px-4">
                             <bdi className="num text-display-xs leading-tight font-black">{formatMoney(r.amount, r.currency)}</bdi>
-                            <span className="text-sm font-semibold">{CURRENCY_WORD[r.currency]}</span>
+                            <span className="text-sm font-semibold">{t(`currency.${r.currency}`)}</span>
                         </span>
                     </div>
                     <div className="grid grid-cols-[auto_1fr] border-t-2 border-current">
-                        <span className="flex items-center border-e-2 border-current px-3 py-2 text-sm font-bold @lg:px-4">فقط</span>
+                        <span className="flex items-center border-e-2 border-current px-3 py-2 text-sm font-bold @lg:px-4">{t("moneyUi.receiptDoc.only")}</span>
                         <span className="px-3 py-2 text-sm font-semibold @lg:px-4 @lg:text-md">
-                            {/لا غير\s*$/.test(r.words) ? r.words : `${r.words} لا غير`}
+                            {r.words.endsWith(t("moneyUi.receiptDoc.noMore")) ? r.words : `${r.words} ${t("moneyUi.receiptDoc.noMore")}`}
                         </span>
                     </div>
                 </div>
 
                 {r.cancelledAt && (
                     <p className="border-error-primary mx-4 mt-3 border-2 px-3 py-2 text-sm font-bold text-error-primary @lg:mx-6">
-                        ملغى{r.cancelReason ? ` · السبب: ${r.cancelReason}` : ""}
+                        {t("moneyUi.receiptDoc.cancelled")}{r.cancelReason ? t("moneyUi.receiptDoc.reasonPrefix", { reason: r.cancelReason }) : ""}
                         {r.cancelledBy?.receiptNo && (
                             <>
-                                {" · وصل الإلغاء "}
+                                {t("moneyUi.receiptDoc.cancellationReceipt")}
                                 <bdi className="num">{r.cancelledBy.receiptNo}</bdi>
                             </>
                         )}
@@ -163,16 +163,16 @@ export function ReceiptDocument({ r, className, id }: { r: ReceiptView; classNam
                 <div className="grid grid-cols-3 items-end gap-3 px-4 pt-8 pb-4 text-center text-sm font-semibold @lg:gap-6 @lg:px-6">
                     <div className="flex flex-col gap-1">
                         <span className="h-10 border-b-2 border-current" />
-                        <span>توقيع المستلم</span>
+                        <span>{t("moneyUi.receiptDoc.receivedBy")}</span>
                     </div>
                     <div className="flex flex-col items-center gap-1">
                         <span className="flex size-20 items-center justify-center rounded-full border-2 border-dashed border-current/60 text-xs font-medium text-tertiary">
-                            الختم
+                            {t("moneyUi.receiptDoc.stamp")}
                         </span>
                     </div>
                     <div className="flex flex-col gap-1">
                         <span className="h-10 border-b-2 border-current" />
-                        <span>توقيع المسلِّم</span>
+                        <span>{t("moneyUi.receiptDoc.deliveredBy")}</span>
                     </div>
                 </div>
 

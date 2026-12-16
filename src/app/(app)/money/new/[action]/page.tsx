@@ -9,13 +9,14 @@ import { getMoneyFormOptions, topReasons } from "@/features/money/queries";
 import { RETIRED_KINDS } from "@/features/money/schemas";
 import { requireSession } from "@/lib/auth";
 import { todayISO } from "@/lib/format";
+import { t } from "@/lib/i18n";
 
 type Params = Promise<{ action: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
     const kind = KIND_BY_SLUG[(await params).action];
-    return { title: kind ? MONEY_KIND_META[kind].title : "المالية" };
+    return { title: kind ? MONEY_KIND_META[kind].title : t("nav.money") };
 }
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
@@ -29,7 +30,7 @@ export default async function NewMoneyPage({ params, searchParams }: { params: P
     const meta = MONEY_KIND_META[kind];
     return (
         <>
-            <FormPageHeader parent={{ href: "/money", label: "المالية" }} title={meta.title} description={meta.hint} icon={meta.icon} iconColor={meta.color} />
+            <FormPageHeader parent={{ href: "/money", label: t("nav.money") }} title={meta.title} description={meta.hint} icon={meta.icon} iconColor={meta.color} />
             <MoneyForm
                 key={kind}
                 kind={kind}

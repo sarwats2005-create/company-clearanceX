@@ -6,14 +6,14 @@ import { SETTINGS_GROUPS } from "@/components/app/settings/sections";
 import { requireSession } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 
-export const metadata: Metadata = { title: "الإعدادات" };
+export const metadata: Metadata = { title: t("nav.settings") };
 
 /** Settings home: grouped white cards, one row per page, each with its colored icon (phone-settings style). */
 export default async function SettingsIndex() {
     await requireSession();
     return (
         <div className="flex min-w-0 flex-1 flex-col gap-6">
-            <PageHeader icon={Settings01} iconColor="gray" title={t("nav.settings")} description="كل ما يتحكم بطريقة عمل البرنامج" className="lg:hidden" />
+            <PageHeader icon={Settings01} iconColor="gray" title={t("nav.settings")} description={t("settings.description")} className="lg:hidden" />
             <div className="grid gap-6 xl:grid-cols-2">
                 {SETTINGS_GROUPS.map((g) => (
                     <section key={g.title} aria-labelledby={`g-${g.title}`} className="flex flex-col gap-2">

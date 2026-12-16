@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { currentVersionOf, getEditPrefill, getReceipt, getReceiptEdits } from "@/features/money/queries";
 import { requireSession } from "@/lib/auth";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { isUuid } from "@/lib/ids";
 import { receiptShareText } from "@/lib/whatsapp";
 
@@ -16,7 +17,7 @@ type Params = Promise<{ id: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
     const { id } = await params;
     const r = isUuid(id) ? await getReceipt(db, id) : null;
-    return { title: r ? `${r.title} ${r.receiptNo}` : "وصل" };
+    return { title: r ? `${r.title} ${r.receiptNo}` : t("receiptsPage.whatReceipt") };
 }
 
 export default async function ReceiptPage({ params }: { params: Params }) {
@@ -46,7 +47,7 @@ export default async function ReceiptPage({ params }: { params: Params }) {
     return (
         <div className="flex flex-col gap-6">
             <FormPageHeader
-                parent={{ href: "/money/journal", label: "سجل المعاملات" }}
+                parent={{ href: "/money/journal", label: t("journalPage.navTitle") }}
                 title={`${r.title} ${r.receiptNo}`}
                 crumb={r.receiptNo}
                 description={r.description}
@@ -65,23 +66,23 @@ export default async function ReceiptPage({ params }: { params: Params }) {
                 <div className="flex max-w-[40rem] flex-col gap-1 surface px-5 py-4 text-md">
                     {r.cancelledAt && (
                         <p className="text-error-primary">
-                            أُلغي هذا الوصل في <bdi className="num">{formatDateTime(r.cancelledAt)}</bdi>
-                            {r.cancelReason ? ` · السبب: ${r.cancelReason}` : ""}
+                            {t("moneyUi.receiptDoc.cancelledLine", { date: formatDateTime(r.cancelledAt) })}
+                            {r.cancelReason ? t("moneyUi.receiptDoc.reasonPrefix", { reason: r.cancelReason }) : ""}
                         </p>
                     )}
                     {r.cancelledBy && (
                         <Button size="md" color="link-color" className="self-start" href={`/money/receipts/${r.cancelledBy.id}`}>
-                            عرض وصل الإلغاء {r.cancelledBy.receiptNo}
+                            {t("receiptsPage.cancelReceiptLink", { no: r.cancelledBy.receiptNo ?? "" })}
                         </Button>
                     )}
                     {r.reverses && (
                         <Button size="md" color="link-color" className="self-start" href={`/money/receipts/${r.reverses.id}`}>
-                            عرض الوصل الملغى {r.reverses.receiptNo}
+                            {t("receiptsPage.cancelledReceiptLink", { no: r.reverses.receiptNo ?? "" })}
                         </Button>
                     )}
                     {r.containerId && (
                         <Button size="md" color="link-color" className="self-start" href={`/containers/${r.containerId}`}>
-                            فتح الحاوية {r.containerNumber}
+                            {t("receiptsPage.openContainer", { no: r.containerNumber ?? "" })}
                         </Button>
                     )}
                 </div>
@@ -90,7 +91,7 @@ export default async function ReceiptPage({ params }: { params: Params }) {
             {edits.length > 0 && (
                 <section aria-labelledby="edits-title" className="flex max-w-[40rem] flex-col gap-3 surface px-5 py-4">
                     <h2 id="edits-title" className="text-md font-semibold text-primary">
-                        سجل تعديلات هذا الوصل
+                        {t("receiptsPage.receiptEditsTitle")}
                     </h2>
                     <ol className="flex flex-col divide-y divide-secondary">
                         {edits.map((e, i) => (
@@ -99,14 +100,14 @@ export default async function ReceiptPage({ params }: { params: Params }) {
                                     <bdi className="num">{formatDateTime(e.at)}</bdi>
                                     {e.by ? ` · ${e.by}` : ""}
                                 </span>
-                                <EditDiff label="المبلغ" before={money(e.before)} after={money(e.after)} />
+                                <EditDiff label={t("receiptsPage.field.amount")} before={money(e.before)} after={money(e.after)} />
                                 <EditDiff
-                                    label="التاريخ"
+                                    label={t("receiptsPage.field.date")}
                                     before={e.before.date ? formatDate(e.before.date) : ""}
                                     after={e.after.date ? formatDate(e.after.date) : ""}
                                 />
-                                <EditDiff label="الطرف" before={e.before.counterparty ?? ""} after={e.after.counterparty ?? ""} />
-                                <EditDiff label="البيان" before={e.before.note ?? ""} after={e.after.note ?? ""} />
+                                <EditDiff label={t("receiptsPage.field.counterparty")} before={e.before.counterparty ?? ""} after={e.after.counterparty ?? ""} />
+                                <EditDiff label={t("receiptsPage.field.note")} before={e.before.note ?? ""} after={e.after.note ?? ""} />
                             </li>
                         ))}
                     </ol>

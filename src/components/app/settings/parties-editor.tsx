@@ -14,6 +14,7 @@ import type { PartyKind } from "@/db/schema";
 import { PARTY_KIND_LABEL } from "@/features/accounts/model";
 import { savePartyAction } from "@/features/settings/actions";
 import { useAction } from "@/hooks/use-action";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 
 interface Party {
@@ -30,7 +31,7 @@ type Draft = { id?: string; name: string; kind: PartyKind; phone: string; notes:
 
 export function PartiesEditor({ parties, defaultCompanyId }: { parties: Party[]; defaultCompanyId: string | null }) {
     const [draft, setDraft] = useState<Draft | null>(null);
-    const save = useAction(savePartyAction, { success: "تم الحفظ", onSuccess: () => setDraft(null) });
+    const save = useAction(savePartyAction, { success: t("toast.saved"), onSuccess: () => setDraft(null) });
     const err = save.fieldErrors;
 
     const open = (p?: Party) =>
@@ -43,9 +44,9 @@ export function PartiesEditor({ parties, defaultCompanyId }: { parties: Party[];
     return (
         <div className="flex flex-col gap-6">
             <div className="surface flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
-                <p className="text-md text-tertiary">الجهة هي من يدفع مصاريف الحاوية عنك، ويصبح لها رصيد في الحسابات (المستحق لهم علينا).</p>
+                <p className="text-md text-tertiary">{t("editor.parties.intro")}</p>
                 <Button size="lg" iconLeading={AnimatedPlus} onClick={() => open()} className="shrink-0">
-                    جهة جديدة
+                    {t("editor.parties.newParty")}
                 </Button>
             </div>
             <ul className="surface flex flex-col divide-y divide-secondary px-4 md:px-5">
@@ -56,12 +57,12 @@ export function PartiesEditor({ parties, defaultCompanyId }: { parties: Party[];
                                 {p.name}
                                 {p.id === defaultCompanyId && (
                                     <Badge size="sm" color="brand">
-                                        الشركة الافتراضية
+                                        {t("editor.parties.defaultCompany")}
                                     </Badge>
                                 )}
                                 {!p.isActive && (
                                     <Badge size="sm" color="gray">
-                                        موقوف
+                                        {t("editor.common.inactive")}
                                     </Badge>
                                 )}
                             </span>
@@ -75,7 +76,7 @@ export function PartiesEditor({ parties, defaultCompanyId }: { parties: Party[];
                                 )}
                             </span>
                         </div>
-                        <IconButton icon={AnimatedEdit} label="تعديل" onPress={() => open(p)} />
+                        <IconButton icon={AnimatedEdit} label={t("editor.common.edit")} onPress={() => open(p)} />
                     </li>
                 ))}
             </ul>
@@ -83,41 +84,41 @@ export function PartiesEditor({ parties, defaultCompanyId }: { parties: Party[];
             <AppDialog
                 isOpen={!!draft}
                 onOpenChange={(o) => !o && setDraft(null)}
-                title={draft?.id ? "تعديل جهة" : "جهة جديدة"}
+                title={draft?.id ? t("editor.parties.editTitle") : t("editor.parties.newTitle")}
                 footer={
                     <>
                         <Button color="secondary" size="lg" onClick={() => setDraft(null)}>
-                            إلغاء
+                            {t("action.cancel")}
                         </Button>
                         <Button size="lg" isLoading={save.pending} onClick={() => draft && save.run(draft)}>
-                            حفظ
+                            {t("action.save")}
                         </Button>
                     </>
                 }
             >
                 {draft && (
                     <>
-                        <Input label="الاسم" size="lg" isRequired autoFocus value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} isInvalid={!!err.name} hint={err.name} />
+                        <Input label={t("editor.common.name")} size="lg" isRequired autoFocus value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} isInvalid={!!err.name} hint={err.name} />
                         {!draft.isSelf && (
                             <SelectField
-                                label="النوع"
+                                label={t("editor.parties.kind")}
                                 items={(["clearance_company", "partner", "other"] as const).map((k) => ({ id: k, label: PARTY_KIND_LABEL[k] }))}
                                 value={draft.kind}
                                 onChange={(v) => setDraft({ ...draft, kind: v as PartyKind })}
                             />
                         )}
-                        <Input label="الهاتف" size="lg" value={draft.phone} onChange={(v) => setDraft({ ...draft, phone: v })} inputClassName="[direction:ltr] text-end" />
-                        <TextArea label="ملاحظات" rows={2} value={draft.notes} onChange={(v) => setDraft({ ...draft, notes: v })} />
+                        <Input label={t("editor.common.phone")} size="lg" value={draft.phone} onChange={(v) => setDraft({ ...draft, phone: v })} inputClassName="[direction:ltr] text-end" />
+                        <TextArea label={t("editor.common.notes")} rows={2} value={draft.notes} onChange={(v) => setDraft({ ...draft, notes: v })} />
                         {!draft.isSelf && (
                             <>
                                 <Toggle
                                     size="md"
-                                    label="الشركة الافتراضية للحاويات الجديدة"
-                                    hint="تُختار تلقائياً في حقل شركة التخليص"
+                                    label={t("editor.parties.defaultCompanyToggle")}
+                                    hint={t("editor.parties.defaultCompanyHint")}
                                     isSelected={draft.isDefaultCompany}
                                     onChange={(v) => setDraft({ ...draft, isDefaultCompany: v })}
                                 />
-                                <Toggle size="md" label="مفعّلة" isSelected={draft.isActive} onChange={(v) => setDraft({ ...draft, isActive: v })} />
+                                <Toggle size="md" label={t("editor.parties.activeToggle")} isSelected={draft.isActive} onChange={(v) => setDraft({ ...draft, isActive: v })} />
                             </>
                         )}
                     </>

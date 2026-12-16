@@ -16,6 +16,7 @@ import type { ChargeSheetData, ContainerChargeRow, ContainerMoney } from "@/feat
 import type { ResplitItem } from "@/features/charges/service";
 import { useAction } from "@/hooks/use-action";
 import { formatDate, formatMoney } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 import { EditChargeDialog } from "./edit-charge-dialog";
 
@@ -39,9 +40,10 @@ const partsText = (parts: { traderName: string; amount: string }[], currency: Cu
     parts.map((p) => `${p.traderName} ${formatMoney(p.amount, currency)}`).join(" · ");
 
 function splitLabel(c: ContainerChargeRow) {
-    if (c.splitMode === "manual") return "يدوي";
-    if (c.splitMode === "single_trader") return `على ${c.allocations[0]?.traderName ?? "تاجر واحد"}`;
-    return "حسب الحصص";
+    if (c.splitMode === "manual") return t("chargesSection.split.manual");
+    if (c.splitMode === "single_trader")
+        return t("chargesSection.split.single", { name: c.allocations[0]?.traderName ?? t("chargesSection.split.singleFallback") });
+    return t("chargesSection.split.byShare");
 }
 
 /** The charges block of the container page (PRD §8.6): list, cancel / cancel-and-replace, money summary. */
@@ -75,11 +77,11 @@ export function ChargesSection({
                 id="charges-title"
                 icon={Receipt}
                 color="pink"
-                title="المصاريف"
+                title={t("chargesSection.title")}
                 actions={
                     canEdit && expensesOpen && active.length > 0 ? (
                         <AddChargesButton size="md" color="secondary" className="max-lg:hidden">
-                            إضافة مصاريف أخرى
+                            {t("chargesSection.addMore")}
                         </AddChargesButton>
                     ) : undefined
                 }
@@ -87,12 +89,12 @@ export function ChargesSection({
             {!expensesOpen && (
                 <p className="flex items-center gap-2 rounded-2xl bg-utility-indigo-50 px-4 py-3 text-md text-utility-indigo-700">
                     <Truck01 className="size-5 shrink-0" aria-hidden="true" />
-                    المصاريف تُفتح بعد «خروج من أم قصر». اضغط «خروج من أم قصر» في مراحل الحاوية.
+                    {t("chargesSection.notOpen")}
                 </p>
             )}
 
             {active.length === 0 ? (
-                <p className="rounded-2xl bg-secondary px-4 py-6 text-center text-md text-tertiary">لم تُسجَّل مصاريف على هذه الحاوية بعد.</p>
+                <p className="rounded-2xl bg-secondary px-4 py-6 text-center text-md text-tertiary">{t("chargesSection.empty")}</p>
             ) : (
                 <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
                     <ul className="flex flex-col divide-y divide-secondary">
@@ -120,7 +122,7 @@ export function ChargesSection({
                     >
                         <ChevronDown className={cx("size-4 transition-transform duration-150 ease-smooth", showCancelled && "rotate-180")} aria-hidden="true" />
                         <span>
-                            المصاريف الملغاة (<bdi className="num">{cancelled.length}</bdi>)
+                            {t("chargesSection.cancelledToggle", { count: cancelled.length })}
                         </span>
                     </button>
                     {showCancelled && (
@@ -157,8 +159,8 @@ function ChargeItem({
                 <div className="flex items-baseline justify-between gap-3">
                     <p className={cx("text-md", off ? "text-tertiary" : "text-primary")}>
                         {c.chargeTypeName}
-                        {c.isFee && !off && <span className="ms-2 rounded-full bg-success-primary px-2 py-0.5 text-xs text-success-primary">ربح</span>}
-                        {off && <span className="ms-2 rounded-full bg-secondary px-2 py-0.5 text-xs text-tertiary ring-1 ring-secondary ring-inset">ملغى</span>}
+                        {c.isFee && !off && <span className="ms-2 rounded-full bg-success-primary px-2 py-0.5 text-xs text-success-primary">{t("chargesSection.feeBadge")}</span>}
+                        {off && <span className="ms-2 rounded-full bg-secondary px-2 py-0.5 text-xs text-tertiary ring-1 ring-secondary ring-inset">{t("chargesSection.cancelledBadge")}</span>}
                     </p>
                     <bdi className={cx("num shrink-0 text-md", off ? "text-quaternary line-through" : "text-primary")}>{formatMoney(c.amount, c.currency)}</bdi>
                 </div>
@@ -169,7 +171,7 @@ function ChargeItem({
                     {c.receiptNo && (
                         <>
                             {" · "}
-                            وصل <bdi className="num">{c.receiptNo}</bdi>
+                            {t("chargesSection.receiptPrefix")} <bdi className="num">{c.receiptNo}</bdi>
                         </>
                     )}
                 </p>
@@ -179,19 +181,19 @@ function ChargeItem({
                     </p>
                 )}
                 {c.note && <p className="text-sm text-secondary">{c.note}</p>}
-                {off && c.cancelReason && <p className="text-sm text-tertiary">سبب الإلغاء: {c.cancelReason}</p>}
+                {off && c.cancelReason && <p className="text-sm text-tertiary">{t("chargesSection.cancelReason", { reason: c.cancelReason })}</p>}
             </div>
             {onEdit && (
                 <Button size="sm" color="secondary" iconLeading={AnimatedEdit} onClick={onEdit} className="shrink-0">
-                    تعديل
+                    {t("chargesSection.edit")}
                 </Button>
             )}
             {onCancel && (
                 <Dropdown.Root>
-                    <Dropdown.DotsButton aria-label={`خيارات ${c.chargeTypeName}`} className="-me-1 size-10 shrink-0 rounded-lg" />
+                    <Dropdown.DotsButton aria-label={t("chargesSection.options", { name: c.chargeTypeName })} className="-me-1 size-10 shrink-0 rounded-lg" />
                     <Dropdown.Popover className="w-64">
                         <Dropdown.Menu onAction={(key) => onCancel(key === "replace")}>
-                            <Dropdown.Item id="cancel" label="إلغاء المصروف" />
+                            <Dropdown.Item id="cancel" label={t("chargesSection.cancelCharge")} />
                         </Dropdown.Menu>
                     </Dropdown.Popover>
                 </Dropdown.Root>
@@ -202,9 +204,9 @@ function ChargeItem({
 
 function CancelChargeDialog({ charge: c, replace, onClose }: { charge: ContainerChargeRow; replace: boolean; onClose: () => void }) {
     const sheet = useChargesSheet();
-    const [reason, setReason] = useState(replace ? "تصحيح المبلغ أو الجهة" : "");
+    const [reason, setReason] = useState(replace ? t("chargesSection.defaultReason") : "");
     const run = useAction(cancelChargeAction, {
-        success: replace ? "أُلغي المصروف. أضف المصروف الصحيح" : "تم إلغاء المصروف",
+        success: replace ? t("chargesSection.cancelSuccessReplace") : t("chargesSection.cancelSuccess"),
         onSuccess: () => {
             onClose();
             if (!replace) return;
@@ -224,19 +226,23 @@ function CancelChargeDialog({ charge: c, replace, onClose }: { charge: Container
             });
         },
     });
-    const who = c.isFee ? "ومن أرباح الشركة" : c.paidFromVaultId ? "ويعود المبلغ إلى القاصة" : `ومن حساب ${c.payerLabel}`;
+    const who = c.isFee
+        ? t("chargesSection.whoFee")
+        : c.paidFromVaultId
+          ? t("chargesSection.whoVault")
+          : t("chargesSection.whoParty", { payer: c.payerLabel });
     return (
         <AppDialog
             isOpen
             onOpenChange={(o) => !o && !run.pending && onClose()}
             isDismissable={!run.pending}
             size="sm"
-            title={`إلغاء «${c.chargeTypeName}» ${formatMoney(c.amount, c.currency)}؟`}
-            description={`يُحذف المبلغ من حساب التاجر ${who}. يبقى المصروف ظاهراً في السجل مع سبب الإلغاء.${replace ? " بعدها تُفتح نافذة المصاريف بنفس القيم لتصحيحها." : ""}`}
+            title={t("chargesSection.cancelTitle", { name: c.chargeTypeName, amount: formatMoney(c.amount, c.currency) })}
+            description={t("chargesSection.cancelDesc", { who }) + (replace ? t("chargesSection.cancelDescReplace") : "")}
             footer={
                 <>
                     <Button size="lg" color="secondary" onClick={onClose} isDisabled={run.pending}>
-                        رجوع
+                        {t("chargesSection.back")}
                     </Button>
                     <Button
                         size="lg"
@@ -245,20 +251,20 @@ function CancelChargeDialog({ charge: c, replace, onClose }: { charge: Container
                         showTextWhileLoading
                         onClick={() => run.run({ chargeId: c.id, reason })}
                     >
-                        {replace ? "إلغاء ثم تصحيح" : "إلغاء المصروف"}
+                        {replace ? t("chargesSection.cancelAndFix") : t("chargesSection.cancelCharge")}
                     </Button>
                 </>
             }
         >
             <TextArea
-                label="سبب الإلغاء"
+                label={t("chargesSection.reasonLabel")}
                 isRequired
                 rows={2}
                 value={reason}
                 onChange={setReason}
                 isInvalid={!!run.fieldErrors.reason}
                 hint={run.fieldErrors.reason}
-                placeholder="مثال: المبلغ خطأ"
+                placeholder={t("chargesSection.reasonPlaceholder")}
             />
         </AppDialog>
     );
@@ -279,16 +285,16 @@ function MoneySummary({ money, isShared }: { money: ContainerMoney; isShared: bo
         <aside aria-labelledby="money-title" className="flex flex-col gap-5 rounded-2xl bg-secondary p-4 lg:p-5">
             <div className="flex flex-col">
                 <h3 id="money-title" className="text-md font-semibold text-secondary">
-                    ملخص الحساب
+                    {t("chargesSection.summaryTitle")}
                 </h3>
                 <dl className="flex flex-col divide-y divide-secondary">
-                    <Line label="تكاليف تُدفع لجهات">
+                    <Line label={t("chargesSection.costs")}>
                         <Amounts x={money.costs} />
                     </Line>
-                    <Line label="أتعاب (ربح الشركة)">
+                    <Line label={t("chargesSection.fees")}>
                         <Amounts x={money.fees} />
                     </Line>
-                    <Line label={isShared ? "المجموع على التجار" : "المجموع على التاجر"} strong>
+                    <Line label={isShared ? t("chargesSection.totalShared") : t("chargesSection.totalSingle")} strong>
                         <Amounts x={money.total} />
                     </Line>
                 </dl>
@@ -296,7 +302,7 @@ function MoneySummary({ money, isShared }: { money: ContainerMoney; isShared: bo
 
             {money.owedToParties.length > 0 && (
                 <div className="flex flex-col">
-                    <h3 className="text-sm text-tertiary">مستحق للجهات عن هذه الحاوية</h3>
+                    <h3 className="text-sm text-tertiary">{t("chargesSection.owedTitle")}</h3>
                     <dl className="flex flex-col divide-y divide-secondary">
                         {money.owedToParties.map((p) => (
                             <Line key={p.partyId} label={p.name}>
@@ -308,7 +314,7 @@ function MoneySummary({ money, isShared }: { money: ContainerMoney; isShared: bo
             )}
 
             <div className="flex flex-col gap-1">
-                <h3 className="text-sm text-tertiary">{isShared ? "التجار" : "رصيد التاجر الكلي"}</h3>
+                <h3 className="text-sm text-tertiary">{isShared ? t("chargesSection.traders") : t("chargesSection.traderBalance")}</h3>
                 <ul className="flex flex-col divide-y divide-secondary">
                     {money.traders.map((tr) => (
                         <li key={tr.traderId} className="flex flex-col gap-1 py-2.5">
@@ -322,13 +328,13 @@ function MoneySummary({ money, isShared }: { money: ContainerMoney; isShared: bo
                                 {isShared && <Amounts x={tr.part} className="text-sm text-secondary" />}
                             </div>
                             <p className="flex items-baseline justify-between gap-3 text-sm">
-                                <span className="text-tertiary">الرصيد الكلي</span>
+                                <span className="text-tertiary">{t("chargesSection.overallBalance")}</span>
                                 <BalanceText amounts={tr.balance} />
                             </p>
                         </li>
                     ))}
                 </ul>
-                <p className="text-xs text-quaternary">الدفعات تُسجَّل على حساب التاجر كله، لا على حاوية واحدة.</p>
+                <p className="text-xs text-quaternary">{t("chargesSection.note")}</p>
             </div>
         </aside>
     );
@@ -337,7 +343,7 @@ function MoneySummary({ money, isShared }: { money: ContainerMoney; isShared: bo
 /** Shares changed after charges were saved (PRD §5.3): list old → new parts, then cancel and re-post them. */
 export function ResplitAlert({ containerId, items }: { containerId: string; items: ResplitItem[] }) {
     const [open, setOpen] = useState(false);
-    const run = useAction(resplitChargesAction, { success: "أُعيد توزيع المصاريف على الحصص الجديدة", onSuccess: () => setOpen(false) });
+    const run = useAction(resplitChargesAction, { success: t("chargesSection.resplitSuccess"), onSuccess: () => setOpen(false) });
     if (!items.length) return null;
     return (
         <>
@@ -348,12 +354,12 @@ export function ResplitAlert({ containerId, items }: { containerId: string; item
                 <div className="flex gap-3 text-warning-primary">
                     <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
                     <div className="flex flex-col gap-0.5">
-                        <p className="text-md font-semibold">تغيّرت الحصص بعد تسجيل المصاريف</p>
-                        <p className="text-sm">بعض المصاريف ما زالت موزعة على الحصص القديمة.</p>
+                        <p className="text-md font-semibold">{t("chargesSection.resplitTitle")}</p>
+                        <p className="text-sm">{t("chargesSection.resplitHint")}</p>
                     </div>
                 </div>
                 <Button size="md" color="secondary" onClick={() => setOpen(true)} className="shrink-0">
-                    إعادة توزيع المصاريف
+                    {t("chargesSection.resplitButton")}
                 </Button>
             </div>
             <AppDialog
@@ -361,15 +367,15 @@ export function ResplitAlert({ containerId, items }: { containerId: string; item
                 onOpenChange={(o) => !run.pending && setOpen(o)}
                 isDismissable={!run.pending}
                 size="md"
-                title="إعادة توزيع المصاريف"
-                description="تُلغى هذه المصاريف وتُسجَّل من جديد حسب الحصص الحالية، بتاريخ اليوم. ما ندين به للجهات لا يتغير."
+                title={t("chargesSection.resplitDialogTitle")}
+                description={t("chargesSection.resplitDesc")}
                 footer={
                     <>
                         <Button size="lg" color="secondary" onClick={() => setOpen(false)} isDisabled={run.pending}>
-                            رجوع
+                            {t("chargesSection.back")}
                         </Button>
                         <Button size="lg" isLoading={run.pending} showTextWhileLoading onClick={() => run.run(containerId)}>
-                            إعادة التوزيع
+                            {t("chargesSection.resplitConfirm")}
                         </Button>
                     </>
                 }
@@ -382,7 +388,7 @@ export function ResplitAlert({ containerId, items }: { containerId: string; item
                                 <bdi className="num">{formatMoney(it.amount, it.currency)}</bdi>
                             </p>
                             <p className="text-tertiary">
-                                قبل:{" "}
+                                {t("chargesSection.before")}{" "}
                                 <span className="line-through">
                                     {partsText(
                                         it.before.filter((a) => Number(a.amount) > 0),
@@ -390,7 +396,7 @@ export function ResplitAlert({ containerId, items }: { containerId: string; item
                                     )}
                                 </span>
                             </p>
-                            <p className="text-secondary">بعد: {partsText(it.after, it.currency)}</p>
+                            <p className="text-secondary">{t("chargesSection.after", { parts: partsText(it.after, it.currency) })}</p>
                         </li>
                     ))}
                 </ul>

@@ -9,6 +9,7 @@ import { Button } from "@/components/base/buttons/button";
 import { Dropdown } from "@/components/base/dropdown/dropdown";
 import { archiveContainerAction } from "@/features/containers/actions";
 import { useAction } from "@/hooks/use-action";
+import { t } from "@/lib/i18n";
 
 /** "⋯" on the container page: print sheet and cancel container. WhatsApp has its own button. */
 export function ContainerMenu({
@@ -23,14 +24,14 @@ export function ContainerMenu({
     const router = useRouter();
     const [confirm, setConfirm] = useState(false);
     const archive = useAction(archiveContainerAction, {
-        success: `تم إلغاء الحاوية ${containerNumber}`,
+        success: t("containersUi.menu.archiveSuccess", { no: containerNumber }),
         onSuccess: () => router.push("/containers"),
     });
 
     return (
         <>
             <Dropdown.Root>
-                <Dropdown.DotsButton aria-label="خيارات أخرى" className="size-11 rounded-xl bg-primary ring-1 ring-primary ring-inset" />
+                <Dropdown.DotsButton aria-label={t("containersUi.menu.moreOptions")} className="size-11 rounded-xl bg-primary ring-1 ring-primary ring-inset" />
                 <Dropdown.Popover className="w-64">
                     <Dropdown.Menu
                         onAction={(key) => {
@@ -38,8 +39,8 @@ export function ContainerMenu({
                             if (key === "archive") setConfirm(true);
                         }}
                     >
-                        <Dropdown.Item id="print" label="طباعة كشف الحاوية" icon={AnimatedPrinter} />
-                        <Dropdown.Item id="archive" label="إلغاء الحاوية" icon={SlashCircle01} isDisabled={!canArchive} />
+                        <Dropdown.Item id="print" label={t("containersUi.menu.printSheet")} icon={AnimatedPrinter} />
+                        <Dropdown.Item id="archive" label={t("containersUi.menu.archive")} icon={SlashCircle01} isDisabled={!canArchive} />
                     </Dropdown.Menu>
                 </Dropdown.Popover>
             </Dropdown.Root>
@@ -47,15 +48,15 @@ export function ContainerMenu({
                 isOpen={confirm}
                 onOpenChange={setConfirm}
                 size="sm"
-                title={`إلغاء الحاوية ${containerNumber}؟`}
-                description="تختفي الحاوية من القوائم وتبقى محفوظة في السجل. لا يمكن إلغاء حاوية عليها مصاريف."
+                title={t("containersUi.menu.archiveTitle", { no: containerNumber })}
+                description={t("containersUi.menu.archiveDesc")}
                 footer={
                     <>
                         <Button size="lg" color="secondary" onClick={() => setConfirm(false)}>
-                            رجوع
+                            {t("containersUi.menu.back")}
                         </Button>
                         <Button size="lg" color="primary-destructive" isLoading={archive.pending} showTextWhileLoading onClick={() => archive.run(containerId)}>
-                            إلغاء الحاوية
+                            {t("containersUi.menu.archive")}
                         </Button>
                     </>
                 }

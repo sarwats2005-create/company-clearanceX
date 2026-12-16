@@ -5,6 +5,7 @@ import type { Currency } from "@/db/schema";
 import { listQuery } from "@/features/containers/list-params";
 import type { ContainerFilters, ContainerRow, ContainerSort } from "@/features/containers/queries";
 import { daysText, formatDate, formatMoney } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 
 function Totals({ totals }: { totals: Partial<Record<Currency, string>> }) {
@@ -66,7 +67,7 @@ function SortHeader({ filters, sort, children, className }: { filters: Container
  * Containers as a hairline table on desktop and cards on phones (PRD §8.3, §8.4). Without filters the headers don't sort.
  * `totalsLabel` names the money column when it holds something other than the whole container (a trader's part).
  */
-export function ContainersList({ rows, filters, totalsLabel = "المصاريف" }: { rows: ContainerRow[]; filters: ContainerFilters | null; totalsLabel?: string }) {
+export function ContainersList({ rows, filters, totalsLabel = t("containersUi.list.defaultTotals") }: { rows: ContainerRow[]; filters: ContainerFilters | null; totalsLabel?: string }) {
     return (
         <>
             <div className="hidden md:block">
@@ -74,22 +75,22 @@ export function ContainersList({ rows, filters, totalsLabel = "المصاريف"
                     <thead>
                         <tr className="border-b border-secondary text-start text-sm text-tertiary">
                             <SortHeader filters={filters} sort="number" className="w-[22%] text-start">
-                                رقم الحاوية
+                                {t("containersUi.list.colNumber")}
                             </SortHeader>
                             <SortHeader filters={filters} sort="trader" className="w-[16%] text-start">
-                                التاجر
+                                {t("containersUi.list.colTrader")}
                             </SortHeader>
                             <th scope="col" className="w-[12%] px-3 py-3 text-start font-medium">
-                                البضاعة
+                                {t("containersUi.list.colGoods")}
                             </th>
                             <SortHeader filters={filters} sort="status" className="w-[15%] text-start">
-                                الحالة
+                                {t("containersUi.list.colStatus")}
                             </SortHeader>
                             <th scope="col" className="w-[9%] px-3 py-3 text-start font-medium">
-                                منذ
+                                {t("containersUi.list.colSince")}
                             </th>
                             <SortHeader filters={filters} sort="registered" className="w-[11%] text-start">
-                                التسجيل
+                                {t("containersUi.list.colRegistered")}
                             </SortHeader>
                             <th scope="col" className="w-[15%] px-3 py-3 text-end font-medium">
                                 {totalsLabel}
@@ -174,7 +175,7 @@ function NoChargesTag() {
     return (
         <span className="inline-flex items-center gap-1 rounded-full bg-utility-orange-50 px-2.5 py-1 text-sm font-medium whitespace-nowrap text-utility-orange-700 ring-1 ring-utility-orange-200 ring-inset">
             <Receipt className="size-4" aria-hidden="true" />
-            بدون مصاريف
+            {t("containersUi.list.noCharges")}
         </span>
     );
 }

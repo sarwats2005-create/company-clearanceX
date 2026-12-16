@@ -16,11 +16,11 @@ importers:
         specifier: ^3.12.4
         version: 3.12.4
       '@neon/config':
-        specifier: ^1.14.8
-        version: 1.14.8
+        specifier: ^1.14.22
+        version: 1.14.22
       '@neon/env':
-        specifier: ^2.1.11
-        version: 2.1.11
+        specifier: ^2.1.25
+        version: 2.1.25
       '@neon/realtime':
         specifier: ^0.2.2
         version: 0.2.2(ws@8.23.0)
@@ -940,12 +940,12 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2
 
-  '@neon/config@1.14.8':
-    resolution: {integrity: sha512-ZV5fekwZylMAwVRgjoTPksueAcg5ngpWHt99jaeyYbi2pU+Y13tbWa4Pxeodt7CpWZW470/eqFHHODSQIy94dg==}
+  '@neon/config@1.14.22':
+    resolution: {integrity: sha512-0rkMkrKyw/Si/ucE9byGP9bHV8Pp0JyhH6vHh3jmFYda8r5lODlU1PA+sJI26YAvrMDKGA6bx78kEoAdY/001Q==}
     engines: {node: '>=20.19.0'}
 
-  '@neon/env@2.1.11':
-    resolution: {integrity: sha512-FCYayg5Qp7Y7fCOJamnpG9ngpVBO16V+z02PhZozMvgwmfLh5JozIEVMSOWKQ/4yP46nPvRYqHMXKsbUiGqw9w==}
+  '@neon/env@2.1.25':
+    resolution: {integrity: sha512-juYNrIhnna13O1Y5N0PEsxVqvtzQajjgdH0Vm/Ry7q6lEx22CKuE9Y4Q2KWR1Snkp/0UfKsHsvYuulNtTCm7nw==}
     engines: {node: '>=20.19.0'}
     hasBin: true
 
@@ -958,8 +958,8 @@ packages:
       ws:
         optional: true
 
-  '@neon/sdk@7.16.0':
-    resolution: {integrity: sha512-7qn5BNyNpXGwZiEWR5hElvv1z5lyoKKCcHWKVUu3TY83GYdUshSPa39Aodzio5tGo1bVC0uCS3bApXiZusR2cQ==}
+  '@neon/sdk@7.24.0':
+    resolution: {integrity: sha512-QzGZ9rfDtOrR+2zKRB24ipJkGoRzR74WUjXVHNh5Sihz5vOOIWsOVjMmAAhLMt8nEE6NLf25Yqc3fQYCYSaQeA==}
     engines: {node: '>=20.19.0'}
 
   '@next/env@16.4.6':
@@ -3017,8 +3017,8 @@ packages:
     resolution: {integrity: sha512-rwu/ClNdSMpkSrUb+d6BRsSkLUq1fmfsY6TOpYzTwvwkg1/NRG85KBy3kq++A8LKQwX6lsu+aWad+2khvuXrqw==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=23}
 
-  yargs@18.2.0:
-    resolution: {integrity: sha512-9OpKOLeaoNFecEp7P6iYbzze/5CqWoH7N3SMs/6y1XF4nMvFMspEGZzJ6uFi9MmQwXhyzqYoSEKO3tvA3Z/o2w==}
+  yargs@18.2.1:
+    resolution: {integrity: sha512-0jkW1G4tKoGBS83KX29iv8yjnnfWi2mpl/llURSvX+ldzzowcb7yfhGNWtoInymcYjRSqh1n/ZfcuJZoc/fZfQ==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=23}
 
   zip-stream@4.1.1:
@@ -3550,16 +3550,16 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
-  '@neon/config@1.14.8':
+  '@neon/config@1.14.22':
     dependencies:
-      '@neon/sdk': 7.16.0
+      '@neon/sdk': 7.24.0
       jiti: 2.7.0
       zod: 4.6.7
 
-  '@neon/env@2.1.11':
+  '@neon/env@2.1.25':
     dependencies:
-      '@neon/config': 1.14.8
-      yargs: 18.2.0
+      '@neon/config': 1.14.22
+      yargs: 18.2.1
       zod: 4.6.7
     optionalDependencies:
       '@napi-rs/keyring': 1.3.0
@@ -3571,7 +3571,7 @@ snapshots:
     optionalDependencies:
       ws: 8.23.0
 
-  '@neon/sdk@7.16.0': {}
+  '@neon/sdk@7.24.0': {}
 
   '@next/env@16.4.6': {}
 
@@ -5576,7 +5576,7 @@ snapshots:
 
   yargs-parser@22.0.0: {}
 
-  yargs@18.2.0:
+  yargs@18.2.1:
     dependencies:
       cliui: 9.0.1
       escalade: 3.2.0

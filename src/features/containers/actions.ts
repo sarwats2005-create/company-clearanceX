@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { db, withTx } from "@/db";
 import { requireSession } from "@/lib/auth";
 import { runAction } from "@/lib/run-action";
@@ -59,7 +60,8 @@ export async function archiveContainerAction(id: string) {
 export async function checkContainerNumberAction(raw: string, exceptId?: string) {
     return runAction(async () => {
         await requireSession();
-        return checkContainerNumber(db, raw, exceptId);
+        const data = z.object({ raw: z.string().max(100), exceptId: z.string().uuid().optional() }).parse({ raw, exceptId });
+        return checkContainerNumber(db, data.raw, data.exceptId);
     });
 }
 

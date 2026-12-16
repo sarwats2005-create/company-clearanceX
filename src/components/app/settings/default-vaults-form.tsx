@@ -5,11 +5,12 @@ import { type Option, SelectField } from "@/components/app/select-field";
 import { Button } from "@/components/base/buttons/button";
 import { setDefaultVaultsAction } from "@/features/settings/actions";
 import { useAction } from "@/hooks/use-action";
+import { t } from "@/lib/i18n";
 
 /** Default vault per currency (PRD §8.10 item 4): what every money form picks first. */
 export function DefaultVaultsForm({ initial, iqd, usd }: { initial: { IQD: string; USD: string }; iqd: Option[]; usd: Option[] }) {
     const [v, setV] = useState(initial);
-    const save = useAction(setDefaultVaultsAction, { success: "تم الحفظ" });
+    const save = useAction(setDefaultVaultsAction, { success: t("toast.saved") });
     const err = save.fieldErrors;
 
     return (
@@ -21,24 +22,24 @@ export function DefaultVaultsForm({ initial, iqd, usd }: { initial: { IQD: strin
             }}
         >
             <SelectField
-                label="قاصة الدينار"
+                label={t("editor.vaults.iqdLabel")}
                 items={iqd}
                 value={v.IQD || null}
                 onChange={(id) => setV((s) => ({ ...s, IQD: id }))}
                 isInvalid={!!err.IQD}
-                hint={err.IQD ?? "تُختار أولاً عند قبض أو دفع مبلغ بالدينار."}
+                hint={err.IQD ?? t("editor.vaults.iqdHint")}
             />
             <SelectField
-                label="قاصة الدولار"
+                label={t("editor.vaults.usdLabel")}
                 items={usd}
                 value={v.USD || null}
                 onChange={(id) => setV((s) => ({ ...s, USD: id }))}
                 isInvalid={!!err.USD}
-                hint={err.USD ?? "تُختار أولاً عند قبض أو دفع مبلغ بالدولار."}
+                hint={err.USD ?? t("editor.vaults.usdHint")}
             />
             <div>
                 <Button type="submit" size="lg" isLoading={save.pending}>
-                    حفظ
+                    {t("action.save")}
                 </Button>
             </div>
         </form>

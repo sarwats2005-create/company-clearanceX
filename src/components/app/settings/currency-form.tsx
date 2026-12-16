@@ -5,10 +5,11 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { updateCurrencyAlertsAction } from "@/features/settings/actions";
 import { useAction } from "@/hooks/use-action";
+import { t } from "@/lib/i18n";
 
 export function CurrencyForm({ initial, rateUpdated }: { initial: { defaultUsdIqdRate: string; arrivedWarningDays: string }; rateUpdated: string | null }) {
     const [v, setV] = useState(initial);
-    const save = useAction(updateCurrencyAlertsAction, { success: "تم الحفظ" });
+    const save = useAction(updateCurrencyAlertsAction, { success: t("toast.saved") });
     const err = save.fieldErrors;
 
     return (
@@ -20,22 +21,22 @@ export function CurrencyForm({ initial, rateUpdated }: { initial: { defaultUsdIq
             }}
         >
             <div className="flex flex-col gap-5">
-                <h3 className="text-md font-semibold text-primary">سعر الصرف</h3>
+                <h3 className="text-md font-semibold text-primary">{t("editor.currency.rateHeading")}</h3>
                 <Input
-                    label="سعر الدولار بالدينار (1 $ =)"
+                    label={t("editor.currency.rateLabel")}
                     size="lg"
                     inputMode="decimal"
                     value={v.defaultUsdIqdRate}
                     onChange={(x) => setV((s) => ({ ...s, defaultUsdIqdRate: x }))}
                     isInvalid={!!err.defaultUsdIqdRate}
-                    hint={err.defaultUsdIqdRate ?? `يُملأ تلقائياً في نماذج القبض والتصريف، ويمكنك تغييره في كل مرة.${rateUpdated ? ` آخر تغيير: ${rateUpdated}` : ""}`}
+                    hint={err.defaultUsdIqdRate ?? `${t("editor.currency.rateHint")}${rateUpdated ? ` ${t("editor.currency.lastChange", { date: rateUpdated })}` : ""}`}
                     inputClassName="num [direction:ltr] text-end"
                 />
             </div>
             <div className="flex flex-col gap-5 border-t border-secondary pt-6">
-                <h3 className="text-md font-semibold text-primary">التنبيهات</h3>
+                <h3 className="text-md font-semibold text-primary">{t("editor.currency.alertsHeading")}</h3>
                 <Input
-                    label="نبّهني إذا خرجت الحاوية من أم قصر ولم تُسلَّم بعد أكثر من (يوم)"
+                    label={t("editor.currency.warningLabel")}
                     size="lg"
                     inputMode="numeric"
                     value={v.arrivedWarningDays}
@@ -48,7 +49,7 @@ export function CurrencyForm({ initial, rateUpdated }: { initial: { defaultUsdIq
             </div>
             <div>
                 <Button type="submit" size="lg" isLoading={save.pending}>
-                    حفظ
+                    {t("action.save")}
                 </Button>
             </div>
         </form>

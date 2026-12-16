@@ -14,7 +14,7 @@ import { FillBar } from "./fill-bar";
 import { type ShareRow, emptyShare } from "./values";
 
 const UNITS: SplitUnit[] = ["meters", "cbm", "percent", "equal"];
-const SHARE_LABEL: Record<SplitUnit, string> = { meters: "الحصة (متر)", cbm: "الحصة (م³)", percent: "النسبة (%)", equal: "" };
+const SHARE_LABEL: Record<SplitUnit, string> = { meters: t("containerForm.shareMeters"), cbm: t("containerForm.shareCbm"), percent: t("containerForm.sharePercent"), equal: "" };
 
 /** "٤٫٥" / "4,5" → "4.5"; anything else → null. Same parser as the server, so the preview never disagrees. */
 export const typedNumber = (v: string): string | null => parseTypedDecimal(v);
@@ -40,7 +40,7 @@ export function SharesEditor({ unit, onUnitChange, rows, onRowsChange, traders, 
     return (
         <div className="flex flex-col gap-5">
             <div data-field="splitUnit">
-                <SegmentedControl label="وحدة التقسيم" value={unit} onChange={onUnitChange} options={UNITS.map((u) => ({ value: u, label: t(`splitUnit.${u}`) }))} />
+                <SegmentedControl label={t("containerForm.splitUnit")} value={unit} onChange={onUnitChange} options={UNITS.map((u) => ({ value: u, label: t(`splitUnit.${u}`) }))} />
                 {errors.splitUnit && <p className="mt-1.5 text-sm text-error-primary">{errors.splitUnit}</p>}
             </div>
 
@@ -48,21 +48,21 @@ export function SharesEditor({ unit, onUnitChange, rows, onRowsChange, traders, 
                 {rows.map((row, i) => (
                     <li key={row.key} className="flex flex-col gap-5 rounded-xl p-4 ring-1 ring-secondary">
                         <div className="flex items-center justify-between">
-                            <span className="text-sm font-semibold text-tertiary tabular-nums">التاجر {i + 1}</span>
+                            <span className="text-sm font-semibold text-tertiary tabular-nums">{t("containerForm.field.traderN", { n: i + 1 })}</span>
                             {rows.length > 2 && (
-                                <IconButton icon={AnimatedDelete} label="حذف هذا التاجر من الحاوية" tone="danger" onPress={() => onRowsChange(rows.filter((r) => r.key !== row.key))} />
+                                <IconButton icon={AnimatedDelete} label={t("containerForm.deleteTrader")} tone="danger" onPress={() => onRowsChange(rows.filter((r) => r.key !== row.key))} />
                             )}
                         </div>
                         <div className="grid gap-x-4 gap-y-5 md:grid-cols-[1fr_minmax(0,12rem)]">
                             <div data-field={`shares.${i}.traderId`}>
                                 <EntityCombobox
-                                    label="التاجر"
-                                    aria-label={`التاجر ${i + 1}`}
+                                    label={t("containerForm.field.trader")}
+                                    aria-label={t("containerForm.field.traderN", { n: i + 1 })}
                                     isRequired
                                     items={traders}
                                     value={row.traderId}
                                     onChange={(id) => patch(row.key, { traderId: id })}
-                                    addLabel="إضافة تاجر جديد"
+                                    addLabel={t("form.addTrader")}
                                     onAdd={(typed) => onAddTrader(row.key, typed)}
                                     isInvalid={!!errors[`shares.${i}.traderId`]}
                                     hint={errors[`shares.${i}.traderId`]}
@@ -76,7 +76,7 @@ export function SharesEditor({ unit, onUnitChange, rows, onRowsChange, traders, 
                                         size="lg"
                                         inputMode="decimal"
                                         inputClassName="num [direction:ltr] text-end"
-                                        placeholder={unit === "percent" ? "مثال: 40" : "مثال: 4"}
+                                        placeholder={unit === "percent" ? t("containerForm.sharePlaceholderPercent") : t("containerForm.sharePlaceholderValue")}
                                         value={row.shareValue}
                                         onChange={(v) => patch(row.key, { shareValue: v })}
                                         isInvalid={!!errors[`shares.${i}.shareValue`]}
@@ -87,7 +87,7 @@ export function SharesEditor({ unit, onUnitChange, rows, onRowsChange, traders, 
                         </div>
                         <div data-field={`shares.${i}.goods`}>
                             <Input
-                                label={optionalLabel("البضاعة")}
+                                label={optionalLabel(t("containerForm.goods"))}
                                 size="lg"
                                 list="cc-goods-suggestions"
                                 value={row.goods}
@@ -99,7 +99,7 @@ export function SharesEditor({ unit, onUnitChange, rows, onRowsChange, traders, 
                         <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
                             <div data-field={`shares.${i}.cartons`}>
                                 <Input
-                                    label={optionalLabel("عدد الكراتين")}
+                                    label={optionalLabel(t("containerForm.cartons"))}
                                     size="lg"
                                     inputMode="numeric"
                                     inputClassName="num [direction:ltr] text-end"
@@ -111,7 +111,7 @@ export function SharesEditor({ unit, onUnitChange, rows, onRowsChange, traders, 
                             </div>
                             <div data-field={`shares.${i}.weightKg`}>
                                 <Input
-                                    label={optionalLabel("الوزن (كغم)")}
+                                    label={optionalLabel(t("containerForm.weight"))}
                                     size="lg"
                                     inputMode="decimal"
                                     inputClassName="num [direction:ltr] text-end"

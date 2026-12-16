@@ -8,9 +8,10 @@ import { db } from "@/db";
 import { getContainer, getContainerFormOptions } from "@/features/containers/queries";
 import { requireSession } from "@/lib/auth";
 import { todayISO } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { isUuid } from "@/lib/ids";
 
-export const metadata: Metadata = { title: "تعديل الحاوية" };
+export const metadata: Metadata = { title: t("containersPage.editTitle") };
 
 export default async function EditContainerPage({ params }: { params: Promise<{ id: string }> }) {
     await requireSession();
@@ -22,12 +23,12 @@ export default async function EditContainerPage({ params }: { params: Promise<{ 
         <>
             <FormPageHeader
                 parent={{ href: `/containers/${id}`, label: container.containerNumber }}
-                crumb="تعديل"
+                crumb={t("action.edit")}
                 icon={Edit05}
                 iconColor="orange"
                 title={
                     <>
-                        تعديل الحاوية <bdi className="cn">{container.containerNumber}</bdi>
+                        {t("containersPage.editTitle")} <bdi className="cn">{container.containerNumber}</bdi>
                     </>
                 }
             />

@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { IconTile } from "@/components/app/icon-tile";
 import { cx } from "@/utils/cx";
+import { t } from "@/lib/i18n";
 import { SETTINGS_GROUPS } from "./sections";
 
 /** Desktop sub-navigation for Settings (start side): the same groups and icons as the Settings home. */
@@ -11,7 +12,7 @@ export function SettingsNav() {
     // The Settings home already shows every section as cards.
     if (pathname === "/settings") return null;
     return (
-        <nav aria-label="أقسام الإعدادات" className="surface sticky top-6 hidden w-72 shrink-0 p-2 lg:block">
+        <nav aria-label={t("settings.navLabel")} className="surface sticky top-6 hidden w-72 shrink-0 p-2 lg:block">
             {SETTINGS_GROUPS.map((g) => (
                 <div key={g.title} className="flex flex-col gap-0.5 py-1.5 [&+&]:border-t [&+&]:border-secondary">
                     <p className="px-3 pt-1 pb-1 text-xs font-semibold text-quaternary">{g.title}</p>

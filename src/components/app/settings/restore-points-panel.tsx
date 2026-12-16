@@ -12,6 +12,7 @@ import type { RestorePointKind } from "@/db/schema";
 import { createRestorePointAction, deleteRestorePointAction, loadDemoDataAction, resetDataAction, restoreFromPointAction } from "@/features/restore/actions";
 import { useAction } from "@/hooks/use-action";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 
 export interface RestorePointView {
@@ -25,14 +26,14 @@ export interface RestorePointView {
 
 const KIND_LABEL: Record<RestorePointKind, string | null> = {
     manual: null,
-    before_restore: "تلقائية",
-    before_reset: "تلقائية",
+    before_restore: t("editor.restore.auto"),
+    before_reset: t("editor.restore.auto"),
 };
 
 /** "حاويات 30 · حركات مالية 120 · تجار 10": what is inside a point, in the owner's words. */
 function summary(counts: Record<string, number>) {
     const n = (k: string) => formatNumber(String(counts[k] ?? 0));
-    return `حاويات ${n("containers")} · حركات مالية ${n("journal_entries")} · تجار ${n("traders")}`;
+    return t("editor.restore.summary", { containers: n("containers"), entries: n("journal_entries"), traders: n("traders") });
 }
 
 /** The two dialogs share this: what happens, in short lines with a tick. */
@@ -53,13 +54,13 @@ function PasswordField({ value, onChange, error }: { value: string; onChange: (v
     return (
         <Input
             type="password"
-            label="كلمة المرور للتأكيد"
+            label={t("editor.restore.passwordLabel")}
             size="lg"
             autoComplete="current-password"
             value={value}
             onChange={onChange}
             isInvalid={!!error}
-            hint={error ?? "نفس كلمة المرور التي تدخل بها إلى البرنامج."}
+            hint={error ?? t("editor.restore.passwordHint")}
         />
     );
 }
@@ -82,12 +83,12 @@ export function RestorePointsPanel({
 }) {
     const [demoOpen, setDemoOpen] = useState(false);
     const [label, setLabel] = useState("");
-    const save = useAction(createRestorePointAction, { success: "تم حفظ نقطة الاسترجاع", onSuccess: () => setLabel("") });
+    const save = useAction(createRestorePointAction, { success: t("editor.restore.saved"), onSuccess: () => setLabel("") });
 
     const [restoring, setRestoring] = useState<RestorePointView | null>(null);
     const [resetOpen, setResetOpen] = useState(false);
     const [deleting, setDeleting] = useState<RestorePointView | null>(null);
-    const remove = useAction(deleteRestorePointAction, { success: "تم حذف النقطة", onSuccess: () => setDeleting(null) });
+    const remove = useAction(deleteRestorePointAction, { success: t("editor.restore.deleted"), onSuccess: () => setDeleting(null) });
 
     const latest = points[0];
 
@@ -99,8 +100,8 @@ export function RestorePointsPanel({
                     id="save-title"
                     icon={Save01}
                     color="teal"
-                    title="احفظ نقطة استرجاع الآن"
-                    hint="نسخة كاملة من كل الحاويات والحركات والإعدادات. إذا حدث خطأ، ترجع إليها بضغطة."
+                    title={t("editor.restore.saveTitle")}
+                    hint={t("editor.restore.saveHint")}
                 />
                 <form
                     className="flex flex-col gap-4 sm:flex-row sm:items-end"
@@ -110,16 +111,16 @@ export function RestorePointsPanel({
                     }}
                 >
                     <div className="flex-1">
-                        <Input label="اسم النقطة (اختياري)" placeholder="مثلاً: قبل جرد آخر الشهر" size="lg" value={label} onChange={setLabel} maxLength={80} />
+                        <Input label={t("editor.restore.labelInput")} placeholder={t("editor.restore.labelPlaceholder")} size="lg" value={label} onChange={setLabel} maxLength={80} />
                     </div>
                     <Button type="submit" size="xl" iconLeading={AnimatedSave} isLoading={save.pending} showTextWhileLoading>
-                        حفظ نقطة استرجاع
+                        {t("editor.restore.saveButton")}
                     </Button>
                 </form>
                 {latest && (
                     <p className="flex items-center gap-2 text-sm text-tertiary">
                         <ClockRewind className="size-4 shrink-0" aria-hidden="true" />
-                        آخر نقطة: <bdi className="num">{formatDateTime(new Date(latest.createdAt))}</bdi>
+                        {t("editor.restore.latest")} <bdi className="num">{formatDateTime(new Date(latest.createdAt))}</bdi>
                     </p>
                 )}
             </section>
@@ -130,11 +131,11 @@ export function RestorePointsPanel({
                     id="points-title"
                     icon={ClockRewind}
                     color="teal"
-                    title={`النقاط المحفوظة (${formatNumber(String(points.length))})`}
-                    hint="اختر نقطة لترجع كل البيانات إلى ما كانت عليه وقتها."
+                    title={t("editor.restore.pointsTitle", { count: formatNumber(String(points.length)) })}
+                    hint={t("editor.restore.pointsHint")}
                 />
                 {points.length === 0 ? (
-                    <p className="rounded-2xl bg-secondary p-5 text-center text-md text-tertiary">لا توجد نقاط بعد. احفظ أول نقطة من الزر في الأعلى.</p>
+                    <p className="rounded-2xl bg-secondary p-5 text-center text-md text-tertiary">{t("editor.restore.emptyPoints")}</p>
                 ) : (
                     <ul className="flex flex-col divide-y divide-secondary">
                         {points.map((p) => {
@@ -152,7 +153,7 @@ export function RestorePointsPanel({
                                                 )}
                                                 {!auto && p.createdOn === today && (
                                                     <span className="rounded-full bg-success-primary px-2 py-0.5 text-xs font-semibold text-success-primary">
-                                                        اليوم
+                                                        {t("editor.restore.today")}
                                                     </span>
                                                 )}
                                             </span>
@@ -164,11 +165,11 @@ export function RestorePointsPanel({
                                     </div>
                                     <div className="flex flex-wrap gap-2 ps-13 sm:ps-0">
                                         <Button size="md" color="secondary" iconLeading={ReverseLeft} onClick={() => setRestoring(p)}>
-                                            استرجاع
+                                            {t("editor.restore.restore")}
                                         </Button>
                                         {canDelete && (
                                             <Button size="md" color="tertiary-destructive" iconLeading={AnimatedDelete} onClick={() => setDeleting(p)}>
-                                                حذف
+                                                {t("action.delete")}
                                             </Button>
                                         )}
                                     </div>
@@ -179,7 +180,7 @@ export function RestorePointsPanel({
                 )}
                 <p className="flex items-start gap-2 text-sm text-tertiary">
                     <InfoCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                    النقاط محفوظة داخل البرنامج. نقطة اليوم لا تُحذف قبل الغد، والنقاط التلقائية تُحذف وحدها بعد 30 يوماً.
+                    {t("editor.restore.info")}
                 </p>
             </section>
 
@@ -190,12 +191,12 @@ export function RestorePointsPanel({
                         id="demo-title"
                         icon={Database01}
                         color="indigo"
-                        title="بيانات تجريبية"
-                        hint="البرنامج فارغ الآن. أضف حاويات وتجاراً وحركات مالية تجريبية لترى كيف يعمل وتجرّب كل الحالات."
+                        title={t("editor.restore.demoTitle")}
+                        hint={t("editor.restore.demoHint")}
                     />
                     <div>
                         <Button size="lg" color="secondary" iconLeading={Database01} onClick={() => setDemoOpen(true)}>
-                            إضافة بيانات تجريبية…
+                            {t("editor.restore.demoButton")}
                         </Button>
                     </div>
                 </section>
@@ -208,12 +209,12 @@ export function RestorePointsPanel({
                         id="reset-title"
                         icon={AlertTriangle}
                         color="red"
-                        title="البدء من جديد"
-                        hint="يحذف الحاويات والحركات المالية ويبدأ البرنامج من الصفر. نقطة اليوم تبقى محفوظة، فتستطيع التراجع."
+                        title={t("editor.restore.resetTitle")}
+                        hint={t("editor.restore.resetHint")}
                     />
                     <div>
                         <Button size="lg" color="secondary-destructive" iconLeading={AlertTriangle} onClick={() => setResetOpen(true)}>
-                            البدء من جديد…
+                            {t("editor.restore.resetButton")}
                         </Button>
                     </div>
                 </section>
@@ -222,9 +223,9 @@ export function RestorePointsPanel({
                     <IconTile icon={Lock01} color="gray" size="md" />
                     <div className="flex flex-col gap-1">
                         <h3 id="reset-locked-title" className="text-md font-semibold text-primary">
-                            البدء من جديد
+                            {t("editor.restore.resetTitle")}
                         </h3>
-                        <p className="text-md text-tertiary">لحمايتك، يظهر هذا الخيار فقط بعد أن تحفظ نقطة استرجاع اليوم. هكذا تستطيع التراجع إذا غيّرت رأيك.</p>
+                        <p className="text-md text-tertiary">{t("editor.restore.resetLocked")}</p>
                     </div>
                 </section>
             )}
@@ -236,12 +237,12 @@ export function RestorePointsPanel({
                 isOpen={!!deleting}
                 onOpenChange={(o) => !o && !remove.pending && setDeleting(null)}
                 size="sm"
-                title="حذف هذه النقطة؟"
-                description={deleting ? `«${deleting.label}» من ${formatDateTime(new Date(deleting.createdAt))}. بياناتك الحالية لا تتغير.` : undefined}
+                title={t("editor.restore.deleteTitle")}
+                description={deleting ? t("editor.restore.deleteDesc", { label: deleting.label, date: formatDateTime(new Date(deleting.createdAt)) }) : undefined}
                 footer={
                     <>
                         <Button size="lg" color="secondary" onClick={() => setDeleting(null)} isDisabled={remove.pending}>
-                            إلغاء
+                            {t("action.cancel")}
                         </Button>
                         <Button
                             size="lg"
@@ -250,7 +251,7 @@ export function RestorePointsPanel({
                             isLoading={remove.pending}
                             onClick={() => deleting && remove.run(deleting.id)}
                         >
-                            حذف النقطة
+                            {t("editor.restore.deleteButton")}
                         </Button>
                     </>
                 }
@@ -261,19 +262,19 @@ export function RestorePointsPanel({
 
 function RestoreDialog({ point, onClose }: { point: RestorePointView; onClose: () => void }) {
     const [password, setPassword] = useState("");
-    const run = useAction(restoreFromPointAction, { success: "تم الاسترجاع. بياناتك الآن كما كانت في تلك النقطة.", onSuccess: onClose });
+    const run = useAction(restoreFromPointAction, { success: t("editor.restore.restored"), onSuccess: onClose });
     const when = formatDateTime(new Date(point.createdAt));
     return (
         <AppDialog
             isOpen
             onOpenChange={(o) => !o && !run.pending && onClose()}
             isDismissable={!run.pending}
-            title={`استرجاع «${point.label}»؟`}
-            description={`كل البيانات ترجع إلى ما كانت عليه في ${when}.`}
+            title={t("editor.restore.restoreTitle", { label: point.label })}
+            description={t("editor.restore.restoreDesc", { when })}
             footer={
                 <>
                     <Button size="lg" color="secondary" onClick={onClose} isDisabled={run.pending}>
-                        إلغاء
+                        {t("action.cancel")}
                     </Button>
                     <Button
                         size="lg"
@@ -283,7 +284,7 @@ function RestoreDialog({ point, onClose }: { point: RestorePointView; onClose: (
                         isDisabled={!password}
                         onClick={() => run.run({ id: point.id, password })}
                     >
-                        {run.pending ? "جارٍ الاسترجاع…" : "استرجاع"}
+                        {run.pending ? t("editor.restore.restoring") : t("editor.restore.restore")}
                     </Button>
                 </>
             }
@@ -297,10 +298,10 @@ function RestoreDialog({ point, onClose }: { point: RestorePointView; onClose: (
             >
                 <Facts
                     items={[
-                        `الحاويات والحركات والإعدادات ترجع كما كانت في ${when}.`,
-                        "ما أضفته بعد ذلك يُحذف من البيانات الحالية.",
-                        "قبل الاسترجاع نحفظ نقطة تلقائية لبياناتك الحالية، فتستطيع التراجع.",
-                        "كلمة المرور والأجهزة المسجّلة لا تتغير.",
+                        t("editor.restore.fact1", { when }),
+                        t("editor.restore.fact2"),
+                        t("editor.restore.fact3"),
+                        t("editor.restore.fact4"),
                     ]}
                 />
                 <PasswordField value={password} onChange={setPassword} error={run.fieldErrors.password} />
@@ -312,7 +313,7 @@ function RestoreDialog({ point, onClose }: { point: RestorePointView; onClose: (
 function DemoDialog({ onClose }: { onClose: () => void }) {
     const [password, setPassword] = useState("");
     const run = useAction(loadDemoDataAction, {
-        success: (d) => `تمت إضافة ${formatNumber(String(d.containers))} حاوية و${formatNumber(String(d.traders))} تاجراً تجريبياً`,
+        success: (d) => t("editor.restore.demoAdded", { containers: formatNumber(String(d.containers)), traders: formatNumber(String(d.traders)) }),
         onSuccess: onClose,
     });
     const submit = () => password && run.run({ password });
@@ -321,15 +322,15 @@ function DemoDialog({ onClose }: { onClose: () => void }) {
             isOpen
             onOpenChange={(o) => !o && !run.pending && onClose()}
             isDismissable={!run.pending}
-            title="إضافة بيانات تجريبية؟"
-            description="للعرض والتجربة فقط. لا تستخدمها مع بيانات حقيقية."
+            title={t("editor.restore.demoTitleQ")}
+            description={t("editor.restore.demoDesc")}
             footer={
                 <>
                     <Button size="lg" color="secondary" onClick={onClose} isDisabled={run.pending}>
-                        إلغاء
+                        {t("action.cancel")}
                     </Button>
                     <Button size="lg" iconLeading={Database01} isLoading={run.pending} showTextWhileLoading isDisabled={!password} onClick={submit}>
-                        {run.pending ? "جارٍ الإضافة…" : "إضافة البيانات"}
+                        {run.pending ? t("editor.restore.adding") : t("editor.restore.addData")}
                     </Button>
                 </>
             }
@@ -342,11 +343,7 @@ function DemoDialog({ onClose }: { onClose: () => void }) {
                 }}
             >
                 <Facts
-                    items={[
-                        "37 حاوية بكل الحالات و16 تاجراً بأسماء وأرقام تجريبية.",
-                        "كل حالات المال: دفعات كاملة وجزئية، تسليم حصة الجهات، رصيد زائد للتاجر، دفع بالدولار عن دين بالدينار، وصل ملغى، إرجاع مبلغ، إيجار ورواتب، تصريف عملة، إيداع وسحب.",
-                        "لإزالتها لاحقاً: احفظ نقطة استرجاع اليوم ثم اختر «البدء من جديد».",
-                    ]}
+                    items={[t("editor.restore.demoFact1"), t("editor.restore.demoFact2"), t("editor.restore.demoFact3")]}
                 />
                 <PasswordField value={password} onChange={setPassword} error={run.fieldErrors.password} />
             </form>
@@ -357,16 +354,16 @@ function DemoDialog({ onClose }: { onClose: () => void }) {
 function ResetDialog({ onClose }: { onClose: () => void }) {
     const [password, setPassword] = useState("");
     const [mode, setMode] = useState<"records" | "everything">("records");
-    const run = useAction(resetDataAction, { success: "تم البدء من جديد. نقطة اليوم محفوظة إذا أردت التراجع.", onSuccess: onClose });
+    const run = useAction(resetDataAction, { success: t("editor.restore.resetDone"), onSuccess: onClose });
     const submit = () => password && run.run({ keepSettings: mode === "records", password });
 
     const options = [
         {
             value: "records",
-            title: "امسح الحاويات والمال فقط",
-            hint: "تبقى قوائم التجار والجهات والقاصات وأنواع المصاريف وخطوط الشحن، وكل الأرصدة تصبح صفراً.",
+            title: t("editor.restore.option1Title"),
+            hint: t("editor.restore.option1Hint"),
         },
-        { value: "everything", title: "امسح كل شيء", hint: "يرجع البرنامج كما كان أول مرة، مع القوائم الأصلية." },
+        { value: "everything", title: t("editor.restore.option2Title"), hint: t("editor.restore.option2Hint") },
     ] as const;
 
     return (
@@ -374,12 +371,12 @@ function ResetDialog({ onClose }: { onClose: () => void }) {
             isOpen
             onOpenChange={(o) => !o && !run.pending && onClose()}
             isDismissable={!run.pending}
-            title="البدء من جديد"
-            description="اختر ماذا تريد أن تمسح."
+            title={t("editor.restore.resetTitle")}
+            description={t("editor.restore.resetDesc")}
             footer={
                 <>
                     <Button size="lg" color="secondary" onClick={onClose} isDisabled={run.pending}>
-                        إلغاء
+                        {t("action.cancel")}
                     </Button>
                     <Button
                         size="lg"
@@ -390,7 +387,7 @@ function ResetDialog({ onClose }: { onClose: () => void }) {
                         isDisabled={!password}
                         onClick={submit}
                     >
-                        {run.pending ? "جارٍ الحذف…" : "حذف والبدء من جديد"}
+                        {run.pending ? t("editor.restore.deleting") : t("editor.restore.deleteStart")}
                     </Button>
                 </>
             }
@@ -403,7 +400,7 @@ function ResetDialog({ onClose }: { onClose: () => void }) {
                 }}
             >
                 <AriaRadioGroup value={mode} onChange={(v) => setMode(v as typeof mode)} className="flex flex-col gap-2">
-                    <AriaLabel className="sr-only">ماذا تريد أن تمسح؟</AriaLabel>
+                    <AriaLabel className="sr-only">{t("editor.restore.resetQ")}</AriaLabel>
                     {options.map((o) => (
                         <AriaRadio
                             key={o.value}
@@ -437,11 +434,7 @@ function ResetDialog({ onClose }: { onClose: () => void }) {
                     ))}
                 </AriaRadioGroup>
                 <Facts
-                    items={[
-                        "قبل الحذف نحفظ نقطة تلقائية لبياناتك الحالية.",
-                        "نقطة اليوم تبقى محفوظة، فتستطيع الرجوع إليها.",
-                        "كلمة المرور والأجهزة المسجّلة لا تتغير.",
-                    ]}
+                    items={[t("editor.restore.resetFact1"), t("editor.restore.resetFact2"), t("editor.restore.fact4")]}
                 />
                 <PasswordField value={password} onChange={setPassword} error={run.fieldErrors.password} />
             </form>

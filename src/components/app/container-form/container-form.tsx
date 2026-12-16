@@ -86,21 +86,22 @@ const FIELD_ORDER = [
 ];
 
 const FIELD_NAME: Record<string, string> = {
-    containerNumber: "رقم الحاوية",
-    shippingLineId: "خط الشحن",
-    "shares.0.traderId": "التاجر",
-    splitUnit: "وحدة التقسيم",
-    shares: "الحصص",
-    portOfLoadingId: "ميناء التحميل",
-    billOfLadingNumber: "رقم البوليصة",
-    quantity: "العدد",
-    faxNumber: "الفاكس",
-    destination: "الجهة",
-    registeredOn: "تاريخ التسجيل",
-    expectedArrivalOn: "تاريخ الوصول المتوقع",
-    notes: "الملاحظة",
+    containerNumber: t("containerForm.field.containerNumber"),
+    shippingLineId: t("containerForm.field.shippingLine"),
+    "shares.0.traderId": t("containerForm.field.trader"),
+    splitUnit: t("containerForm.field.splitUnit"),
+    shares: t("containerForm.field.shares"),
+    portOfLoadingId: t("containerForm.field.port"),
+    billOfLadingNumber: t("containerForm.field.billOfLading"),
+    quantity: t("containerForm.field.quantity"),
+    faxNumber: t("containerForm.field.fax"),
+    destination: t("containerForm.field.destination"),
+    registeredOn: t("containerForm.field.registeredOn"),
+    expectedArrivalOn: t("containerForm.field.expectedArrivalOn"),
+    notes: t("containerForm.field.notes"),
 };
-const fieldName = (key: string) => FIELD_NAME[key] ?? (/^shares\.(\d+)/.test(key) ? `التاجر ${Number(key.split(".")[1]) + 1}` : "حقل");
+const fieldName = (key: string) =>
+    FIELD_NAME[key] ?? (/^shares\.(\d+)/.test(key) ? t("containerForm.field.traderN", { n: Number(key.split(".")[1]) + 1 }) : t("containerForm.field.fallback"));
 
 const readJson = <T,>(key: string): T | null => {
     try {
@@ -119,7 +120,7 @@ const writeJson = (key: string, value: unknown) => {
     }
 };
 
-const countWord = (n: number) => (n === 2 ? "حقلين" : n <= 10 ? `${n} حقول` : `${n} حقلاً`);
+const countWord = (n: number) => (n === 2 ? t("containerForm.count.two") : n <= 10 ? t("containerForm.count.few", { n }) : t("containerForm.count.many", { n }));
 const hasContent = (v: FormValues) => !!(v.containerNumber.trim() || v.shares.some((s) => s.traderId));
 
 export function ContainerForm({ mode, containerId, status = null, hasCharges = false, initial, options, today }: ContainerFormProps) {
@@ -267,7 +268,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
         if (check?.existingId && !errs.containerNumber) errs.containerNumber = t("error.duplicateContainer");
         if (Object.keys(errs).length) {
             showErrors(errs);
-            toast.error(Object.keys(errs).length > 1 ? `يرجى تصحيح ${countWord(Object.keys(errs).length)}` : Object.values(errs)[0]);
+            toast.error(Object.keys(errs).length > 1 ? t("containerForm.fixFields", { count: countWord(Object.keys(errs).length) }) : Object.values(errs)[0]);
             return;
         }
         savingRef.current = true;
@@ -277,7 +278,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                 savingRef.current = false;
                 return showErrors(res.fieldErrors ?? {});
             }
-            toast.success("تم حفظ التعديلات");
+            toast.success(t("containerForm.editSaved"));
             setBaseline(values);
             router.push(`/containers/${containerId}`);
             return;
@@ -290,12 +291,12 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
         writeJson(DRAFT_KEY, null);
         const { id, containerNumber } = res.data;
         if (then === "open") {
-            toast.success(`تمت إضافة الحاوية ${containerNumber}`);
+            toast.success(t("containerForm.added", { no: containerNumber }));
             setBaseline(values);
             router.push(`/containers/${id}`);
             return;
         }
-        toast.success(`تمت إضافة الحاوية ${containerNumber}`, { action: { label: "فتح الحاوية", onClick: () => router.push(`/containers/${id}`) } });
+        toast.success(t("containerForm.added", { no: containerNumber }), { action: { label: t("containerForm.openContainer"), onClick: () => router.push(`/containers/${id}`) } });
         // A whole ship often arrives together: keep the line, the port and the date.
         const next = {
             ...emptyValues({
@@ -349,9 +350,9 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
     const chosenTraders = (values.isShared ? values.shares : values.shares.slice(0, 1)).map((s) => traderName(s.traderId)).filter(Boolean);
     const numberOk = !!check && !check.existingId;
     const missing = [
-        !normalizeContainerNumber(values.containerNumber) && "رقم الحاوية",
-        !values.shippingLineId && "خط الشحن",
-        chosenTraders.length === 0 && "التاجر",
+        !normalizeContainerNumber(values.containerNumber) && t("containerForm.field.containerNumber"),
+        !values.shippingLineId && t("containerForm.field.shippingLine"),
+        chosenTraders.length === 0 && t("containerForm.field.trader"),
     ].filter(Boolean) as string[];
     const ready = missing.length === 0 && !check?.existingId;
 
@@ -359,18 +360,18 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
         portName,
         values.billOfLadingNumber.trim() && `B/L ${values.billOfLadingNumber.trim().toUpperCase()}`,
         size?.label,
-        values.faxNumber.trim() && `فاكس ${values.faxNumber.trim()}`,
+        values.faxNumber.trim() && t("containerForm.preview.fax", { no: values.faxNumber.trim() }),
     ]
         .filter(Boolean)
         .join(" · ");
     const goodsPreview = [
         values.shares[0]?.goods.trim(),
-        values.shares[0]?.cartons.trim() && `${values.shares[0].cartons.trim()} كرتون`,
+        values.shares[0]?.cartons.trim() && t("containerForm.preview.cartons", { n: values.shares[0].cartons.trim() }),
         values.destination.trim(),
     ]
         .filter(Boolean)
         .join(" · ");
-    const datesPreview = [values.expectedArrivalOn && "الوصول المتوقع محدد", values.notes.trim() && "ملاحظة"].filter(Boolean).join(" · ");
+    const datesPreview = [values.expectedArrivalOn && t("containerForm.preview.expectedSet"), values.notes.trim() && t("containerForm.preview.note")].filter(Boolean).join(" · ");
 
     const errorKeys = Object.keys(errors);
     const s0 = values.shares[0];
@@ -383,7 +384,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                 <span>
                     {t("error.duplicateContainer")} ·{" "}
                     <a href={`/containers/${check.existingId}`} className="font-semibold underline underline-offset-2">
-                        فتح الحاوية
+                        {t("containerForm.openContainer")}
                     </a>
                 </span>
             );
@@ -406,7 +407,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                 iconTrailing={isEdit ? undefined : <ArrowLeft data-icon aria-hidden="true" />}
                 className="w-full md:w-auto"
             >
-                {pending ? "جارٍ الحفظ…" : isEdit ? "حفظ التعديلات" : "حفظ الحاوية"}
+                {pending ? t("containerForm.saving") : isEdit ? t("containerForm.saveEdits") : t("containerForm.saveContainer")}
             </Button>
             <div className="flex items-center justify-center gap-4 md:contents">
                 {!isEdit && (
@@ -431,7 +432,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                 </Button>
             </div>
             <span className={cx("text-sm md:ms-auto", ready ? "text-success-primary" : "text-tertiary", "xl:hidden")}>
-                {ready ? "✓ جاهز للحفظ" : `ينقص: ${missing.join("، ") || "تصحيح رقم الحاوية"}`}
+                {ready ? t("containerForm.ready") : t("containerForm.missing", { list: missing.join("، ") || t("containerForm.missingFallback") })}
             </span>
         </div>
     );
@@ -443,7 +444,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                     role="status"
                     className="ring-warning-200 mb-6 flex flex-col gap-3 rounded-xl bg-warning-primary p-4 ring-1 ring-inset sm:flex-row sm:items-center sm:justify-between"
                 >
-                    <p className="text-md text-primary">{t("form.draftFound", { number: draft.containerNumber.trim() || "بدون رقم" })}</p>
+                    <p className="text-md text-primary">{t("form.draftFound", { number: draft.containerNumber.trim() || t("containerForm.noNumber") })}</p>
                     <div className="flex gap-2">
                         <Button
                             size="md"
@@ -458,7 +459,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                                 }));
                             }}
                         >
-                            متابعة
+                            {t("containerForm.continue")}
                         </Button>
                         <Button
                             size="md"
@@ -468,7 +469,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                                 setDraft(null);
                             }}
                         >
-                            حذف المسودة
+                            {t("containerForm.deleteDraft")}
                         </Button>
                     </div>
                 </div>
@@ -478,7 +479,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                 <div role="alert" className="mb-6 flex gap-3 rounded-xl bg-error-primary p-4 ring-1 ring-error_subtle ring-inset">
                     <AlertCircle className="mt-0.5 size-5 shrink-0 text-fg-error-primary" aria-hidden="true" />
                     <div className="flex flex-col gap-1">
-                        <p className="text-md font-semibold text-error-primary">يرجى تصحيح {countWord(errorKeys.length)}</p>
+                        <p className="text-md font-semibold text-error-primary">{t("containerForm.fixFields", { count: countWord(errorKeys.length) })}</p>
                         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                             {FIELD_ORDER.filter((k) => errors[k]).map((k) => (
                                 <li key={k}>
@@ -498,17 +499,17 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
 
             <fieldset disabled={pending} className="flex min-w-0 items-start gap-8">
                 <div className="flex w-full max-w-[720px] min-w-0 flex-col gap-6 pb-24">
-                    <FormSection id="sec-basics" step="1" title="الأساسيات" icon={Container} color="orange" required isOpen accent>
+                    <FormSection id="sec-basics" step="1" title={t("containerForm.basics")} icon={Container} color="orange" required isOpen accent>
                         <div data-field="containerNumber">
                             <Input
-                                label="رقم الحاوية"
+                                label={t("containerForm.field.containerNumber")}
                                 isRequired
                                 size="lg"
                                 autoFocus={!isEdit}
                                 autoComplete="off"
                                 autoCorrect="off"
                                 spellCheck="false"
-                                placeholder="مثال: MSCU4829175"
+                                placeholder={t("containerForm.containerNumberPlaceholder")}
                                 inputClassName="cn text-end text-lg tracking-wide uppercase placeholder:font-body placeholder:normal-case placeholder:tracking-normal"
                                 value={values.containerNumber}
                                 onChange={(v) => set("containerNumber", v)}
@@ -529,7 +530,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                                     values.shippingLineId &&
                                     values.shippingLineId === options.defaults.shippingLineId &&
                                     values.shippingLineId === baseline.shippingLineId
-                                        ? "اخترناه لأنه آخر خط استخدمته. اضغط على شعار آخر لتغييره."
+                                        ? t("containerForm.lastLineHint")
                                         : undefined)
                                 }
                             />
@@ -537,19 +538,19 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                         {!values.isShared && (
                             <div data-field="shares.0.traderId">
                                 <EntityCombobox
-                                    label="التاجر"
-                                    aria-label="التاجر"
+                                    label={t("containerForm.field.trader")}
+                                    aria-label={t("containerForm.field.trader")}
                                     isRequired
                                     items={traderItems}
                                     value={s0?.traderId ?? null}
                                     onChange={(id) => patchFirst({ traderId: id })}
-                                    addLabel="إضافة تاجر جديد"
+                                    addLabel={t("containerForm.addTrader")}
                                     onAdd={(typed) => setDialog({ kind: "trader", typed, rowKey: s0?.key })}
                                     isDisabled={isEdit && hasCharges}
                                     isInvalid={!!errors["shares.0.traderId"]}
                                     hint={
                                         errors["shares.0.traderId"] ??
-                                        (isEdit && hasCharges ? "على الحاوية مصاريف مسجلة على هذا التاجر. ألغِ المصاريف أولاً لتغييره." : undefined)
+                                        (isEdit && hasCharges ? t("containerForm.traderLockedHint") : undefined)
                                     }
                                 />
                             </div>
@@ -558,20 +559,20 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                             <Toggle
                                 size="md"
                                 label={t("form.sharedSwitch")}
-                                hint="عندما تحمل الحاوية بضاعة لأكثر من تاجر، وتُقسَّم المصاريف بينهم."
+                                hint={t("containerForm.sharedHint")}
                                 isSelected={values.isShared}
                                 onChange={toggleShared}
                                 isDisabled={isEdit && hasCharges && values.isShared === initial.isShared && initial.isShared}
                             />
                             {errors.isShared && <p className="text-sm text-error-primary">{errors.isShared}</p>}
                             {isEdit && hasCharges && initial.isShared && (
-                                <p className="text-sm text-tertiary">على الحاوية مصاريف موزعة على التجار، لذلك لا يمكن إلغاء المشاركة الآن.</p>
+                                <p className="text-sm text-tertiary">{t("containerForm.sharedLocked")}</p>
                             )}
                         </div>
                     </FormSection>
 
                     {values.isShared && (
-                        <FormSection id="sec-shares" step="1ب" title="الحصص" icon={Package} color="purple" required isOpen>
+                        <FormSection id="sec-shares" step="1ب" title={t("containerForm.shares")} icon={Package} color="purple" required isOpen>
                             <SharesEditor
                                 unit={values.splitUnit}
                                 onUnitChange={(u) => set("splitUnit", u)}
@@ -590,7 +591,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                     <FormSection
                         id="sec-shipment"
                         step="2"
-                        title="تفاصيل الشحنة"
+                        title={t("containerForm.shipment")}
                         icon={Anchor}
                         color="blue"
                         filled={counts.shipment.filled}
@@ -601,12 +602,12 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                     >
                         <div data-field="portOfLoadingId">
                             <EntityCombobox
-                                label={optionalLabel("ميناء التحميل")}
-                                aria-label="ميناء التحميل"
+                                label={optionalLabel(t("containerForm.portLabel"))}
+                                aria-label={t("containerForm.portLabel")}
                                 items={portItems}
                                 value={values.portOfLoadingId}
                                 onChange={(id) => set("portOfLoadingId", id)}
-                                addLabel="إضافة ميناء"
+                                addLabel={t("containerForm.addPort")}
                                 onAdd={(typed) => setDialog({ kind: "port", typed })}
                                 isInvalid={!!errors.portOfLoadingId}
                                 hint={errors.portOfLoadingId}
@@ -614,21 +615,21 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                         </div>
                         <div data-field="billOfLadingNumber">
                             <Input
-                                label={optionalLabel("رقم البوليصة (B/L)")}
+                                label={optionalLabel(t("containerForm.blLabel"))}
                                 size="lg"
                                 autoComplete="off"
                                 spellCheck="false"
-                                placeholder="مثال: COSU62341"
+                                placeholder={t("containerForm.blPlaceholder")}
                                 inputClassName="cn text-end uppercase placeholder:font-body placeholder:normal-case"
                                 value={values.billOfLadingNumber}
                                 onChange={(v) => set("billOfLadingNumber", v)}
                                 isInvalid={!!errors.billOfLadingNumber}
-                                hint={errors.billOfLadingNumber ?? "رقم واحد قد يشمل أكثر من حاوية."}
+                                hint={errors.billOfLadingNumber ?? t("containerForm.blHint")}
                             />
                         </div>
                         <div data-field="containerSizeId" className="flex flex-col gap-1.5">
                             <SegmentedControl
-                                label="حجم الحاوية (اختياري)"
+                                label={t("containerForm.sizeLabel")}
                                 value={values.containerSizeId}
                                 onChange={(id) => set("containerSizeId", values.containerSizeId === id ? null : id)}
                                 options={sizeItems.map((s) => ({ value: s.id, label: s.label }))}
@@ -639,14 +640,14 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                                     onClick={() => set("containerSizeId", null)}
                                     className="cursor-pointer self-start text-sm text-tertiary underline underline-offset-2"
                                 >
-                                    بدون حجم
+                                    {t("containerForm.noSize")}
                                 </button>
                             )}
                         </div>
                         <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
                             <div data-field="quantity">
                                 <Input
-                                    label={optionalLabel("العدد")}
+                                    label={optionalLabel(t("containerForm.quantity"))}
                                     size="lg"
                                     inputMode="numeric"
                                     inputClassName="num [direction:ltr] text-end"
@@ -658,7 +659,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                             </div>
                             <div data-field="faxNumber">
                                 <Input
-                                    label={optionalLabel("فاكس")}
+                                    label={optionalLabel(t("containerForm.fax"))}
                                     size="lg"
                                     inputClassName="num [direction:ltr] text-end"
                                     value={values.faxNumber}
@@ -670,8 +671,8 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                         </div>
                         <div data-field="companyPartyId">
                             <SelectField
-                                label={optionalLabel("شركة التخليص")}
-                                aria-label="شركة التخليص"
+                                label={optionalLabel(t("containerForm.company"))}
+                                aria-label={t("containerForm.company")}
                                 items={partyItems}
                                 value={values.companyPartyId}
                                 onChange={(id) => set("companyPartyId", id)}
@@ -685,7 +686,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                         <FormSection
                             id="sec-goods"
                             step="3"
-                            title="البضاعة"
+                            title={t("containerForm.goods")}
                             icon={Package}
                             color="teal"
                             filled={counts.goods.filled}
@@ -696,10 +697,10 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                         >
                             <div data-field="shares.0.goods">
                                 <Input
-                                    label={optionalLabel("البضاعة")}
+                                    label={optionalLabel(t("containerForm.goods"))}
                                     size="lg"
                                     list="cc-goods-list"
-                                    placeholder="مثال: أجهزة كهربائية"
+                                    placeholder={t("containerForm.goodsPlaceholder")}
                                     value={s0?.goods ?? ""}
                                     onChange={(v) => patchFirst({ goods: v })}
                                     isInvalid={!!errors["shares.0.goods"]}
@@ -714,7 +715,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                             <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
                                 <div data-field="shares.0.cartons">
                                     <Input
-                                        label={optionalLabel("عدد الكراتين")}
+                                        label={optionalLabel(t("containerForm.cartons"))}
                                         size="lg"
                                         inputMode="numeric"
                                         inputClassName="num [direction:ltr] text-end"
@@ -726,7 +727,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                                 </div>
                                 <div data-field="shares.0.weightKg">
                                     <Input
-                                        label={optionalLabel("الوزن (كغم)")}
+                                        label={optionalLabel(t("containerForm.weight"))}
                                         size="lg"
                                         inputMode="decimal"
                                         inputClassName="num [direction:ltr] text-end"
@@ -739,10 +740,10 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                             </div>
                             <div data-field="destination">
                                 <Input
-                                    label={optionalLabel("الجهة")}
+                                    label={optionalLabel(t("containerForm.destination"))}
                                     size="lg"
                                     list="cc-destination-list"
-                                    placeholder="مثال: بغداد"
+                                    placeholder={t("containerForm.destinationPlaceholder")}
                                     value={values.destination}
                                     onChange={(v) => set("destination", v)}
                                     isInvalid={!!errors.destination}
@@ -760,7 +761,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                     <FormSection
                         id="sec-dates"
                         step={values.isShared ? "3" : "4"}
-                        title="التواريخ والملاحظات"
+                        title={t("containerForm.dates")}
                         icon={Calendar}
                         color="pink"
                         filled={counts.dates.filled}
@@ -772,16 +773,16 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                         <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
                             <div data-field="registeredOn">
                                 <DateField
-                                    label="تاريخ التسجيل"
+                                    label={t("containerForm.registeredOn")}
                                     value={values.registeredOn}
                                     onChange={(v) => set("registeredOn", v)}
                                     isInvalid={!!errors.registeredOn}
-                                    hint={errors.registeredOn ?? (values.registeredOn === today ? "اليوم" : undefined)}
+                                    hint={errors.registeredOn ?? (values.registeredOn === today ? t("containerForm.today") : undefined)}
                                 />
                             </div>
                             <div data-field="expectedArrivalOn">
                                 <DateField
-                                    label={optionalLabel("تاريخ الوصول المتوقع")}
+                                    label={optionalLabel(t("containerForm.expectedArrival"))}
                                     value={values.expectedArrivalOn}
                                     onChange={(v) => set("expectedArrivalOn", v)}
                                     isInvalid={!!errors.expectedArrivalOn}
@@ -793,7 +794,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                             <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
                                 <div data-field="exitedOn">
                                     <DateField
-                                        label="تاريخ الخروج من أم قصر"
+                                        label={t("containerForm.exitedOn")}
                                         value={values.exitedOn}
                                         onChange={(v) => set("exitedOn", v)}
                                         isInvalid={!!errors.exitedOn}
@@ -803,7 +804,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                                 {status === "delivered" && (
                                     <div data-field="deliveredOn">
                                         <DateField
-                                            label="تاريخ التسليم"
+                                            label={t("containerForm.deliveredOn")}
                                             value={values.deliveredOn}
                                             onChange={(v) => set("deliveredOn", v)}
                                             isInvalid={!!errors.deliveredOn}
@@ -815,7 +816,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                         )}
                         <div data-field="notes">
                             <TextArea
-                                label={optionalLabel("ملاحظة")}
+                                label={optionalLabel(t("containerForm.note"))}
                                 rows={3}
                                 value={values.notes}
                                 onChange={(v) => set("notes", v)}
@@ -826,20 +827,20 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                     </FormSection>
                 </div>
 
-                <aside aria-label="ملخص الحاوية" className="sticky top-6 hidden w-80 shrink-0 flex-col gap-4 surface p-6 xl:flex">
-                    <h2 className="text-md font-semibold text-primary">ملخص الحاوية</h2>
+                <aside aria-label={t("containerForm.summaryTitle")} className="sticky top-6 hidden w-80 shrink-0 flex-col gap-4 surface p-6 xl:flex">
+                    <h2 className="text-md font-semibold text-primary">{t("containerForm.summaryTitle")}</h2>
                     <dl className="flex flex-col gap-2.5 text-sm">
-                        <SummaryRow label="الرقم" value={check?.normalized || normalizeContainerNumber(values.containerNumber)} ok={numberOk} mono />
-                        <SummaryRow label="الخط" value={lineName} ok={!!lineName} />
-                        <SummaryRow label={chosenTraders.length > 1 ? "التجار" : "التاجر"} value={chosenTraders.join("، ")} ok={chosenTraders.length > 0} />
+                        <SummaryRow label={t("containerForm.summary.number")} value={check?.normalized || normalizeContainerNumber(values.containerNumber)} ok={numberOk} mono />
+                        <SummaryRow label={t("containerForm.summary.line")} value={lineName} ok={!!lineName} />
+                        <SummaryRow label={chosenTraders.length > 1 ? t("containerForm.summary.traders") : t("containerForm.summary.trader")} value={chosenTraders.join("، ")} ok={chosenTraders.length > 0} />
                     </dl>
                     <hr className="border-secondary" />
                     <dl className="flex flex-col gap-2.5 text-sm">
-                        <SummaryRow label="الحجم" value={size?.label ?? ""} />
-                        <SummaryRow label="البوليصة" value={values.billOfLadingNumber.trim().toUpperCase()} mono />
-                        <SummaryRow label="الميناء" value={portName} />
+                        <SummaryRow label={t("containerForm.summary.size")} value={size?.label ?? ""} />
+                        <SummaryRow label={t("containerForm.summary.bl")} value={values.billOfLadingNumber.trim().toUpperCase()} mono />
+                        <SummaryRow label={t("containerForm.summary.port")} value={portName} />
                         <SummaryRow
-                            label="البضاعة"
+                            label={t("containerForm.summary.goods")}
                             value={
                                 values.isShared
                                     ? values.shares
@@ -856,7 +857,7 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                             ready ? "bg-success-primary text-success-primary" : "bg-secondary text-tertiary",
                         )}
                     >
-                        {ready ? "✓ جاهز للحفظ" : `ينقص: ${missing.join("، ") || "تصحيح رقم الحاوية"}`}
+                        {ready ? t("containerForm.ready") : t("containerForm.missing", { list: missing.join("، ") || t("containerForm.missingFallback") })}
                     </p>
                 </aside>
             </fieldset>
@@ -900,14 +901,14 @@ export function ContainerForm({ mode, containerId, status = null, hasCharges = f
                 onOpenChange={setLeaveOpen}
                 size="sm"
                 title={t("warn.unsaved")}
-                description="إذا خرجت الآن لن يُحفظ ما كتبته."
+                description={t("containerForm.leaveDesc")}
                 footer={
                     <>
                         <Button size="lg" color="secondary" onClick={() => setLeaveOpen(false)}>
-                            البقاء في الصفحة
+                            {t("containerForm.stay")}
                         </Button>
                         <Button size="lg" color="primary-destructive" onClick={leave}>
-                            الخروج دون حفظ
+                            {t("containerForm.leaveNoSave")}
                         </Button>
                     </>
                 }

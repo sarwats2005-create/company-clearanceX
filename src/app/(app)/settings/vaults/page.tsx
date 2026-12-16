@@ -7,8 +7,9 @@ import { db } from "@/db";
 import { type Currency, vaults } from "@/db/schema";
 import { getSettingsRow } from "@/features/settings/service";
 import { requireSession } from "@/lib/auth";
+import { t } from "@/lib/i18n";
 
-export const metadata = { title: "القاصات" };
+export const metadata = { title: t("settings.sections.vaults.title") };
 
 export default async function Page() {
     await requireSession();
@@ -24,11 +25,11 @@ export default async function Page() {
 
     return (
         <SectionShell
-            title="القاصات"
-            description="اختر القاصة التي تظهر أولاً في نماذج القبض والدفع لكل عملة. يمكنك دائماً اختيار غيرها في النموذج."
+            slug="vaults"
+            description={t("settings.pages.vaults.description")}
             actions={
                 <Button size="md" color="link-color" iconTrailing={<ChevronLeft data-icon aria-hidden="true" />} href="/accounts/vaults">
-                    إدارة القاصات
+                    {t("settings.pages.vaults.manage")}
                 </Button>
             }
         >

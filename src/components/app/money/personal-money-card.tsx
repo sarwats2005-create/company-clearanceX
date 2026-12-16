@@ -2,6 +2,7 @@ import { User01 } from "@untitledui/icons";
 import { CardTitle, IconTile } from "@/components/app/icon-tile";
 import type { Currency } from "@/db/schema";
 import { SLUG_BY_KIND } from "@/features/money/form-model";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 import { MONEY_KIND_META } from "./money-kinds";
 
@@ -14,7 +15,7 @@ const KINDS = ["deposit", "withdraw"] as const;
 export function PersonalMoneyCard({ vaultId, currency }: { vaultId: string; currency: Currency }) {
     return (
         <section aria-labelledby="personal-title" className="flex flex-col gap-4 surface p-4 md:p-6">
-            <CardTitle id="personal-title" icon={User01} color="sky" title="أموالي الشخصية" hint="عندما تضع من مالك الخاص في القاصة أو تأخذ منها لنفسك" />
+            <CardTitle id="personal-title" icon={User01} color="sky" title={t("moneyUi.personal.title")} hint={t("moneyUi.personal.hint")} />
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {KINDS.map((k) => (
                     <li key={k}>

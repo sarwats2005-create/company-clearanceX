@@ -7,6 +7,7 @@ import { Button } from "@/components/base/buttons/button";
 import { signOutDeviceAction, signOutOtherDevicesAction } from "@/features/settings/actions";
 import { useAction } from "@/hooks/use-action";
 import { formatDateTime } from "@/lib/format";
+import { t } from "@/lib/i18n";
 
 export interface DeviceRow {
     id: string;
@@ -23,19 +24,19 @@ export function deviceName(ua: string | null): { name: string; phone: boolean } 
     const phone = /iPhone|Android.+Mobile|Mobile/i.test(u);
     const os = /iPhone|iPad/i.test(u)
         ? phone
-            ? "هاتف آيفون"
-            : "آيباد"
+            ? t("editor.devices.iphone")
+            : t("editor.devices.ipad")
         : /Android/i.test(u)
           ? phone
-              ? "هاتف أندرويد"
-              : "جهاز أندرويد"
+              ? t("editor.devices.androidPhone")
+              : t("editor.devices.androidDevice")
           : /Windows/i.test(u)
-            ? "كمبيوتر ويندوز"
+            ? t("editor.devices.windows")
             : /Mac OS X|Macintosh/i.test(u)
-              ? "كمبيوتر ماك"
+              ? t("editor.devices.mac")
               : /Linux/i.test(u)
-                ? "كمبيوتر لينكس"
-                : "جهاز غير معروف";
+                ? t("editor.devices.linux")
+                : t("editor.devices.unknown");
     const browser = /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /Chrome\//.test(u) ? "Chrome" : /Firefox\//.test(u) ? "Firefox" : /Safari\//.test(u) ? "Safari" : "";
     return { name: browser ? `${os} · ${browser}` : os, phone };
 }
@@ -45,8 +46,8 @@ export function deviceName(ua: string | null): { name: string; phone: boolean } 
  * account, he can sign that device out, or all the others at once.
  */
 export function DevicesCard({ devices }: { devices: DeviceRow[] }) {
-    const one = useAction(signOutDeviceAction, { success: "تم تسجيل خروج الجهاز" });
-    const others = useAction(signOutOtherDevicesAction, { success: (d) => (d.count ? `تم تسجيل خروج ${d.count} من الأجهزة الأخرى` : "لا توجد أجهزة أخرى") });
+    const one = useAction(signOutDeviceAction, { success: t("editor.devices.signedOut") });
+    const others = useAction(signOutOtherDevicesAction, { success: (d) => (d.count ? t("editor.devices.signedOutOthers", { count: d.count }) : t("editor.devices.noOthers")) });
     const otherCount = devices.filter((d) => !d.isCurrent).length;
     // The current device first, then the most recently used; long lists are summarised.
     const SHOWN = 8;
@@ -60,8 +61,8 @@ export function DevicesCard({ devices }: { devices: DeviceRow[] }) {
                 id="devices-title"
                 icon={ShieldTick}
                 color="green"
-                title="الأجهزة المسجّل دخولها"
-                hint="إذا رأيت جهازاً لا تعرفه، سجّل خروجه ثم غيّر كلمة المرور."
+                title={t("editor.devices.title")}
+                hint={t("editor.devices.hint")}
             />
             <ul className="flex flex-col divide-y divide-secondary">
                 {shown.map((d) => {
@@ -73,11 +74,11 @@ export function DevicesCard({ devices }: { devices: DeviceRow[] }) {
                                 <span className="flex flex-wrap items-center gap-2 text-md font-semibold text-primary">
                                     {name}
                                     {d.isCurrent && (
-                                        <span className="rounded-full bg-success-primary px-2 py-0.5 text-xs font-semibold text-success-primary">هذا الجهاز</span>
+                                        <span className="rounded-full bg-success-primary px-2 py-0.5 text-xs font-semibold text-success-primary">{t("editor.devices.currentBadge")}</span>
                                     )}
                                 </span>
                                 <span className="text-sm text-tertiary">
-                                    آخر استخدام <bdi className="num">{formatDateTime(new Date(d.lastSeenAt))}</bdi>
+                                    {t("editor.devices.lastUsed")} <bdi className="num">{formatDateTime(new Date(d.lastSeenAt))}</bdi>
                                     {d.ip && (
                                         <>
                                             {" · "}
@@ -88,17 +89,17 @@ export function DevicesCard({ devices }: { devices: DeviceRow[] }) {
                             </div>
                             {!d.isCurrent && (
                                 <Button size="md" color="secondary-destructive" iconLeading={AnimatedLogout} isLoading={one.pending} onClick={() => one.run(d.id)}>
-                                    تسجيل خروج
+                                    {t("editor.devices.logout")}
                                 </Button>
                             )}
                         </li>
                     );
                 })}
             </ul>
-            {hidden > 0 && <p className="text-sm text-tertiary">و{hidden} أجهزة أقدم لم تُعرض هنا.</p>}
+            {hidden > 0 && <p className="text-sm text-tertiary">{t("editor.devices.hiddenMore", { hidden })}</p>}
             {otherCount > 0 && (
                 <Button size="lg" color="secondary-destructive" iconLeading={AnimatedLogout} isLoading={others.pending} onClick={() => others.run()} className="self-start">
-                    تسجيل الخروج من كل الأجهزة الأخرى ({otherCount})
+                    {t("editor.devices.logoutOthers", { count: otherCount })}
                 </Button>
             )}
         </section>

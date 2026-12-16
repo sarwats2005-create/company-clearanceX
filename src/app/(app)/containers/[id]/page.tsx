@@ -29,9 +29,9 @@ import { cx } from "@/utils/cx";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
     const { id } = await params;
-    if (!isUuid(id)) return { title: "الحاوية" };
+    if (!isUuid(id)) return { title: t("containerPage.title") };
     const [row] = await db.select({ n: containers.containerNumber }).from(containers).where(eq(containers.id, id));
-    return { title: row ? `الحاوية ${row.n}` : "الحاوية" };
+    return { title: row ? t("containerPage.titleWithNo", { no: row.n }) : t("containerPage.title") };
 }
 
 function reachedDates(c: ContainerDetail): Partial<Record<ContainerStatus, string>> {
@@ -51,13 +51,13 @@ const moneyText = (x: Record<"IQD" | "USD", string>) =>
 function shareText(c: ContainerDetail, total?: Record<"IQD" | "USD", string>) {
     const sum = total ? moneyText(total) : "";
     return [
-        `الحاوية ${c.containerNumber}`,
-        `الحالة: ${t(`status.${c.status}`)}`,
-        `التاجر: ${c.shares.map((s) => s.traderName).join("، ")}`,
-        `خط الشحن: ${c.shippingLineName}`,
-        c.billOfLadingNumber ? `البوليصة: ${c.billOfLadingNumber}` : null,
-        c.exitedOn ? `تاريخ الخروج من أم قصر: ${formatDate(c.exitedOn)}` : null,
-        sum ? `مجموع المصاريف: ${sum}` : null,
+        t("containerPage.share.container", { no: c.containerNumber }),
+        t("containerPage.share.status", { status: t(`status.${c.status}`) }),
+        t("containerPage.share.trader", { traders: c.shares.map((s) => s.traderName).join("، ") }),
+        t("containerPage.share.line", { line: c.shippingLineName }),
+        c.billOfLadingNumber ? t("containerPage.share.bl", { bl: c.billOfLadingNumber }) : null,
+        c.exitedOn ? t("containerPage.share.exited", { date: formatDate(c.exitedOn) }) : null,
+        sum ? t("containerPage.share.total", { total: sum }) : null,
     ]
         .filter(Boolean)
         .join("\n");
@@ -98,7 +98,7 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                     className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md text-sm text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2"
                 >
                     <ArrowRight className="size-4" aria-hidden="true" />
-                    الحاويات
+                    {t("containerPage.back")}
                 </a>
 
                 {/* This card is also the picture sent on WhatsApp. */}
@@ -116,10 +116,10 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                                     {c.isShared && (
                                         <span className="inline-flex items-center gap-1.5 rounded-full bg-utility-purple-50 px-2.5 py-1 text-sm font-medium text-utility-purple-700 ring-1 ring-utility-purple-200 ring-inset">
                                             <Users01 className="size-4" aria-hidden="true" />
-                                            مشتركة · {tradersText(c.shares.length)}
+                                            {t("containerPage.shared", { traders: tradersText(c.shares.length) })}
                                         </span>
                                     )}
-                                    {archived && <span className="rounded-full bg-error-primary px-2.5 py-1 text-sm text-error-primary">ملغاة</span>}
+                                    {archived && <span className="rounded-full bg-error-primary px-2.5 py-1 text-sm text-error-primary">{t("containerPage.archived")}</span>}
                                 </div>
                                 <p className="text-md text-tertiary">
                                     {meta.join(" · ")}
@@ -133,7 +133,7 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                         </div>
                         {!archived && (
                             <div className="no-print flex flex-wrap items-center gap-2">
-                                <WhatsAppShareButton text={shareText(c, money.total)} targetId="container-card" fileName={`الحاوية ${c.containerNumber}`} />
+                                <WhatsAppShareButton text={shareText(c, money.total)} targetId="container-card" fileName={t("containerPage.fileName", { no: c.containerNumber })} />
                                 <Button size="lg" color="secondary" iconLeading={AnimatedEdit} href={`/containers/${c.id}/edit`}>
                                     {t("action.edit")}
                                 </Button>
@@ -144,7 +144,7 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                     {moneyText(money.total) && (
                         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-secondary px-4 py-3">
                             <IconTile icon={Receipt} color="pink" size="sm" />
-                            <span className="text-md text-secondary">مجموع المصاريف</span>
+                            <span className="text-md text-secondary">{t("containerPage.totalCharges")}</span>
                             <bdi className="num ms-auto text-lg font-semibold text-primary">{moneyText(money.total)}</bdi>
                         </div>
                     )}
@@ -155,8 +155,8 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                         <div className="flex items-center gap-4">
                             <IconTile icon={BellRinging01} color="orange" size="lg" />
                             <div className="flex flex-col gap-1">
-                                <p className="text-md font-semibold text-warning-primary">خرجت الحاوية من أم قصر بدون مصاريف</p>
-                                <p className="text-md text-secondary">سجّل ما دُفع عليها (الكمرك، الغرامات، النقل، والأتعاب) ليظهر على حساب التاجر.</p>
+                                <p className="text-md font-semibold text-warning-primary">{t("containerPage.needsTitle")}</p>
+                                <p className="text-md text-secondary">{t("containerPage.needsHint")}</p>
                             </div>
                         </div>
                         <AddChargesButton size="lg" className="shrink-0 max-lg:hidden" />
@@ -166,26 +166,26 @@ export default async function ContainerPage({ params, searchParams }: { params: 
                 <ResplitAlert containerId={c.id} items={resplit} />
 
                 <LinkTabs
-                    label="أقسام الحاوية"
+                    label={t("containerPage.tabsLabel")}
                     id="tabs"
                     className="scroll-mt-24"
                     items={[
                         {
                             href: tabHref("charges"),
-                            label: `المصاريف${c.activeCharges ? ` (${c.activeCharges})` : ""}`,
+                            label: c.activeCharges ? t("containerPage.tabChargesCount", { count: c.activeCharges }) : t("containerPage.tabCharges"),
                             icon: Receipt,
                             isActive: tab === "charges",
                         },
-                        { href: tabHref("stages"), label: "المراحل", icon: Route, isActive: tab === "stages" },
-                        ...(c.isShared ? [{ href: tabHref("shares"), label: `الحصص (${c.shares.length})`, icon: Users01, isActive: tab === "shares" }] : []),
-                        { href: tabHref("info"), label: "المعلومات", icon: InfoCircle, isActive: tab === "info" },
-                        { href: tabHref("history"), label: "السجل", icon: ClockRewind, isActive: tab === "history" },
+                        { href: tabHref("stages"), label: t("containerPage.tabStages"), icon: Route, isActive: tab === "stages" },
+                        ...(c.isShared ? [{ href: tabHref("shares"), label: t("containerPage.tabShares", { count: c.shares.length }), icon: Users01, isActive: tab === "shares" }] : []),
+                        { href: tabHref("info"), label: t("containerPage.tabInfo"), icon: InfoCircle, isActive: tab === "info" },
+                        { href: tabHref("history"), label: t("containerPage.tabHistory"), icon: ClockRewind, isActive: tab === "history" },
                     ]}
                 />
 
                 {tab === "stages" && (
                     <section aria-labelledby="steps-title" className="flex flex-col gap-5 surface p-5 md:p-6">
-                        <CardTitle id="steps-title" icon={Route} color="orange" title="مراحل الحاوية" hint="اضغط على المرحلة التالية عندما تحصل" />
+                        <CardTitle id="steps-title" icon={Route} color="orange" title={t("containerPage.stagesTitle")} hint={t("containerPage.stagesHint")} />
                         <StatusSteps
                             delivery={{ hasCharges: delivery.hasCharges, owing: delivery.owing.map((o) => ({ name: o.name, text: owedText(o.balance) })) }}
                             containerId={c.id}
@@ -240,39 +240,39 @@ function ContainerInfo({ c }: { c: ContainerDetail }) {
     const single = !c.isShared ? c.shares[0] : null;
     return (
         <section aria-labelledby="info-title" className="flex flex-col gap-3 surface p-5 md:p-6">
-            <CardTitle id="info-title" icon={InfoCircle} color="blue" title="معلومات الحاوية" />
+            <CardTitle id="info-title" icon={InfoCircle} color="blue" title={t("containerPage.infoTitle")} />
             <dl className="grid divide-y divide-secondary md:grid-cols-2 md:gap-x-10 md:divide-y-0 md:[&>div]:border-b md:[&>div]:border-secondary">
-                <InfoRow label="رقم الحاوية" ltr>
+                <InfoRow label={t("containerPage.info.containerNumber")} ltr>
                     {c.containerNumber}
                 </InfoRow>
-                <InfoRow label="خط الشحن">
+                <InfoRow label={t("containerPage.info.shippingLine")}>
                     <span className="inline-flex items-center gap-2">
                         <ShippingLineLogo line={{ name: c.shippingLineName, logo: c.shippingLineLogo, website: c.shippingLineWebsite }} size="sm" />
                         {c.shippingLineName}
                     </span>
                 </InfoRow>
-                <InfoRow label="ميناء التحميل">{c.portName}</InfoRow>
-                <InfoRow label="رقم البوليصة (B/L)" ltr>
+                <InfoRow label={t("containerPage.info.port")}>{c.portName}</InfoRow>
+                <InfoRow label={t("containerPage.info.bl")} ltr>
                     {c.billOfLadingNumber}
                 </InfoRow>
-                <InfoRow label="حجم الحاوية">{c.sizeLabel}</InfoRow>
-                <InfoRow label="العدد">
+                <InfoRow label={t("containerPage.info.size")}>{c.sizeLabel}</InfoRow>
+                <InfoRow label={t("containerPage.info.quantity")}>
                     <bdi className="num">{c.quantity}</bdi>
                 </InfoRow>
-                <InfoRow label="فاكس" ltr>
+                <InfoRow label={t("containerPage.info.fax")} ltr>
                     {c.faxNumber}
                 </InfoRow>
-                <InfoRow label="شركة التخليص">{c.companyPartyName}</InfoRow>
-                {single && <InfoRow label="البضاعة">{single.goods}</InfoRow>}
-                {single && <InfoRow label="عدد الكراتين">{single.cartons !== null ? <bdi className="num">{formatNumber(single.cartons)}</bdi> : null}</InfoRow>}
-                {single && <InfoRow label="الوزن (كغم)">{single.weightKg ? <bdi className="num">{formatNumber(single.weightKg)}</bdi> : null}</InfoRow>}
-                <InfoRow label="الجهة">{c.destination}</InfoRow>
-                <InfoRow label="تاريخ التسجيل">
+                <InfoRow label={t("containerPage.info.company")}>{c.companyPartyName}</InfoRow>
+                {single && <InfoRow label={t("containerPage.info.goods")}>{single.goods}</InfoRow>}
+                {single && <InfoRow label={t("containerPage.info.cartons")}>{single.cartons !== null ? <bdi className="num">{formatNumber(single.cartons)}</bdi> : null}</InfoRow>}
+                {single && <InfoRow label={t("containerPage.info.weight")}>{single.weightKg ? <bdi className="num">{formatNumber(single.weightKg)}</bdi> : null}</InfoRow>}
+                <InfoRow label={t("containerPage.info.destination")}>{c.destination}</InfoRow>
+                <InfoRow label={t("containerPage.info.registeredOn")}>
                     <bdi className="num">{formatDate(c.registeredOn)}</bdi>
                 </InfoRow>
-                <InfoRow label="تاريخ الوصول المتوقع">{c.expectedArrivalOn ? <bdi className="num">{formatDate(c.expectedArrivalOn)}</bdi> : null}</InfoRow>
-                <InfoRow label="تاريخ الخروج من أم قصر">{c.exitedOn ? <bdi className="num">{formatDate(c.exitedOn)}</bdi> : null}</InfoRow>
-                <InfoRow label="تاريخ التسليم">{c.deliveredOn ? <bdi className="num">{formatDate(c.deliveredOn)}</bdi> : null}</InfoRow>
+                <InfoRow label={t("containerPage.info.expectedArrival")}>{c.expectedArrivalOn ? <bdi className="num">{formatDate(c.expectedArrivalOn)}</bdi> : null}</InfoRow>
+                <InfoRow label={t("containerPage.info.exitedOn")}>{c.exitedOn ? <bdi className="num">{formatDate(c.exitedOn)}</bdi> : null}</InfoRow>
+                <InfoRow label={t("containerPage.info.deliveredOn")}>{c.deliveredOn ? <bdi className="num">{formatDate(c.deliveredOn)}</bdi> : null}</InfoRow>
             </dl>
             {c.notes && <p className="rounded-lg bg-secondary p-4 text-md whitespace-pre-line text-secondary">{c.notes}</p>}
         </section>
@@ -295,7 +295,7 @@ function ContainerHistory({ c, charges }: { c: ContainerDetail; charges: Contain
     items.sort((a, b) => a.at.getTime() - b.at.getTime()).reverse();
     return (
         <section aria-labelledby="history-title" className="flex flex-col gap-4 surface p-5 md:p-6">
-            <CardTitle id="history-title" icon={ClockRewind} color="gray" title="السجل" />
+            <CardTitle id="history-title" icon={ClockRewind} color="gray" title={t("containerPage.history.title")} />
             <ol className="ms-2 flex flex-col border-s-2 border-secondary ps-5">
                 {items.map((it) => {
                     const warn = it.kind === "cancel" || it.kind === "edit" || (it.kind === "status" && it.h.isBackward);
@@ -316,10 +316,10 @@ function ContainerHistory({ c, charges }: { c: ContainerDetail; charges: Contain
                                                 {t(`statusShort.${it.h.fromStatus}`)}
                                                 <ArrowLeft className="size-4 text-fg-quaternary" aria-hidden="true" />
                                                 {t(`statusShort.${it.h.toStatus}`)}
-                                                {it.h.isBackward && <span className="text-sm">(رجوع)</span>}
+                                                {it.h.isBackward && <span className="text-sm">({t("containerPage.history.back")})</span>}
                                             </>
                                         ) : (
-                                            "سُجّلت الحاوية"
+                                            t("containerPage.history.registered")
                                         )}
                                     </p>
                                     <p className="text-sm text-tertiary">
@@ -332,7 +332,7 @@ function ContainerHistory({ c, charges }: { c: ContainerDetail; charges: Contain
                             ) : (
                                 <>
                                     <p className={cx("text-md", warn ? "text-warning-primary" : "text-primary")}>
-                                        {it.kind === "cancel" ? "أُلغي مصروف" : it.kind === "edit" ? "عُدّل مصروف (القيمة القديمة)" : "أُضيف مصروف"}:{" "}
+                                        {it.kind === "cancel" ? t("containerPage.history.cancelled") : it.kind === "edit" ? t("containerPage.history.edited") : t("containerPage.history.added")}:{" "}
                                         {it.ch.chargeTypeName} <bdi className="num">{formatMoney(it.ch.amount, it.ch.currency)}</bdi>
                                     </p>
                                     <p className="text-sm text-tertiary">

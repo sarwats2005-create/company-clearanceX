@@ -4,14 +4,15 @@ import { db } from "@/db";
 import { hasManualPointToday, isEmpty, listRestorePoints } from "@/features/restore/service";
 import { requireSession } from "@/lib/auth";
 import { todayISO } from "@/lib/format";
+import { t } from "@/lib/i18n";
 
-export const metadata = { title: "نقاط الاسترجاع" };
+export const metadata = { title: t("settings.sections.restore.title") };
 
 export default async function Page() {
     await requireSession();
     const [points, savedToday, empty] = await Promise.all([listRestorePoints(db), hasManualPointToday(db), isEmpty(db)]);
     return (
-        <SectionShell title="نقاط الاسترجاع" description="نسخة كاملة من بياناتك تحفظها بضغطة، وترجع إليها متى شئت.">
+        <SectionShell slug="restore" description={t("settings.pages.restore.description")}>
             <RestorePointsPanel
                 today={todayISO()}
                 savedToday={savedToday}

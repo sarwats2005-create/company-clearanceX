@@ -57,7 +57,7 @@ export function ContainersFilters({ filters, traders, lines }: Props) {
     };
 
     const chips = (
-        <div role="group" aria-label="الحالة" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t("containersUi.filters.status")} className="flex flex-wrap gap-2">
             {STATUS_ORDER.map((s) => {
                 const on = filters.statuses?.includes(s) ?? false;
                 return (
@@ -81,24 +81,24 @@ export function ContainersFilters({ filters, traders, lines }: Props) {
 
     const more = (
         <>
-            <EntityCombobox aria-label="التاجر" label="التاجر" placeholder="كل التجار" items={traders} value={filters.traderId ?? null} onChange={(id) => go({ traderId: id ?? undefined })} />
+            <EntityCombobox aria-label={t("containersUi.filters.trader")} label={t("containersUi.filters.trader")} placeholder={t("containersUi.filters.allTraders")} items={traders} value={filters.traderId ?? null} onChange={(id) => go({ traderId: id ?? undefined })} />
             <SelectField
-                label="خط الشحن"
-                items={[{ id: "", label: "كل الخطوط" }, ...lines]}
+                label={t("containersUi.filters.shippingLine")}
+                items={[{ id: "", label: t("containersUi.filters.allLines") }, ...lines]}
                 value={filters.shippingLineId ?? ""}
                 onChange={(id) => go({ shippingLineId: id || undefined })}
             />
             <div className="grid grid-cols-2 gap-3">
-                <DateField label="مسجلة من" value={filters.from ?? null} onChange={(v) => go({ from: v ?? undefined })} />
-                <DateField label="إلى" value={filters.to ?? null} onChange={(v) => go({ to: v ?? undefined })} />
+                <DateField label={t("containersUi.filters.from")} value={filters.from ?? null} onChange={(v) => go({ from: v ?? undefined })} />
+                <DateField label={t("containersUi.filters.to")} value={filters.to ?? null} onChange={(v) => go({ to: v ?? undefined })} />
             </div>
         </>
     );
 
     const lateToggle = (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-            <Toggle size="md" label="حاويات متأخرة فقط" isSelected={!!filters.lateOnly} onChange={(on) => go({ lateOnly: on || undefined })} />
-            <Toggle size="md" label="خرجت من أم قصر بدون مصاريف" isSelected={!!filters.needsCharges} onChange={(on) => go({ needsCharges: on || undefined })} />
+            <Toggle size="md" label={t("containersUi.filters.lateOnly")} isSelected={!!filters.lateOnly} onChange={(on) => go({ lateOnly: on || undefined })} />
+            <Toggle size="md" label={t("containersUi.filters.needsCharges")} isSelected={!!filters.needsCharges} onChange={(on) => go({ needsCharges: on || undefined })} />
         </div>
     );
 
@@ -106,16 +106,16 @@ export function ContainersFilters({ filters, traders, lines }: Props) {
         <div className="flex flex-col gap-4">
             <div className="flex items-end gap-3">
                 <Input
-                    aria-label="ابحث برقم الحاوية أو البوليصة أو اسم التاجر"
+                    aria-label={t("containersUi.filters.searchAria")}
                     size="lg"
                     icon={SearchLg}
-                    placeholder="ابحث برقم الحاوية أو البوليصة أو التاجر"
+                    placeholder={t("containersUi.filters.searchPlaceholder")}
                     value={q}
                     onChange={setQ}
                     className="flex-1 md:max-w-md"
                 />
                 <Button size="lg" color="secondary" iconLeading={FilterLines} onClick={() => setSheet(true)} className="lg:hidden">
-                    تصفية{count ? ` (${count})` : ""}
+                    {t("containersUi.filters.filter")}{count ? ` (${count})` : ""}
                 </Button>
             </div>
             <div className="hidden flex-col gap-4 lg:flex">
@@ -128,18 +128,18 @@ export function ContainersFilters({ filters, traders, lines }: Props) {
             {(count > 0 || filters.q) && (
                 <button type="button" onClick={clear} className="inline-flex cursor-pointer items-center gap-1 self-start text-sm text-tertiary underline underline-offset-2 hover:text-secondary">
                     <XClose className="size-4" aria-hidden="true" />
-                    مسح البحث والتصفية
+                    {t("containersUi.filters.clear")}
                 </button>
             )}
 
-            <SlideoutMenu isOpen={sheet} onOpenChange={setSheet} isDismissable dialogLabel="تصفية الحاويات">
+            <SlideoutMenu isOpen={sheet} onOpenChange={setSheet} isDismissable dialogLabel={t("containersUi.filters.dialogLabel")}>
                 <SlideoutMenu.Header onClose={() => setSheet(false)}>
-                    <h2 className="text-lg font-semibold text-primary">تصفية الحاويات</h2>
+                    <h2 className="text-lg font-semibold text-primary">{t("containersUi.filters.heading")}</h2>
                 </SlideoutMenu.Header>
                 <SlideoutMenu.Content>
                     <div className="flex flex-col gap-6">
                         <div className="flex flex-col gap-2">
-                            <span className="text-sm font-medium text-secondary">الحالة</span>
+                            <span className="text-sm font-medium text-secondary">{t("containersUi.filters.status")}</span>
                             {chips}
                         </div>
                         {lateToggle}
@@ -148,7 +148,7 @@ export function ContainersFilters({ filters, traders, lines }: Props) {
                 </SlideoutMenu.Content>
                 <div className="border-t border-secondary p-4">
                     <Button size="lg" className="w-full" onClick={() => setSheet(false)}>
-                        عرض النتائج
+                        {t("containersUi.filters.showResults")}
                     </Button>
                 </div>
             </SlideoutMenu>

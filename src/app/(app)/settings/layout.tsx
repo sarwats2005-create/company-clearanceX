@@ -9,7 +9,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
     await requireSession();
     return (
         <div className="flex flex-col gap-6">
-            <PageHeader icon={Settings01} iconColor="gray" title={t("nav.settings")} description="كل ما يتحكم بطريقة عمل البرنامج" className="hidden lg:flex" />
+            <PageHeader icon={Settings01} iconColor="gray" title={t("nav.settings")} description={t("settings.description")} className="hidden lg:flex" />
             <div className="flex items-start gap-8">
                 <SettingsNav />
                 {children}

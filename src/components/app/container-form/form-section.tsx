@@ -3,6 +3,7 @@
 import type { FC, ReactNode, SVGProps } from "react";
 import { ChevronDown } from "@untitledui/icons";
 import { IconTile, type TileColor } from "@/components/app/icon-tile";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 
 interface FormSectionProps {
@@ -27,7 +28,7 @@ interface FormSectionProps {
 
 /** One numbered card of the container form (PRD §8.5.2, §8.5.5). */
 export function FormSection({ id, step, title, icon, color = "brand", required, filled = 0, total = 0, preview, isOpen, onToggle, accent, children }: FormSectionProps) {
-    const status = required ? "مطلوب" : `اختياري · ${filled} من ${total}`;
+    const status = required ? t("form.required") : t("containerForm.optionalProgress", { filled, total });
     const head = (
         <>
             <span className="relative">

@@ -31,7 +31,6 @@ import {
     onAmountChange,
     onDebtChange,
     onRateChange,
-    passesFor,
     paymentPlanFor,
     toMoneyInput,
     validateForm,
@@ -47,26 +46,26 @@ import { balanceWords } from "./money-kinds";
 import { PaymentCoverage } from "./payment-coverage";
 
 const CURRENCY_OPTIONS: { value: Currency; label: string }[] = [
-    { value: "IQD", label: "دينار" },
-    { value: "USD", label: "دولار" },
+    { value: "IQD", label: t("moneyForm.currencyOption.IQD") },
+    { value: "USD", label: t("moneyForm.currencyOption.USD") },
 ];
 const REASONS: { value: PayReason; label: string }[] = [
-    { value: "refund", label: "إرجاع" },
-    { value: "advance", label: "سلفة" },
-    { value: "other", label: "أخرى" },
+    { value: "refund", label: t("moneyForm.reason.refund") },
+    { value: "advance", label: t("moneyForm.reason.advance") },
+    { value: "other", label: t("moneyForm.reason.other") },
 ];
 const RECEIPT_WORD: Record<MoneyKind, string> = {
-    receive_trader: "وصل قبض",
-    receive_party: "وصل قبض",
-    deposit: "وصل قبض",
-    pay_party: "وصل صرف",
-    pay_trader: "وصل صرف",
-    withdraw: "وصل صرف",
-    expense: "وصل صرف",
-    transfer: "وصل تحويل",
-    exchange: "وصل تصريف",
+    receive_trader: t("moneyKind.receipt.in"),
+    receive_party: t("moneyKind.receipt.in"),
+    deposit: t("moneyKind.receipt.in"),
+    pay_party: t("moneyKind.receipt.out"),
+    pay_trader: t("moneyKind.receipt.out"),
+    withdraw: t("moneyKind.receipt.out"),
+    expense: t("moneyKind.receipt.out"),
+    transfer: t("moneyKind.receipt.transfer"),
+    exchange: t("moneyKind.receipt.exchange"),
 };
-const CURRENCY_NAME: Record<Currency, string> = { IQD: "بالدينار", USD: "بالدولار" };
+const CURRENCY_NAME: Record<Currency, string> = { IQD: t("moneyForm.currencyName.IQD"), USD: t("moneyForm.currencyName.USD") };
 
 const numInput = "num [direction:ltr] text-end";
 
@@ -120,7 +119,7 @@ export function MoneyForm({
         onSuccess: (d) => router.push(`/money/receipts/${d.entryId}`),
     });
     const saveEdit = useAction((input: Parameters<typeof postMoneyAction>[0]) => editMoneyAction(edit?.entryId ?? "", input), {
-        success: (d) => `تم تعديل الوصل ${d.receiptNo}. القاصة تحدّثت`,
+        success: (d) => t("moneyForm.savedEdit", { no: d.receiptNo }),
         onSuccess: (d) => router.push(`/money/receipts/${d.entryId}`),
     });
     const save = edit ? saveEdit : saveNew;
@@ -148,8 +147,8 @@ export function MoneyForm({
                 id: x.id,
                 label: x.name,
                 supportingText: balanceWords(x.balance)
-                    .replace(/^له /, "المستحق لهم ")
-                    .replace(/ · له /, " · المستحق لهم "),
+                    .replace(/^له /, `${t("moneyUi.partyCredit")} `)
+                    .replace(/ · له /, ` · ${t("moneyUi.partyCredit")} `),
             })),
         [opts.parties],
     );
@@ -173,10 +172,10 @@ export function MoneyForm({
     const full = fullAmount(kind, f, opts);
 
     const onSave = async () => {
-        const e = validateForm(kind, f, extra);
+        const e = validateForm(kind, f);
         setErrors(e);
         if (Object.keys(e).length) {
-            toast.error("راجع الحقول المعلّمة بالأحمر");
+            toast.error(t("moneyForm.reviewFields"));
             requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-invalid] input, [data-invalid] button")?.focus());
             return;
         }
@@ -204,11 +203,11 @@ export function MoneyForm({
         <div className="flex flex-col gap-4 border-t border-secondary pt-5">
             <Toggle
                 size="md"
-                label="الدفع بعملة أخرى"
+                label={t("moneyForm.fxLabel")}
                 hint={
                     kind === "receive_trader"
-                        ? `التاجر يدفع ${CURRENCY_NAME[f.currency]} عن دين ${CURRENCY_NAME[other]}`
-                        : `ندفع ${CURRENCY_NAME[f.currency]} عن مستحق ${CURRENCY_NAME[other]}`
+                        ? t("moneyForm.fxHintTrader", { currency: CURRENCY_NAME[f.currency], other: CURRENCY_NAME[other] })
+                        : t("moneyForm.fxHintParty", { currency: CURRENCY_NAME[f.currency], other: CURRENCY_NAME[other] })
                 }
                 isSelected={f.fxOn}
                 onChange={(on) => update(on ? onAmountChange({ ...f, fxOn: true }, f.amount) : { ...f, fxOn: false }, ["fx.debtAmount", "rate"])}
@@ -216,24 +215,24 @@ export function MoneyForm({
             {f.fxOn && (
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Input
-                        label="سعر الصرف (دينار لكل دولار)"
+                        label={t("moneyForm.rateLabel")}
                         size="lg"
                         inputMode="decimal"
                         inputClassName={numInput}
                         value={f.rate}
                         onChange={(v) => update(onRateChange(f, v), ["rate", "fx.debtAmount"])}
                         isInvalid={!!errors.rate}
-                        hint={errors.rate ?? "يُملأ بآخر سعر استخدمته"}
+                        hint={errors.rate ?? t("moneyForm.rateHint")}
                     />
                     <Input
-                        label={kind === "receive_trader" ? `يُخصم من دينه ${CURRENCY_NAME[other]}` : `يُسدَّد من المستحق ${CURRENCY_NAME[other]}`}
+                        label={kind === "receive_trader" ? t("moneyForm.debtLabelTrader", { currency: CURRENCY_NAME[other] }) : t("moneyForm.debtLabelParty", { currency: CURRENCY_NAME[other] })}
                         size="lg"
                         inputMode="decimal"
                         inputClassName={numInput}
                         value={f.debtAmount}
                         onChange={(v) => update(onDebtChange(f, v), ["fx.debtAmount", "rate"])}
                         isInvalid={!!errors["fx.debtAmount"]}
-                        hint={errors["fx.debtAmount"] ?? "يتغير السعر إذا عدّلت هذا المبلغ"}
+                        hint={errors["fx.debtAmount"] ?? t("moneyForm.debtHint")}
                     />
                 </div>
             )}
@@ -253,19 +252,19 @@ export function MoneyForm({
                 {usesTrader && (
                     <div className="flex flex-col gap-2" data-invalid={errors.traderId ? "" : undefined}>
                         <EntityCombobox
-                            label="التاجر"
-                            aria-label="التاجر"
+                            label={t("moneyForm.trader")}
+                            aria-label={t("moneyForm.trader")}
                             isRequired
                             items={traderItems}
                             value={f.traderId}
                             onChange={(id) => set({ traderId: id })}
-                            placeholder="اكتب اسم التاجر"
+                            placeholder={t("moneyForm.traderPlaceholder")}
                             isInvalid={!!errors.traderId}
                             hint={errors.traderId}
                         />
                         {kind === "receive_trader" && full && (
                             <FullButton onPress={() => set({ ...full }, ["amount", "fx.debtAmount"])}>
-                                تسديد الدين كاملاً ({formatMoney(f.fxOn ? (full.debtAmount ?? "0") : full.amount, f.fxOn ? other : f.currency)})
+                                {t("moneyForm.fullDebt", { amount: formatMoney(f.fxOn ? (full.debtAmount ?? "0") : full.amount, f.fxOn ? other : f.currency) })}
                             </FullButton>
                         )}
                     </div>
@@ -274,8 +273,8 @@ export function MoneyForm({
                 {usesParty && (
                     <div className="flex flex-col gap-2" data-invalid={errors.partyId ? "" : undefined}>
                         <EntityCombobox
-                            label="الجهة"
-                            aria-label="الجهة"
+                            label={t("moneyForm.party")}
+                            aria-label={t("moneyForm.party")}
                             isRequired
                             items={partyItems}
                             value={f.partyId}
@@ -285,7 +284,7 @@ export function MoneyForm({
                         />
                         {kind === "pay_party" && full && (
                             <FullButton onPress={() => set({ ...full }, ["amount", "fx.debtAmount"])}>
-                                تسديد كامل المستحق ({formatMoney(f.fxOn ? (full.debtAmount ?? "0") : full.amount, f.fxOn ? other : f.currency)})
+                                {t("moneyForm.fullOwed", { amount: formatMoney(f.fxOn ? (full.debtAmount ?? "0") : full.amount, f.fxOn ? other : f.currency) })}
                             </FullButton>
                         )}
                     </div>
@@ -295,24 +294,24 @@ export function MoneyForm({
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div data-invalid={errors.categoryId ? "" : undefined}>
                             <EntityCombobox
-                                label="التصنيف"
-                                aria-label="التصنيف"
+                                label={t("moneyForm.category")}
+                                aria-label={t("moneyForm.category")}
                                 isRequired
                                 items={opts.categories.map((c) => ({ id: c.id, label: c.name }))}
                                 value={f.categoryId}
                                 onChange={(id) => set({ categoryId: id })}
-                                addLabel="إضافة تصنيف جديد"
+                                addLabel={t("moneyForm.addCategory")}
                                 onAdd={(typed) => setAddCategory(typed)}
                                 isInvalid={!!errors.categoryId}
                                 hint={errors.categoryId}
                             />
                         </div>
                         <Input
-                            label={optionalLabel("المستفيد")}
+                            label={optionalLabel(t("moneyForm.beneficiary"))}
                             size="lg"
                             value={f.payee}
                             onChange={(v) => set({ payee: v })}
-                            placeholder="مثلاً: صاحب المكتب"
+                            placeholder={t("moneyForm.beneficiaryPlaceholder")}
                         />
                     </div>
                 )}
@@ -320,12 +319,12 @@ export function MoneyForm({
                 {kind === "exchange" ? (
                     <>
                         <fieldset className="flex flex-col gap-4">
-                            <legend className="mb-4 text-md font-semibold text-primary">ما يخرج</legend>
-                            <SegmentedControl label="العملة" value={f.currency} onChange={changeCurrency} options={CURRENCY_OPTIONS} />
+                            <legend className="mb-4 text-md font-semibold text-primary">{t("moneyForm.exchangeOut")}</legend>
+                            <SegmentedControl label={t("moneyForm.currency")} value={f.currency} onChange={changeCurrency} options={CURRENCY_OPTIONS} />
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div data-invalid={errors.fromVaultId ? "" : undefined}>
                                     <SelectField
-                                        label="من قاصة"
+                                        label={t("moneyForm.fromVault")}
                                         isRequired
                                         items={vaultItems(f.currency)}
                                         value={f.fromVaultId}
@@ -336,7 +335,7 @@ export function MoneyForm({
                                 </div>
                                 <div data-invalid={errors.fromAmount ? "" : undefined}>
                                     <Input
-                                        label={`المبلغ ${CURRENCY_NAME[f.currency]}`}
+                                        label={t("moneyForm.amountInCurrency", { currency: CURRENCY_NAME[f.currency] })}
                                         isRequired
                                         size="lg"
                                         inputMode="decimal"
@@ -351,7 +350,7 @@ export function MoneyForm({
                             </div>
                         </fieldset>
                         <Input
-                            label="سعر الصرف (دينار لكل دولار)"
+                            label={t("moneyForm.rateLabel")}
                             size="lg"
                             inputMode="decimal"
                             inputClassName={numInput}
@@ -362,25 +361,25 @@ export function MoneyForm({
                             hint={errors.rate}
                         />
                         <fieldset className="flex flex-col gap-4 border-t border-secondary pt-5">
-                            <legend className="sr-only">ما يدخل</legend>
+                            <legend className="sr-only">{t("moneyForm.exchangeIn")}</legend>
                             <p aria-hidden="true" className="text-md font-semibold text-primary">
-                                ما يدخل ({other === "USD" ? "دولار" : "دينار"})
+                                {t("moneyForm.exchangeInCurrency", { currency: other === "USD" ? t("moneyForm.currencyOption.USD") : t("moneyForm.currencyOption.IQD") })}
                             </p>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div data-invalid={errors.toVaultId ? "" : undefined}>
                                     <SelectField
-                                        label="إلى قاصة"
+                                        label={t("moneyForm.toVault")}
                                         isRequired
                                         items={vaultItems(other)}
                                         value={f.toVaultId}
                                         onChange={(id) => set({ toVaultId: id })}
                                         isInvalid={!!errors.toVaultId}
-                                        hint={errors.toVaultId ?? (vaultItems(other).length ? undefined : "لا توجد قاصة بهذه العملة")}
+                                        hint={errors.toVaultId ?? (vaultItems(other).length ? undefined : t("moneyForm.noVault"))}
                                     />
                                 </div>
                                 <div data-invalid={errors.toAmount ? "" : undefined}>
                                     <Input
-                                        label={`المبلغ المستلم ${CURRENCY_NAME[other]}`}
+                                        label={t("moneyForm.toAmountLabel", { currency: CURRENCY_NAME[other] })}
                                         isRequired
                                         size="lg"
                                         inputMode="decimal"
@@ -389,7 +388,7 @@ export function MoneyForm({
                                         value={f.toAmount}
                                         onChange={(v) => update(onDebtChange(f, v), ["toAmount", "rate"])}
                                         isInvalid={!!errors.toAmount}
-                                        hint={errors.toAmount ?? "يتغير السعر إذا عدّلت هذا المبلغ"}
+                                        hint={errors.toAmount ?? t("moneyForm.debtHint")}
                                     />
                                 </div>
                             </div>
@@ -398,7 +397,7 @@ export function MoneyForm({
                 ) : (
                     <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start" data-invalid={errors.amount ? "" : undefined}>
                         <Input
-                            label="المبلغ"
+                            label={t("moneyForm.amount")}
                             isRequired
                             size="lg"
                             inputMode="decimal"
@@ -409,21 +408,21 @@ export function MoneyForm({
                             isInvalid={!!errors.amount}
                             hint={errors.amount}
                         />
-                        <SegmentedControl label="العملة" value={f.currency} onChange={changeCurrency} options={CURRENCY_OPTIONS} />
+                        <SegmentedControl label={t("moneyForm.currency")} value={f.currency} onChange={changeCurrency} options={CURRENCY_OPTIONS} />
                     </div>
                 )}
 
                 {usesVault && (
                     <div data-invalid={errors.vaultId ? "" : undefined}>
                         <SelectField
-                            label={kind === "receive_trader" || kind === "receive_party" || kind === "deposit" ? "إلى قاصة" : "من قاصة"}
+                            label={kind === "receive_trader" || kind === "receive_party" || kind === "deposit" ? t("moneyForm.toVault") : t("moneyForm.fromVault")}
                             isRequired
                             items={vaultItems(f.currency)}
                             value={f.vaultId}
                             onChange={(id) => set({ vaultId: id })}
                             isInvalid={!!errors.vaultId}
-                            hint={errors.vaultId ?? (vaultItems(f.currency).length ? undefined : "لا توجد قاصة بهذه العملة")}
-                            placeholder="اختر القاصة"
+                            hint={errors.vaultId ?? (vaultItems(f.currency).length ? undefined : t("moneyForm.noVault"))}
+                            placeholder={t("moneyForm.chooseVault")}
                         />
                     </div>
                 )}
@@ -432,7 +431,7 @@ export function MoneyForm({
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div data-invalid={errors.fromVaultId ? "" : undefined}>
                             <SelectField
-                                label="من قاصة"
+                                label={t("moneyForm.fromVault")}
                                 isRequired
                                 items={vaultItems(f.currency)}
                                 value={f.fromVaultId}
@@ -443,14 +442,14 @@ export function MoneyForm({
                         </div>
                         <div data-invalid={errors.toVaultId ? "" : undefined}>
                             <SelectField
-                                label="إلى قاصة"
+                                label={t("moneyForm.toVault")}
                                 isRequired
                                 items={vaultItems(f.currency, f.fromVaultId)}
                                 value={f.toVaultId}
                                 onChange={(id) => set({ toVaultId: id })}
                                 isInvalid={!!errors.toVaultId}
-                                hint={errors.toVaultId ?? (vaultItems(f.currency, f.fromVaultId).length ? undefined : "لا توجد قاصة أخرى بهذه العملة")}
-                                placeholder="اختر القاصة"
+                                hint={errors.toVaultId ?? (vaultItems(f.currency, f.fromVaultId).length ? undefined : t("moneyForm.noOtherVault"))}
+                                placeholder={t("moneyForm.chooseVault")}
                             />
                         </div>
                     </div>
@@ -463,22 +462,17 @@ export function MoneyForm({
                         plan={plan}
                         debts={debts}
                         paid={debtSide(f).amount ?? "0"}
-                        passOn={f.passOn}
-                        passes={passesFor(f, extra)}
-                        errors={errors}
-                        vaultName={opts.vaults.find((v) => v.id === f.vaultId)?.name ?? "القاصة"}
-                        onPassOn={(on) => set({ passOn: on }, ["passes"])}
-                        onPassAmount={(partyId, v) => set({ passAmounts: { ...f.passAmounts, [partyId]: v } }, [`passes.${partyId}`, "passes"])}
+                        vaultName={opts.vaults.find((v) => v.id === f.vaultId)?.name ?? t("moneyForm.vaultFallback")}
                     />
                 )}
 
-                {kind === "pay_trader" && <SegmentedControl label="السبب" value={f.payReason} onChange={(r) => set({ payReason: r })} options={REASONS} />}
+                {kind === "pay_trader" && <SegmentedControl label={t("moneyForm.reasonLabel")} value={f.payReason} onChange={(r) => set({ payReason: r })} options={REASONS} />}
 
                 <div className="grid gap-4 border-t border-secondary pt-5 sm:grid-cols-2">
                     <div data-invalid={errors.date ? "" : undefined}>
                         <DateField
-                            label="التاريخ"
-                            aria-label="التاريخ"
+                            label={t("moneyForm.date")}
+                            aria-label={t("moneyForm.date")}
                             isRequired
                             value={f.date}
                             onChange={(d) => set({ date: d })}
@@ -488,17 +482,17 @@ export function MoneyForm({
                     </div>
                     <div data-invalid={errors.note ? "" : undefined} className="flex flex-col gap-3">
                         <Input
-                            label={optionalLabel("البيان (سبب الحركة)")}
+                            label={optionalLabel(t("moneyForm.note"))}
                             size="lg"
                             value={noteText(kind, f, extra)}
                             onChange={(v) => set({ note: v, noteTouched: true }, ["note"])}
-                            placeholder="مثلاً: إيجار المكتب لشهر 11"
+                            placeholder={t("moneyForm.notePlaceholder")}
                             isInvalid={!!errors.note}
-                            hint={errors.note ?? "اختياري. إذا تركته فارغاً يكتبه التطبيق تلقائياً، ويظهر على الوصل"}
+                            hint={errors.note ?? t("moneyForm.noteHint")}
                         />
                         {reasons.length > 0 && (
                             <div className="flex flex-col gap-2">
-                                <span className="text-sm font-medium text-secondary">بيانات سابقة، اضغط لاختيار واحد:</span>
+                                <span className="text-sm font-medium text-secondary">{t("moneyForm.pastReasons")}</span>
                                 <ul className="flex flex-wrap gap-2">
                                     {reasons.map((r) => {
                                         const on = noteText(kind, f, extra).trim() === r;
@@ -530,7 +524,7 @@ export function MoneyForm({
                 <div className="no-print fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5rem)] z-10 rounded-3xl glass p-3 shadow-hero lg:static lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-start">
                         <Button type="submit" size="lg" className="sm:min-w-48" isLoading={check.pending} showTextWhileLoading>
-                            {edit ? "حفظ التعديل" : "حفظ وإصدار الوصل"}
+                            {edit ? t("moneyForm.saveEdit") : t("moneyForm.saveReceipt")}
                         </Button>
                         <Button size="lg" color="tertiary" href="/money" className="max-sm:hidden">
                             {t("action.cancel")}
@@ -544,14 +538,14 @@ export function MoneyForm({
                 onOpenChange={(o) => !o && !save.pending && setConfirm(null)}
                 isDismissable={!save.pending}
                 size="md"
-                title="تأكيد العملية"
+                title={t("moneyForm.confirmTitle")}
                 footer={
                     <>
                         <Button size="lg" color="secondary" onClick={() => setConfirm(null)} isDisabled={save.pending}>
-                            رجوع
+                            {t("moneyForm.back")}
                         </Button>
                         <Button size="lg" onClick={onConfirm} isLoading={save.pending} showTextWhileLoading>
-                            {confirm?.shortfalls.length ? "نعم، احفظ رغم ذلك" : "تأكيد وحفظ"}
+                            {confirm?.shortfalls.length ? t("moneyForm.confirmNegative") : t("action.confirmSave")}
                         </Button>
                     </>
                 }
@@ -560,21 +554,16 @@ export function MoneyForm({
                     <>
                         <p className="text-lg text-primary">{confirm.sentence}</p>
                         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-y border-secondary py-3 text-md">
-                            <dt className="text-tertiary">التاريخ</dt>
+                            <dt className="text-tertiary">{t("moneyForm.date")}</dt>
                             <dd className="text-primary">
                                 <bdi className="num">{f.date ? formatDate(f.date) : "—"}</bdi>
                             </dd>
-                            <dt className="text-tertiary">الوصل</dt>
+                            <dt className="text-tertiary">{t("moneyForm.receipt")}</dt>
                             <dd className="text-primary">{RECEIPT_WORD[kind]}</dd>
-                            <dt className="text-tertiary">البيان</dt>
+                            <dt className="text-tertiary">{t("receiptsPage.field.note")}</dt>
                             <dd className={noteText(kind, f, extra).trim() ? "text-primary" : "text-tertiary"}>
-                                {noteText(kind, f, extra).trim() || "يكتبه التطبيق تلقائياً"}
+                                {noteText(kind, f, extra).trim() || t("moneyForm.noteAuto")}
                             </dd>
-                            {kind === "receive_trader" &&
-                                f.passOn &&
-                                passesFor(f, extra)
-                                    .filter((p) => Number(p.amount.replace(/[^\d.]/g, "")) > 0)
-                                    .map((p) => <ConfirmPass key={p.partyId} name={p.partyName} amount={p.amount} currency={debtCurrency} />)}
                         </dl>
                         {confirm.shortfalls.length > 0 && (
                             <div
@@ -585,7 +574,7 @@ export function MoneyForm({
                                 <div className="flex flex-col gap-1">
                                     {confirm.shortfalls.map((s) => (
                                         <p key={`${s.vaultId}:${s.currency}`}>
-                                            رصيد «{s.vaultName}» سيصبح <bdi className="num">{formatMoney(s.after, s.currency)}</bdi>.
+                                            {t("moneyForm.shortfall", { vault: s.vaultName, amount: formatMoney(s.after, s.currency) })}
                                         </p>
                                     ))}
                                     <p className="font-semibold">{t("warn.negativeVault")}</p>
@@ -606,19 +595,6 @@ export function MoneyForm({
                     set({ categoryId: c.id });
                 }}
             />
-        </>
-    );
-}
-
-function ConfirmPass({ name, amount, currency }: { name: string; amount: string; currency: Currency }) {
-    return (
-        <>
-            <dt className="text-tertiary">يُسلَّم إلى {name}</dt>
-            <dd className="text-primary">
-                <bdi className="num">
-                    {amount} {currency === "IQD" ? "د.ع" : "$"}
-                </bdi>
-            </dd>
         </>
     );
 }

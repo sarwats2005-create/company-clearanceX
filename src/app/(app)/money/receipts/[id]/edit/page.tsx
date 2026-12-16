@@ -7,9 +7,10 @@ import { db } from "@/db";
 import { getEditPrefill, getMoneyFormOptions, topReasons } from "@/features/money/queries";
 import { requireSession } from "@/lib/auth";
 import { todayISO } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { isUuid } from "@/lib/ids";
 
-export const metadata: Metadata = { title: "تعديل الوصل" };
+export const metadata: Metadata = { title: t("moneyUi.receiptActions.editReceipt") };
 
 /**
  * «تعديل الوصل» (owner, 2026-12-05): the receipt's own form, filled in. Saving keeps the receipt number, updates the vault
@@ -24,9 +25,9 @@ export default async function EditReceiptPage({ params }: { params: Promise<{ id
     return (
         <>
             <FormPageHeader
-                parent={{ href: `/money/receipts/${p.entryId}`, label: `الوصل ${p.receiptNo}` }}
-                title={`تعديل الوصل ${p.receiptNo}`}
-                description="غيّر ما تريد. يبقى رقم الوصل نفسه، وتتحدث القاصة والحسابات تلقائياً، ويُحفظ الأصل في سجل التعديلات."
+                parent={{ href: `/money/receipts/${p.entryId}`, label: t("receiptsPage.receiptLabel", { no: p.receiptNo }) }}
+                title={t("receiptsPage.editReceiptTitle", { no: p.receiptNo })}
+                description={t("receiptsPage.editDescription")}
                 icon={Edit05}
                 iconColor="blue"
             />

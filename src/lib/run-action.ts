@@ -6,6 +6,7 @@ import { SplitError } from "@/features/charges/split";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { DomainError } from "@/lib/errors";
 import { t } from "@/lib/i18n";
+import { logError } from "@/lib/logger";
 import { zodFieldErrors } from "@/lib/zod-errors";
 
 /** Postgres error code (Drizzle puts the driver error in `cause`). */
@@ -42,14 +43,14 @@ export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T
         }
         if (err instanceof LedgerError) {
             if (err.code === "already_cancelled") return fail("هذه الحركة ملغاة مسبقاً");
-            console.error("[ledger]", err);
+            logError("ledger", err);
             return fail(t("error.server"));
         }
         if (pgCode(err) === "23505") {
             if (pgConstraint(err) === "containers_container_number_unique") return fail(t("error.duplicateContainer"), { containerNumber: t("error.duplicateContainer") });
             return fail("هذا الاسم أو الرقم موجود مسبقاً");
         }
-        console.error("[action]", err);
+        logError("action", err);
         return fail(t("error.server"));
     }
 }

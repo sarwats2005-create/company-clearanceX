@@ -1,16 +1,28 @@
 import type { ReactNode } from "react";
 import { ChevronRight, Settings01 } from "@untitledui/icons";
 import { IconTile } from "@/components/app/icon-tile";
+import { t } from "@/lib/i18n";
 import { SETTINGS_SECTIONS } from "./sections";
 
 /** Title block of one settings page (its colored icon, title, hint), with a back link to the list on phones. */
-export function SectionShell({ title, description, actions, children }: { title: string; description?: string; actions?: ReactNode; children: ReactNode }) {
-    const section = SETTINGS_SECTIONS.find((s) => s.title === title);
+export function SectionShell({
+    slug,
+    description,
+    actions,
+    children,
+}: {
+    slug: string;
+    description?: string;
+    actions?: ReactNode;
+    children: ReactNode;
+}) {
+    const section = SETTINGS_SECTIONS.find((s) => s.slug === slug);
+    const title = section?.title ?? t("nav.settings");
     return (
         <section className="flex min-w-0 flex-1 flex-col gap-5">
             <a href="/settings" className="flex min-h-9 w-fit items-center gap-1 rounded-md text-sm text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2 lg:hidden">
                 <ChevronRight className="size-4" />
-                الإعدادات
+                {t("nav.settings")}
             </a>
             <div className="surface flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between md:p-6">
                 <div className="flex items-center gap-4">

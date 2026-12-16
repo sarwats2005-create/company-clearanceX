@@ -17,6 +17,7 @@ import type { Currency } from "@/db/schema";
 import { moveItemAction, saveChargeTypeAction, setChargeTypeDefaultLineAction, setItemActiveAction } from "@/features/settings/actions";
 import { useAction } from "@/hooks/use-action";
 import { formatMoney } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { cx } from "@/utils/cx";
 
 interface ChargeType {
@@ -45,10 +46,10 @@ export function ChargeTypesEditor({
     sizes: { id: string; label: string }[];
 }) {
     const [draft, setDraft] = useState<Draft | null>(null);
-    const save = useAction(saveChargeTypeAction, { success: "تم الحفظ", onSuccess: () => setDraft(null) });
+    const save = useAction(saveChargeTypeAction, { success: t("toast.saved"), onSuccess: () => setDraft(null) });
     const move = useAction(moveItemAction);
-    const activate = useAction(setItemActiveAction, { success: "تم الحفظ" });
-    const pin = useAction(setChargeTypeDefaultLineAction, { success: "تم الحفظ" });
+    const activate = useAction(setItemActiveAction, { success: t("toast.saved") });
+    const pin = useAction(setChargeTypeDefaultLineAction, { success: t("toast.saved") });
     const partyName = (id: string | null) => parties.find((p) => p.id === id)?.name;
     const err = save.fieldErrors;
 
@@ -78,71 +79,71 @@ export function ChargeTypesEditor({
             <div className="flex flex-col gap-4 surface p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
                 <p className="flex items-start gap-2 text-md text-secondary">
                     <Star01 className="mt-1 size-5 shrink-0 fill-current text-utility-yellow-500" aria-hidden="true" />
-                    الأنواع المعلّمة بالنجمة تظهر وحدها كسطور جاهزة كلما فتحت صفحة المصاريف، بعملتها الافتراضية. يمكنك أيضاً تعليمها من صفحة المصاريف نفسها.
+                    {t("editor.chargeTypes.intro")}
                 </p>
                 <Button size="lg" iconLeading={AnimatedPlus} onClick={() => open()} className="shrink-0">
-                    نوع جديد
+                    {t("editor.chargeTypes.newType")}
                 </Button>
             </div>
             <ul className="flex flex-col divide-y divide-secondary surface px-3 md:px-4">
-                {types.map((t, i) => (
-                    <li key={t.id} className="flex min-h-18 flex-wrap items-center gap-2 py-3">
-                        <IconTile icon={Receipt} color={t.isFee ? "green" : "pink"} size="md" className={cx(!t.isActive && "opacity-60")} />
-                        <div className={cx("flex min-w-0 flex-1 flex-col gap-0.5 ps-1", !t.isActive && "opacity-60")}>
+                {types.map((type, i) => (
+                    <li key={type.id} className="flex min-h-18 flex-wrap items-center gap-2 py-3">
+                        <IconTile icon={Receipt} color={type.isFee ? "green" : "pink"} size="md" className={cx(!type.isActive && "opacity-60")} />
+                        <div className={cx("flex min-w-0 flex-1 flex-col gap-0.5 ps-1", !type.isActive && "opacity-60")}>
                             <span className="flex flex-wrap items-center gap-2 text-md text-primary">
-                                {t.name}
-                                {t.isFee && (
+                                {type.name}
+                                {type.isFee && (
                                     <Badge size="sm" color="success">
-                                        أتعاب (ربح)
+                                        {t("editor.chargeTypes.feeBadge")}
                                     </Badge>
                                 )}
-                                {!t.isActive && (
+                                {!type.isActive && (
                                     <Badge size="sm" color="gray">
-                                        موقوف
+                                        {t("editor.common.inactive")}
                                     </Badge>
                                 )}
                             </span>
                             <span className="text-sm text-tertiary">
-                                {t.defaultCurrency === "USD" ? "دولار" : "دينار"} ·{" "}
-                                {t.isFee ? "ربح الشركة" : (partyName(t.defaultPartyId) ?? "بدون جهة افتراضية")}
+                                {type.defaultCurrency === "USD" ? t("editor.chargeTypes.usd") : t("editor.chargeTypes.iqd")} ·{" "}
+                                {type.isFee ? t("editor.chargeTypes.companyProfit") : (partyName(type.defaultPartyId) ?? t("editor.chargeTypes.noDefaultParty"))}
                             </span>
                         </div>
                         <AriaButton
-                            onPress={() => pin.run({ id: t.id, isDefaultLine: !t.isDefaultLine })}
+                            onPress={() => pin.run({ id: type.id, isDefaultLine: !type.isDefaultLine })}
                             isDisabled={pin.pending}
-                            aria-pressed={t.isDefaultLine}
-                            aria-label={t.isDefaultLine ? `«${t.name}» سطر افتراضي. اضغط لإلغاء ذلك` : `اجعل «${t.name}» سطراً افتراضياً`}
+                            aria-pressed={type.isDefaultLine}
+                            aria-label={type.isDefaultLine ? t("editor.chargeTypes.pinnedOff", { name: type.name }) : t("editor.chargeTypes.pinOn", { name: type.name })}
                             className={({ isFocusVisible }) =>
                                 cx(
                                     "inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-semibold ring-1 transition-colors duration-150 ring-inset disabled:opacity-60",
-                                    t.isDefaultLine
+                                    type.isDefaultLine
                                         ? "bg-utility-yellow-50 text-utility-yellow-700 ring-utility-yellow-200"
                                         : "text-tertiary ring-secondary hover:bg-primary_hover",
                                     isFocusVisible && "outline-2 outline-offset-2 outline-focus-ring",
                                 )
                             }
                         >
-                            <Star01 className={cx("size-5", t.isDefaultLine && "fill-current")} aria-hidden="true" />
-                            {t.isDefaultLine ? "افتراضي" : "عادي"}
+                            <Star01 className={cx("size-5", type.isDefaultLine && "fill-current")} aria-hidden="true" />
+                            {type.isDefaultLine ? t("editor.chargeTypes.default") : t("editor.chargeTypes.normal")}
                         </AriaButton>
                         <IconButton
                             icon={ArrowUp}
-                            label="تحريك للأعلى"
+                            label={t("editor.common.moveUp")}
                             isDisabled={i === 0 || move.pending}
-                            onPress={() => move.run("charge_types", t.id, "up")}
+                            onPress={() => move.run("charge_types", type.id, "up")}
                         />
                         <IconButton
                             icon={ArrowDown}
-                            label="تحريك للأسفل"
+                            label={t("editor.common.moveDown")}
                             isDisabled={i === types.length - 1 || move.pending}
-                            onPress={() => move.run("charge_types", t.id, "down")}
+                            onPress={() => move.run("charge_types", type.id, "down")}
                         />
-                        <IconButton icon={AnimatedEdit} label="تعديل" onPress={() => open(t)} />
+                        <IconButton icon={AnimatedEdit} label={t("editor.common.edit")} onPress={() => open(type)} />
                         <Toggle
                             size="md"
-                            aria-label={t.isActive ? "إيقاف" : "تفعيل"}
-                            isSelected={t.isActive}
-                            onChange={(v) => activate.run("charge_types", t.id, v)}
+                            aria-label={type.isActive ? t("editor.common.stop") : t("editor.common.activate")}
+                            isSelected={type.isActive}
+                            onChange={(v) => activate.run("charge_types", type.id, v)}
                             className="ms-2"
                         />
                     </li>
@@ -152,14 +153,14 @@ export function ChargeTypesEditor({
             <AppDialog
                 isOpen={!!draft}
                 onOpenChange={(o) => !o && setDraft(null)}
-                title={draft?.id ? "تعديل نوع مصروف" : "نوع مصروف جديد"}
+                title={draft?.id ? t("editor.chargeTypes.editTitle") : t("editor.chargeTypes.newTitle")}
                 footer={
                     <>
                         <Button color="secondary" size="lg" onClick={() => setDraft(null)}>
-                            إلغاء
+                            {t("action.cancel")}
                         </Button>
                         <Button size="lg" isLoading={save.pending} onClick={() => draft && save.run(draft)}>
-                            حفظ
+                            {t("action.save")}
                         </Button>
                     </>
                 }
@@ -167,7 +168,7 @@ export function ChargeTypesEditor({
                 {draft && (
                     <>
                         <Input
-                            label="الاسم"
+                            label={t("editor.common.name")}
                             size="lg"
                             isRequired
                             autoFocus
@@ -177,38 +178,38 @@ export function ChargeTypesEditor({
                             hint={err.name}
                         />
                         <SegmentedControl
-                            label="العملة الافتراضية"
+                            label={t("editor.chargeTypes.currencyLabel")}
                             value={draft.defaultCurrency}
                             onChange={(v) => setDraft({ ...draft, defaultCurrency: v })}
                             options={[
-                                { value: "USD", label: "دولار $" },
-                                { value: "IQD", label: "دينار د.ع" },
+                                { value: "USD", label: t("editor.chargeTypes.usdOption") },
+                                { value: "IQD", label: t("editor.chargeTypes.iqdOption") },
                             ]}
                         />
                         <Toggle
                             size="md"
-                            label="هذا أتعاب (ربح الشركة)"
-                            hint="لا تدفعه أي جهة؛ يُسجّل على التاجر ويذهب إلى أرباحك"
+                            label={t("editor.chargeTypes.feeToggle")}
+                            hint={t("editor.chargeTypes.feeToggleHint")}
                             isSelected={draft.isFee}
                             onChange={(v) => setDraft({ ...draft, isFee: v })}
                         />
                         <Toggle
                             size="md"
-                            label="سطر افتراضي"
-                            hint="يظهر وحده في صفحة المصاريف بهذه العملة، دون أن تختاره"
+                            label={t("editor.chargeTypes.defaultToggle")}
+                            hint={t("editor.chargeTypes.defaultToggleHint")}
                             isSelected={draft.isDefaultLine}
                             onChange={(v) => setDraft({ ...draft, isDefaultLine: v })}
                         />
                         {!draft.isFee && (
                             <SelectField
-                                label="من يدفعه عادةً"
+                                label={t("editor.chargeTypes.payerLabel")}
                                 items={parties.map((p) => ({ id: p.id, label: p.name }))}
                                 value={draft.defaultPartyId}
                                 onChange={(v) => setDraft({ ...draft, defaultPartyId: v })}
                             />
                         )}
                         <fieldset className="flex flex-col gap-3">
-                            <legend className="mb-1 text-sm font-medium text-secondary">المبلغ المعتاد حسب حجم الحاوية (اختياري)</legend>
+                            <legend className="mb-1 text-sm font-medium text-secondary">{t("editor.chargeTypes.amountsLegend")}</legend>
                             <div className="grid grid-cols-2 gap-3">
                                 {sizes.map((s) => (
                                     <Input
