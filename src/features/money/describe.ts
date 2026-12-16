@@ -137,8 +137,7 @@ export function receiptLines(type: EntryType, m: MoneyMeta, fxRate: string | nul
     };
     switch (type) {
         case "receive_from_trader":
-            add("استلمنا من", `التاجر ${m.traderName}`);
-            add("إلى قاصة", m.vaultName);
+            add("استلمنا من التاجر", m.traderName);
             fxLines("مقابل دين");
             if (m.covered?.length && m.balanceCurrency)
                 add(

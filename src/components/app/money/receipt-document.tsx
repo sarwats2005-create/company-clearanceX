@@ -1,4 +1,5 @@
 import { CompanyLogo } from "@/components/app/company-logo";
+import { DocumentStampProvider, StampControls, StampOverlay } from "@/components/app/document-stamp";
 import type { ReceiptKind } from "@/db/schema";
 import type { ReceiptView } from "@/features/money/queries";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -29,16 +30,29 @@ function Box({ ar, en, children, className }: { ar: string; en: string; children
  * boxes; the details on dotted fill-in lines; the amount in a ruled box in figures and in words ("فقط … لا غير"); and
  * signature and stamp places. Used by the on-screen preview, the WhatsApp picture and /print/receipt/[id].
  */
-export function ReceiptDocument({ r, className, id }: { r: ReceiptView; className?: string; id?: string }) {
+export function ReceiptDocument({
+    r,
+    className,
+    controlsClassName = "max-w-[40rem]",
+    id,
+}: {
+    r: ReceiptView;
+    className?: string;
+    controlsClassName?: string;
+    id?: string;
+}) {
     const c = r.company;
     const titleEn = r.isCancellation ? "Cancellation Voucher" : TITLE_EN[r.receiptKind];
     const showContainer = r.containerNumber && !r.lines.some(([, v]) => v.includes(r.containerNumber!));
     return (
-        <article
-            id={id}
-            aria-label={`${r.title} ${r.receiptNo}`}
-            className={cx("receipt @container relative isolate overflow-hidden bg-white p-3 text-primary sm:p-4", className)}
-        >
+        <DocumentStampProvider docKey={`receipt:${r.id}`} defaultPosition={{ x: 50, y: 85 }}>
+            <div className="flex w-full flex-col gap-3 print:block">
+                <StampControls className={cx("w-full", controlsClassName)} />
+                <article
+                    id={id}
+                    aria-label={`${r.title} ${r.receiptNo}`}
+                    className={cx("receipt @container relative isolate overflow-hidden bg-white p-3 text-primary sm:p-4", className)}
+                >
             {r.cancelledAt && (
                 <span
                     aria-hidden="true"
@@ -159,17 +173,13 @@ export function ReceiptDocument({ r, className, id }: { r: ReceiptView; classNam
                     </p>
                 )}
 
-                {/* Signatures and the company stamp. */}
+                {/* Signatures and the company stamp (draggable StampOverlay sits in the center by default). */}
                 <div className="grid grid-cols-3 items-end gap-3 px-4 pt-8 pb-4 text-center text-sm font-semibold @lg:gap-6 @lg:px-6">
                     <div className="flex flex-col gap-1">
                         <span className="h-10 border-b-2 border-current" />
                         <span>{t("moneyUi.receiptDoc.receivedBy")}</span>
                     </div>
-                    <div className="flex flex-col items-center gap-1">
-                        <span className="flex size-20 items-center justify-center rounded-full border-2 border-dashed border-current/60 text-xs font-medium text-tertiary">
-                            {t("moneyUi.receiptDoc.stamp")}
-                        </span>
-                    </div>
+                    <div className="h-16" aria-hidden="true" />
                     <div className="flex flex-col gap-1">
                         <span className="h-10 border-b-2 border-current" />
                         <span>{t("moneyUi.receiptDoc.deliveredBy")}</span>
@@ -184,6 +194,9 @@ export function ReceiptDocument({ r, className, id }: { r: ReceiptView; classNam
                     </p>
                 </footer>
             </div>
+            <StampOverlay />
         </article>
+        </div>
+        </DocumentStampProvider>
     );
 }

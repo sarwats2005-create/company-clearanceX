@@ -28,7 +28,11 @@ export default async function PrintReceiptPage({ params, searchParams }: { param
             </style>
             <PrintToolbar autoPrint={autoprint === "1"} backHref={`/money/receipts/${r.id}`} backLabel="رجوع إلى الوصل" />
             <main className="flex justify-center bg-secondary px-4 py-8 print:bg-white print:p-0">
-                <ReceiptDocument r={r} className="w-full max-w-[148mm] shadow-lg print:max-w-none print:p-0 print:shadow-none" />
+                <ReceiptDocument
+                    r={r}
+                    controlsClassName="max-w-[148mm] mx-auto"
+                    className="mx-auto w-full max-w-[148mm] shadow-lg print:max-w-none print:p-0 print:shadow-none"
+                />
             </main>
         </>
     );

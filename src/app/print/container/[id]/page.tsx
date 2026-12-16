@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BalanceText } from "@/components/app/balance-text";
 import { CompanyLogo } from "@/components/app/company-logo";
+import { DocumentStampProvider, StampControls, StampOverlay } from "@/components/app/document-stamp";
 import { PrintToolbar } from "@/components/app/print-toolbar";
 import { db } from "@/db";
 import type { Currency } from "@/db/schema";
@@ -60,8 +61,10 @@ export default async function PrintContainerPage({ params, searchParams }: { par
                 }
             </style>
             <PrintToolbar autoPrint={autoprint === "1"} backHref={`/containers/${c.id}`} backLabel="رجوع إلى الحاوية" />
-            <main className="flex justify-center-safe overflow-x-auto bg-secondary px-4 py-8 print:overflow-visible print:bg-white print:p-0">
-                <article className="sheet flex w-full max-w-[210mm] min-w-[36rem] flex-col gap-6 bg-white p-8 text-primary shadow-lg print:max-w-none print:p-0 print:shadow-none">
+            <DocumentStampProvider docKey={`container:${c.id}`} defaultPosition={{ x: 50, y: 90 }}>
+                <main className="flex flex-col items-center gap-3 overflow-x-auto bg-secondary px-4 py-8 print:block print:overflow-visible print:bg-white print:p-0">
+                    <StampControls className="w-full max-w-[210mm] min-w-[36rem]" />
+                    <article className="sheet relative flex w-full max-w-[210mm] min-w-[36rem] flex-col gap-6 bg-white p-8 text-primary shadow-lg print:max-w-none print:p-0 print:shadow-none">
                     <header className="flex items-start justify-between gap-4 border-b border-primary pb-4">
                         <div className="flex min-w-0 items-start gap-3">
                             <CompanyLogo logo={company.logo} name={company.name} className="size-12" />
@@ -190,8 +193,10 @@ export default async function PrintContainerPage({ params, searchParams }: { par
                         </p>
                         <p className="w-48 border-t border-dashed border-primary pt-2 text-center">التوقيع</p>
                     </footer>
+                    <StampOverlay sizeClass="w-28 sm:w-32" />
                 </article>
             </main>
+            </DocumentStampProvider>
         </>
     );
 }
