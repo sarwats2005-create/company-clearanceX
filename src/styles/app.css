@@ -227,8 +227,37 @@ table th {
     }
 }
 
+@page {
+    size: A4 portrait;
+    margin: 12mm;
+}
+
 @media print {
-    .bg-app {
+    html,
+    body {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+    }
+    .bg-app,
+    .bg-grid {
         background: none !important;
+        background-image: none !important;
+    }
+    .receipt,
+    .sheet {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        print-color-adjust: exact !important;
+        -webkit-print-color-adjust: exact !important;
+    }
+    .receipt {
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 }

@@ -63,8 +63,8 @@ export default async function PrintContainerPage({ params, searchParams }: { par
             <PrintToolbar autoPrint={autoprint === "1"} backHref={`/containers/${c.id}`} backLabel="رجوع إلى الحاوية" />
             <DocumentStampProvider docKey={`container:${c.id}`} defaultPosition={{ x: 50, y: 90 }}>
                 <main className="flex flex-col items-center gap-3 overflow-x-auto bg-secondary px-4 py-8 print:block print:overflow-visible print:bg-white print:p-0">
-                    <StampControls className="w-full max-w-[210mm] min-w-[36rem]" />
-                    <article className="sheet relative flex w-full max-w-[210mm] min-w-[36rem] flex-col gap-6 bg-white p-8 text-primary shadow-lg print:max-w-none print:p-0 print:shadow-none">
+                    <StampControls className="w-full max-w-[210mm]" />
+                    <article className="sheet relative flex w-full max-w-[210mm] min-w-[36rem] flex-col gap-6 bg-white p-8 text-primary shadow-lg print:w-full print:max-w-none print:min-w-0 print:p-0 print:shadow-none">
                     <header className="flex items-start justify-between gap-4 border-b border-primary pb-4">
                         <div className="flex min-w-0 items-start gap-3">
                             <CompanyLogo logo={company.logo} name={company.name} className="size-12" />

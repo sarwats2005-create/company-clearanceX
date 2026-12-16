@@ -11,7 +11,7 @@ type Params = Promise<{ id: string }>;
 
 export const metadata: Metadata = { title: "طباعة وصل" };
 
-/** A5 portrait receipt, no app chrome (PRD §8.11). ?autoprint=1 opens the print dialog. */
+/** A4 portrait receipt, no app chrome (PRD §8.11). ?autoprint=1 opens the print dialog. */
 export default async function PrintReceiptPage({ params, searchParams }: { params: Params; searchParams: Promise<{ autoprint?: string }> }) {
     await requireSession();
     const { id } = await params;
@@ -23,15 +23,15 @@ export default async function PrintReceiptPage({ params, searchParams }: { param
         <>
             <style>
                 {
-                    "@page { size: A5 portrait; margin: 10mm; } @media print { html, body { background: #fff; } .receipt { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }"
+                    "@page { size: A4 portrait; margin: 12mm; } @media print { html, body { background: #fff; } .receipt { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }"
                 }
             </style>
             <PrintToolbar autoPrint={autoprint === "1"} backHref={`/money/receipts/${r.id}`} backLabel="رجوع إلى الوصل" />
-            <main className="flex justify-center bg-secondary px-4 py-8 print:bg-white print:p-0">
+            <main className="flex justify-center bg-secondary px-4 py-8 print:block print:bg-white print:p-0">
                 <ReceiptDocument
                     r={r}
-                    controlsClassName="max-w-[148mm] mx-auto"
-                    className="mx-auto w-full max-w-[148mm] shadow-lg print:max-w-none print:p-0 print:shadow-none"
+                    controlsClassName="max-w-[186mm] mx-auto"
+                    className="mx-auto w-full max-w-[186mm] shadow-lg print:w-full print:max-w-none print:p-0 print:shadow-none"
                 />
             </main>
         </>
