@@ -1,4 +1,4 @@
-import { ArrowCircleUp, Container, File06, InfoCircle, Phone01, Plus, User01, Wallet02 } from "@untitledui/icons";
+import { Container, File06, InfoCircle, Phone01, Plus, User01, Wallet02 } from "@untitledui/icons";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -43,9 +43,8 @@ export default async function TraderAccountPage({ params, searchParams }: { para
     const tab: Tab = TABS.find((x) => x === sp.tab) ?? "statement";
     const { trader, balance, activeContainers } = account;
     const base = `/accounts/traders/${id}`;
-    // Receive in the currency he owes in (dollars first); pay in the one where we owe him.
+    // Receive in the currency he owes in (dollars first).
     const owes = (["USD", "IQD"] as Currency[]).find((c) => balanceSide(balance[c], c) === "owesUs");
-    const owed = (["USD", "IQD"] as Currency[]).find((c) => balanceSide(balance[c], c) === "weOwe");
     const receiveCurrency = owes ?? defaultCurrency(["USD", "IQD"], balance);
 
     return (
@@ -71,23 +70,13 @@ export default async function TraderAccountPage({ params, searchParams }: { para
                     </span>
                 }
                 actions={
-                    <>
-                        <Button
-                            size="lg"
-                            iconLeading={<Wallet02 data-icon aria-hidden="true" />}
-                            href={`/money/new/receive-trader?trader=${id}&currency=${receiveCurrency}`}
-                        >
-                            استلام دفعة
-                        </Button>
-                        <Button
-                            size="lg"
-                            color="secondary"
-                            iconLeading={<ArrowCircleUp data-icon aria-hidden="true" />}
-                            href={`/money/new/pay-trader?trader=${id}${owed ? `&currency=${owed}` : ""}`}
-                        >
-                            دفع للتاجر
-                        </Button>
-                    </>
+                    <Button
+                        size="lg"
+                        iconLeading={<Wallet02 data-icon aria-hidden="true" />}
+                        href={`/money/new/receive-trader?trader=${id}&currency=${receiveCurrency}`}
+                    >
+                        استلام دفعة
+                    </Button>
                 }
             />
 

@@ -1,4 +1,4 @@
-import { ArrowCircleDown, Building07, File06, InfoCircle, Phone01, Settings01, Wallet02 } from "@untitledui/icons";
+import { Building07, File06, InfoCircle, Phone01, Settings01, Wallet02 } from "@untitledui/icons";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -50,7 +50,6 @@ export default async function PartyAccountPage({ params, searchParams }: { param
     const raw = await searchParams;
     const tab = raw.tab === "info" ? "info" : "statement";
     const base = `/accounts/parties/${id}`;
-    const owesUs = (["USD", "IQD"] as Currency[]).find((c) => balanceSide(balance[c], c) === "owesUs");
 
     return (
         <div className="flex flex-col gap-8">
@@ -76,23 +75,13 @@ export default async function PartyAccountPage({ params, searchParams }: { param
                 }
                 actions={
                     party.isActive && (
-                        <>
-                            <Button
-                                size="lg"
-                                iconLeading={<Wallet02 data-icon aria-hidden="true" />}
-                                href={`/money/new/pay-party?party=${id}${owe ? `&currency=${owe}` : ""}`}
-                            >
-                                دفع
-                            </Button>
-                            <Button
-                                size="lg"
-                                color="secondary"
-                                iconLeading={<ArrowCircleDown data-icon aria-hidden="true" />}
-                                href={`/money/new/receive-party?party=${id}${owesUs ? `&currency=${owesUs}` : ""}`}
-                            >
-                                استلام
-                            </Button>
-                        </>
+                        <Button
+                            size="lg"
+                            iconLeading={<Wallet02 data-icon aria-hidden="true" />}
+                            href={`/money/new/pay-party?party=${id}${owe ? `&currency=${owe}` : ""}`}
+                        >
+                            دفع
+                        </Button>
                     )
                 }
             />
